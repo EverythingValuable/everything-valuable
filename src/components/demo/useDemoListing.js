@@ -110,6 +110,7 @@ export default function useDemoListing(listing) {
       prisometer_activated_at: new Date(Date.now() - 3600000).toISOString(),
       prisometer_duration_hours: listing.prisometer_duration_hours || 720,
       make_it_mine_active: false,
+      demo_frozen: !!state.outcome,
     };
   }, [listing, state, endIso]);
 

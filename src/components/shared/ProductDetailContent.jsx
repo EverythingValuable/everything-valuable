@@ -26,11 +26,11 @@ import { useDemoMode } from "@/hooks/useDemoMode";
 import useDemoTickingPrice from "@/hooks/useDemoTickingPrice";
 import useDemoListing from "@/components/demo/useDemoListing";
 import DemoControls from "@/components/demo/DemoControls";
-import ConvergenceOutcomeCard from "@/components/realestate/ConvergenceOutcomeCard";
+import DemoConvergenceMoment from "@/components/demo/DemoConvergenceMoment";
 
 // Small live price display for the sticky mobile bar
 function MobileStickyPrice({ item, demoPrice }) {
-  const demoClock = useDemoTickingPrice(demoPrice, item.status === "prisometer" && !item.make_it_mine_active);
+  const demoClock = useDemoTickingPrice(demoPrice, item.status === "prisometer" && !item.make_it_mine_active && !item.demo_frozen);
   const [displayPrice, setDisplayPrice] = useState(demoPrice ?? (item.current_price || item.prisometer_start_price));
   const [cents, setCents] = useState(0);
   const intervalRef = useRef(null);
@@ -351,13 +351,13 @@ export default function ProductDetailContent({ itemId }) {
                 </p>
               )}
             </div>
-            {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && (
+            {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && !demoOutcome && (
               <PriceConvergenceModuleWrapper item={item} demoPrice={demoOn ? demo.state.price : undefined} demoMode={demoOn} />
             )}
             {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && !demoOutcome && (
               <BidSection item={item} demo={demoOn ? demo : null} />
             )}
-            {demoOutcome && <ConvergenceOutcomeCard outcome={demoOutcome} price={demo.state.price} />}
+            {demoOutcome && <DemoConvergenceMoment outcome={demoOutcome} price={demo.state.price} highest={demo.state.highest} />}
 
             <div className="flex gap-3">
               <Button variant="outline" className={`flex-1 gap-2 h-10 ${isSaved ? "text-red-500 border-red-200 bg-red-50 hover:bg-red-100" : ""}`} onClick={() => user ? saveMutation.mutate() : base44.auth.redirectToLogin()} disabled={saveMutation.isPending}>
@@ -449,13 +449,13 @@ export default function ProductDetailContent({ itemId }) {
                   </p>
                 )}
               </div>
-              {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && (
+              {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && !demoOutcome && (
                 <PriceConvergenceModuleWrapper item={item} demoPrice={demoOn ? demo.state.price : undefined} demoMode={demoOn} />
               )}
               {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && !demoOutcome && (
                 <BidSection item={item} demo={demoOn ? demo : null} />
               )}
-              {demoOutcome && <ConvergenceOutcomeCard outcome={demoOutcome} price={demo.state.price} />}
+              {demoOutcome && <DemoConvergenceMoment outcome={demoOutcome} price={demo.state.price} highest={demo.state.highest} />}
               <Separator />
               {(item.customer_location || item.location) && (
                 <div className="bg-secondary/40 rounded-lg p-4 space-y-2">

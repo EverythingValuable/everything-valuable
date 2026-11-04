@@ -6,8 +6,8 @@ import ReactMarkdown from "react-markdown";
 import { Heart, Share2, ChevronRight, ChevronDown, Bed, Bath, Square, MapPin, FileText, Shield, BookOpen } from "lucide-react";
 import DocumentDownloadModal from "../components/realestate/DocumentDownloadModal";
 import RealEstateAgentMessaging from "../components/realestate/RealEstateAgentMessaging";
-import ConvergenceOutcomeCard from "../components/realestate/ConvergenceOutcomeCard";
 import DemoControls from "../components/demo/DemoControls";
+import DemoConvergenceMoment from "../components/demo/DemoConvergenceMoment";
 import useDemoListing from "../components/demo/useDemoListing";
 import { useDemoMode } from "@/hooks/useDemoMode";
 import useDemoTickingPrice from "@/hooks/useDemoTickingPrice";
@@ -466,7 +466,7 @@ export default function RealEstateDetail() {
               </div>
 
               {/* Price / phase module */}
-              {livePhase && (
+              {livePhase && !demoOutcome && (
                 <PriceWrapper
                   item={item}
                   isPaused={isPaused}
@@ -488,7 +488,7 @@ export default function RealEstateDetail() {
 
               {/* Demo convergence outcome */}
               {livePhase && demoOutcome && (
-                <ConvergenceOutcomeCard outcome={demoOutcome} price={demo.state.price} />
+                <DemoConvergenceMoment outcome={demoOutcome} price={demo.state.price} highest={demo.state.highest} />
               )}
 
               <Separator />
