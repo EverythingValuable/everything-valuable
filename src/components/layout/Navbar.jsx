@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { MAIN_CATEGORIES, SUBCATEGORIES } from "@/lib/categoryConfig";
+import { useDemoMode } from "@/hooks/useDemoMode";
 
 export default function Navbar() {
   const location = useLocation();
@@ -15,6 +16,8 @@ export default function Navbar() {
   const profileRef = useRef(null);
 
   const isRealProperty = location.pathname.startsWith("/real-property");
+  const isRealPropertyListing = location.pathname.startsWith("/real-property/listing/");
+  const [demoOn, setDemoOn] = useDemoMode();
   const isPersonalProperty =
     location.pathname.startsWith("/personal-property") ||
     location.pathname.startsWith("/browse") ||
@@ -203,6 +206,20 @@ export default function Navbar() {
               />
             </form>
           )}
+          {isRealPropertyListing && (
+            <button
+              onClick={() => setDemoOn((v) => !v)}
+              title="Toggle demo controls"
+              className={`inline-flex items-center h-7 px-2 text-[10px] font-bold uppercase tracking-widest border transition-colors ${
+                demoOn
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Demo
+            </button>
+          )}
+
           <Link to="/buyer" className={iconLinkClass} aria-label="Watchlist">
             <Heart className="w-4 h-4" />
           </Link>

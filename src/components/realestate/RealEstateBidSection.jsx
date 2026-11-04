@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/use-toast";
 
 const CONFIRM_SECONDS = 120;
 
-export default function RealEstateBidSection({ item, onMakeItMine, onCancel }) {
+export default function RealEstateBidSection({ item, onMakeItMine, onCancel, demo }) {
   const [bidAmount, setBidAmount] = useState("");
   const [customBid, setCustomBid] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
@@ -62,6 +62,11 @@ export default function RealEstateBidSection({ item, onMakeItMine, onCancel }) {
         throw new Error(`Bid must be higher than current high bid of $${currentHighest.toLocaleString()}`);
       }
 
+      if (demo) {
+        demo.actions.setHighest(amount);
+        return;
+      }
+
       await base44.entities.Bid.create({ item_id: item.id, amount, phase: item.status });
       await base44.entities.Item.update(item.id, {
         highest_bid: amount,
@@ -98,6 +103,10 @@ export default function RealEstateBidSection({ item, onMakeItMine, onCancel }) {
   };
 
   const handleOpenConfirm = async () => {
+    if (demo) {
+      demo.actions.converge();
+      return;
+    }
     const price = getLivePrice();
     setLockedPrice(price);
     setIsPaused(true);
@@ -170,8 +179,9 @@ export default function RealEstateBidSection({ item, onMakeItMine, onCancel }) {
     },
   });
 
-  const canBid = item.status === "first_bids" || item.status === "prisometer";
-  const canMakeItMine = item.status === "prisometer" && !item.make_it_mine_active;
+  const canBid = item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer";
+  const canMakeItMine =
+    (item.status === "buy_now" || item.status === "prisometer") && !item.make_it_mine_active;
   const currentPrice = item.current_price || item.prisometer_start_price;
   const currentHighestBid = item.highest_bid || 0;
 
@@ -197,14 +207,32 @@ export default function RealEstateBidSection({ item, onMakeItMine, onCancel }) {
 
   return (
     <div className="space-y-4">
+      {demo && item.status === "first_bids" && (
+        <div className="space-y-2">
+          <button
+            disabled
+            className="w-full h-14 rounded-xl border-2 border-dashed border-border text-base font-semibold text-muted-foreground inline-flex items-center justify-center gap-2 cursor-not-allowed"
+          >
+            <ShoppingBag className="w-5 h-5" />
+            Make It Mine
+          </button>
+          <p className="text-xs text-center text-muted-foreground">Make It Mine unlocks in Phase 2</p>
+        </div>
+      )}
+
       {canMakeItMine && !showConfirm && !showBidConfirm && (
-        <Button
-          onClick={handleOpenConfirm}
-          className="w-full h-14 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-base font-semibold gap-2"
-        >
-          <ShoppingBag className="w-5 h-5" />
-          Make It Mine
-        </Button>
+        <>
+          <Button
+            onClick={handleOpenConfirm}
+            className="w-full h-14 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-base font-semibold gap-2"
+          >
+            <ShoppingBag className="w-5 h-5" />
+            Make It Mine
+          </Button>
+          {item.status === "buy_now" && (
+            <p className="text-xs text-center text-muted-foreground">Last call at the full price.</p>
+          )}
+        </>
       )}
 
       {canBid && !showConfirm && !showBidConfirm && (

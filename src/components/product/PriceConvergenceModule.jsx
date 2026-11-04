@@ -60,7 +60,7 @@ function ExpandableInfoBox({ explanation }) {
   );
 }
 
-function HighestOfferPanel({ item }) {
+function HighestOfferPanel({ item, gap }) {
   return (
     <div className="rounded-xl border border-border bg-card px-5 py-4 shadow-sm w-full overflow-hidden">
       <p className="text-xs font-bold text-foreground/70 uppercase tracking-widest">Highest Offer</p>
@@ -73,6 +73,11 @@ function HighestOfferPanel({ item }) {
         </>
       ) : (
         <p className="text-sm text-muted-foreground mt-1 italic">No bids yet — be the first</p>
+      )}
+      {gap != null && gap > 0 && (
+        <p className="text-xs text-muted-foreground mt-2">
+          Gap to highest offer <span className="font-semibold text-foreground">${gap.toLocaleString("en-US")}</span>
+        </p>
       )}
       <ExpandableInfoBox explanation="The Highest Offer panel tracks the leading bid live across all three phases. In Phase 3, the declining PRI$OMETER™ price converges with this offer to conclude the sale." />
     </div>
@@ -121,7 +126,7 @@ function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, is
         </motion.div>
       )}
 
-      <p className="text-xs font-bold text-foreground/60 uppercase tracking-widest">PRI$OMETER™ Price</p>
+      <p className="text-xs font-bold text-foreground/60 uppercase tracking-widest">{isActive ? "Live price" : "PRI$OMETER™ Price"}</p>
       <motion.div
         key={Math.floor(displayPrice)}
         initial={{ scale: 1.02, opacity: 0.8 }}
@@ -159,7 +164,8 @@ function PhaseTimerBox({ color, title, cd, body }) {
   );
 }
 
-export default function PriceConvergenceModule({ item, isActive, isPaused, pauseTimeLeft, displayPrice, cents, formatPrice }) {
+export default function PriceConvergenceModule({ item, isActive, isPaused, pauseTimeLeft, displayPrice, cents, formatPrice, demoMode = false }) {
+  const offerGap = Math.max(0, displayPrice - (item.highest_bid || 0));
   // Resolve the countdown target for the current phase (single unconditional hook call)
   let countdownTarget = null;
   if (item.status === "first_bids") {
@@ -176,7 +182,7 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
     return (
       <div className="space-y-1.5">
         <PhaseTimerBox color={color} title="1stBid$™ Preview" cd={cd}
-          body="The PRI$OMETER™ price is fixed during preview. Place your highest bid — if it meets the displayed price, you can win before live pricing begins." />
+          body="Place your highest bid — if it exceeds the displayed price when the preview ends, you can win before live pricing begins." />
         <PriusometerPriceBox item={item} color={color} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice}
           isActive={false} isPaused={false} pauseTimeLeft={0}
           subtitle="Preview Price"
@@ -195,7 +201,7 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
     return (
       <div className="space-y-1.5">
         <PhaseTimerBox color={color} title="Buy Now Phase" cd={cd}
-          body="The price is fixed and Make It Mine is active. Buy now at the displayed price, or keep bidding — bidding continues into Phase 3." />
+          body="The price is fixed and Make It Mine is active. Last call at the full price. Bidding continues into Phase 3." />
         <PriusometerPriceBox item={item} color={color} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice}
           isActive={false} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft}
           subtitle="Buy Now Price"
@@ -214,7 +220,7 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
           isActive={isActive} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft}
           subtitle="Declining Price"
           explanation="The PRI$OMETER™ price declines until it converges with the highest offer. If that offer is at or above the hidden reserve, the sale completes automatically; if below, the seller decides whether to accept." />
-        <HighestOfferPanel item={item} />
+        <HighestOfferPanel item={item} gap={demoMode ? offerGap : null} />
       </div>
     );
   }
