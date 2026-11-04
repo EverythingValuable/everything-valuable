@@ -216,7 +216,6 @@ export default function RealEstateBidSection({ item, onMakeItMine, onCancel, dem
             <ShoppingBag className="w-5 h-5" />
             Make It Mine
           </button>
-          <p className="text-xs text-center text-muted-foreground">Make It Mine unlocks in Phase 2</p>
         </div>
       )}
 

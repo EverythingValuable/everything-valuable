@@ -84,7 +84,7 @@ function HighestOfferPanel({ item, gap }) {
   );
 }
 
-function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, isActive, isPaused, pauseTimeLeft, subtitle, explanation }) {
+function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, isActive, isPaused, pauseTimeLeft, subtitle, explanation, demoMode = false }) {
   const nowMs = Date.now();
   const expiresMs = item.make_it_mine_expires ? new Date(item.make_it_mine_expires).getTime() : 0;
   const hasLock = item.make_it_mine_active === true && expiresMs > nowMs;
@@ -126,7 +126,7 @@ function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, is
         </motion.div>
       )}
 
-      <p className="text-xs font-bold text-foreground/60 uppercase tracking-widest">{isActive ? "Live price" : "PRI$OMETER™ Price"}</p>
+      <p className="text-xs font-bold text-foreground/60 uppercase tracking-widest">{isActive && demoMode ? "Live price" : "PRI$OMETER™ Price"}</p>
       <motion.div
         key={Math.floor(displayPrice)}
         initial={{ scale: 1.02, opacity: 0.8 }}
@@ -217,7 +217,7 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
     return (
       <div className="space-y-1.5">
         <PriusometerPriceBox item={item} color={color} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice}
-          isActive={isActive} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft}
+          isActive={isActive} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft} demoMode={demoMode}
           subtitle="Declining Price"
           explanation="The PRI$OMETER™ price declines until it converges with the highest offer. If that offer is at or above the hidden reserve, the sale completes automatically; if below, the seller decides whether to accept." />
         <HighestOfferPanel item={item} gap={demoMode ? offerGap : null} />

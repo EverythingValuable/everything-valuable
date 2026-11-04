@@ -37,14 +37,14 @@ export default function useDemoListing(listing) {
 
   const declineStep = useMemo(() => {
     const gap = Math.max(0, state.price - state.highest);
-    return Math.max(1000, Math.round(gap / 10 / 1000) * 1000);
+    return Math.max(1000, Math.round(gap / 6 / 1000) * 1000);
   }, [state.price, state.highest]);
 
   const tickDown = () =>
     setState((s) => {
       if (s.phase !== "phase3" || s.outcome) return s;
       const gap = Math.max(0, s.price - s.highest);
-      const amount = Math.max(1000, Math.round(gap / 10 / 1000) * 1000);
+      const amount = Math.max(1000, Math.round(gap / 6 / 1000) * 1000);
       const next = Math.max(s.highest, s.price - amount);
       if (next <= s.highest) {
         return { ...s, price: s.highest, outcome: outcomeFor(s.highest, s.reserve) };
@@ -61,10 +61,14 @@ export default function useDemoListing(listing) {
 
   const actions = {
     setPhase: (phase) => setState((s) => ({ ...s, phase, price: startPrice, outcome: null })),
-    setPrice: (price) => setState((s) => ({ ...s, price, outcome: null })),
+    setPrice: (price) => setState((s) => ({ ...s, price: Math.max(price, s.highest), outcome: null })),
     setHighest: (highest) =>
       setState((s) => ({ ...s, highest: Math.max(0, Math.min(highest, s.price)), outcome: null })),
-    setReserve: (reserve) => setState((s) => ({ ...s, reserve: Math.max(0, Number(reserve) || 0) })),
+    setReserve: (reserve) =>
+      setState((s) => {
+        const next = Math.max(0, Number(reserve) || 0);
+        return { ...s, reserve: next, outcome: s.outcome ? outcomeFor(s.price, next) : null };
+      }),
     setMinutes: (minutes) => setState((s) => ({ ...s, minutes })),
     simulateBid: () =>
       setState((s) => {
