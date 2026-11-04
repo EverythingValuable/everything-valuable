@@ -1,79 +1,55 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { motion } from "framer-motion";
-import confetti from "canvas-confetti";
 
 const fmt = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
 
-function MergePanel({ label, value, direction }) {
+// Two short lines, one stepping down and one stepping up, meeting at a single point.
+function ConvergenceGraphic() {
   return (
-    <motion.div
-      initial={{ x: 0, opacity: 1, scale: 1 }}
-      animate={{ x: direction * 36, opacity: 0, scale: 0.86 }}
-      transition={{ duration: 0.8, ease: "easeIn" }}
-      className="flex-1 min-w-0 border border-border bg-card px-4 py-3"
-    >
-      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate">{label}</p>
-      <p className="font-price text-xl font-bold text-foreground tabular-nums mt-0.5">{fmt(value)}</p>
-    </motion.div>
+    <svg width="88" height="40" viewBox="0 0 88 40" fill="none" aria-hidden="true" className="text-white">
+      <path d="M2 6 H22 V16 H38 V26 H54" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M86 34 H70 V26 H54" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="54" cy="26" r="7" fill="currentColor" opacity="0.22" />
+      <circle cx="54" cy="26" r="3" fill="currentColor" />
+    </svg>
   );
 }
 
-// The two panels merge into one card, the price stops moving, and the sale price lands.
 export default function DemoConvergenceMoment({ outcome, price, highest }) {
   const above = outcome === "above";
-  const [revealed, setRevealed] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setRevealed(true), 850);
-    return () => clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    if (!revealed || !above) return;
-    confetti({
-      particleCount: 90,
-      spread: 75,
-      startVelocity: 34,
-      origin: { y: 0.55 },
-      colors: ["#d60a1b", "#0a0a0a", "#fafafa", "#737373"],
-    });
-  }, [revealed, above]);
+  // The declining price converges AT the highest offer — that offer is the sale price.
+  const salePrice = highest > 0 ? Math.min(price, highest) : price;
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
-      <div className="relative min-h-[200px]">
-        <motion.div
-          animate={{ opacity: revealed ? 0 : 1 }}
-          transition={{ duration: 0.2 }}
-          className="absolute inset-0 flex items-center gap-2 px-5"
+    <div className="relative overflow-hidden bg-primary text-primary-foreground">
+      {/* single flash as the price locks */}
+      <motion.div
+        initial={{ opacity: 0.45 }}
+        animate={{ opacity: 0 }}
+        transition={{ duration: 0.9, ease: "easeOut" }}
+        className="absolute inset-0 bg-white pointer-events-none"
+      />
+      <div className="relative px-6 py-8 flex flex-col items-center text-center">
+        <ConvergenceGraphic />
+        <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.3em] text-white/70">
+          {above ? "Converged — sold" : "Converged — below reserve"}
+        </p>
+        <motion.p
+          initial={{ scale: 1.07, opacity: 0.5 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="font-price text-5xl md:text-6xl font-bold leading-none tabular-nums text-white mt-3"
         >
-          <MergePanel label="PRI$OMETER™ price" value={price} direction={1} />
-          <MergePanel label="Highest offer" value={highest} direction={-1} />
-        </motion.div>
-
-        {revealed && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute inset-0 flex flex-col items-center justify-center text-center px-5 py-6"
-          >
-            <span className={`text-[10px] font-bold uppercase tracking-[0.25em] ${above ? "text-primary" : "text-amber-600"}`}>
-              {above ? "Full stop — converged" : "Converged below reserve"}
-            </span>
-            <p className="font-price text-4xl md:text-5xl font-bold text-foreground tabular-nums mt-2">
-              {fmt(price)}
-            </p>
-            <p className="text-sm font-bold text-foreground mt-2">
-              {above ? "Congratulations." : "Awaiting the seller's decision."}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-[36ch]">
-              {above
-                ? `The declining price met the highest offer at ${fmt(price)} — sold at that price.`
-                : `The price met the highest offer at ${fmt(price)}, below the confidential reserve. The seller now accepts or declines.`}
-            </p>
-          </motion.div>
-        )}
+          {fmt(salePrice)}
+        </motion.p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/60 mt-3">
+          {above ? "Sale price — the highest offer" : "Meeting price — the highest offer"}
+        </p>
+        <p className="text-sm leading-relaxed text-white/85 mt-4 max-w-[36ch]">
+          {above
+            ? "The declining price reached the highest offer, and the sale concludes at that offer."
+            : "The declining price reached the highest offer below the confidential reserve. The seller now accepts or declines."}
+        </p>
       </div>
     </div>
   );

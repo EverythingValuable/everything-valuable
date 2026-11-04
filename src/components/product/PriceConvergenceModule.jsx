@@ -9,6 +9,9 @@ const COLOR_MAP = {
   green: { text: "text-emerald-600", bg: "bg-emerald-50", border: "border-emerald-200", dot: "bg-emerald-500", price: "text-emerald-600", label: "text-emerald-600" },
 };
 
+// CLOSING IN — EV red, used when the gap narrows to within 2%
+const CLOSING_COLOR = { text: "text-primary", bg: "bg-[#fef2f0]", border: "border-primary/40", dot: "bg-primary", price: "text-primary", label: "text-primary" };
+
 function phaseColor(item, phaseIndex) {
   const key = phaseIndex === 0 ? item.phase_1_color
     : phaseIndex === 1 ? item.phase_2_color
@@ -84,7 +87,7 @@ function HighestOfferPanel({ item, gap }) {
   );
 }
 
-function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, isActive, isPaused, pauseTimeLeft, subtitle, explanation, demoMode = false }) {
+function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, isActive, isPaused, pauseTimeLeft, subtitle, explanation, demoMode = false, closingIn = false, gap = 0 }) {
   const nowMs = Date.now();
   const expiresMs = item.make_it_mine_expires ? new Date(item.make_it_mine_expires).getTime() : 0;
   const hasLock = item.make_it_mine_active === true && expiresMs > nowMs;
@@ -92,7 +95,14 @@ function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, is
   return (
     <div className={`rounded-xl border ${color.border} ${color.bg} px-5 py-4 shadow-sm w-full overflow-hidden`}>
       <div className="flex items-center justify-between mb-2">
-        {isActive ? (
+        {closingIn ? (
+          <motion.div animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 1.4, repeat: Infinity }} className="flex items-center gap-1.5 text-left">
+            <div className={`w-2 h-2 rounded-full shrink-0 ${color.dot}`} />
+            <span className={`text-[11px] leading-tight font-bold uppercase tracking-wider ${color.label}`}>
+              Closing in — the price is approaching the highest offer
+            </span>
+          </motion.div>
+        ) : isActive ? (
           <motion.div animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.5, repeat: Infinity }} className="flex items-center gap-1.5">
             <div className={`w-2 h-2 rounded-full ${color.dot}`} />
             <span className={`text-xs font-bold uppercase tracking-wider ${color.label}`}>PRI$OMETER™ Live</span>
@@ -126,22 +136,43 @@ function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, is
         </motion.div>
       )}
 
-      <p className="text-xs font-bold text-foreground/60 uppercase tracking-widest">{isActive && demoMode ? "Live price" : "PRI$OMETER™ Price"}</p>
-      <motion.div
-        key={Math.floor(displayPrice)}
-        initial={{ scale: 1.02, opacity: 0.8 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.4 }}
-        className={`font-sans text-4xl md:text-5xl lg:text-6xl font-bold ${color.price} mt-1 tabular-nums`}
-      >
-        ${formatPrice(displayPrice)}
-        {isActive && (
-          <span className={`font-sans text-xl ${color.price}`}>
-            .{cents.toString().padStart(4, "0").slice(0, 2)}
-            <span className="text-red-500">{cents.toString().padStart(4, "0").slice(2)}</span>
-          </span>
-        )}
-      </motion.div>
+      {closingIn ? (
+        <>
+          <p className="text-[10px] font-bold text-foreground/60 uppercase tracking-[0.2em] mt-3">Gap to highest offer</p>
+          <motion.div
+            key={gap}
+            initial={{ opacity: 0.45, y: 2 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className={`font-sans text-4xl md:text-5xl lg:text-6xl font-bold ${color.price} tabular-nums leading-none mt-1`}
+          >
+            ${formatPrice(gap)}
+          </motion.div>
+          <p className="text-xs text-foreground/70 mt-2">
+            Live price <span className="font-semibold text-foreground">${formatPrice(displayPrice)}</span>
+            {" · "}highest offer <span className="font-semibold text-foreground">${formatPrice(item.highest_bid || 0)}</span>
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="text-xs font-bold text-foreground/60 uppercase tracking-widest">{isActive && demoMode ? "Live price" : "PRI$OMETER™ Price"}</p>
+          <motion.div
+            key={Math.floor(displayPrice)}
+            initial={{ scale: 1.02, opacity: 0.8 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.4 }}
+            className={`font-sans text-4xl md:text-5xl lg:text-6xl font-bold ${color.price} mt-1 tabular-nums`}
+          >
+            ${formatPrice(displayPrice)}
+            {isActive && (
+              <span className={`font-sans text-xl ${color.price}`}>
+                .{cents.toString().padStart(4, "0").slice(0, 2)}
+                <span className="text-red-500">{cents.toString().padStart(4, "0").slice(2)}</span>
+              </span>
+            )}
+          </motion.div>
+        </>
+      )}
       <ExpandableInfoBox explanation={explanation} />
     </div>
   );
@@ -213,11 +244,15 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
 
   // Phase 3 — Declining (green)
   if (item.status === "prisometer") {
-    const color = phaseColor(item, 2);
+    // Within 2% of the price, the listing is closing in on the highest offer.
+    const closingIn = (item.highest_bid || 0) > 0 && displayPrice > 0 && offerGap <= displayPrice * 0.02;
+    const gapStep = Math.max(0, Math.round(offerGap / 1000) * 1000);
+    const color = closingIn ? CLOSING_COLOR : phaseColor(item, 2);
     return (
       <div className="space-y-1.5">
         <PriusometerPriceBox item={item} color={color} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice}
           isActive={isActive} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft} demoMode={demoMode}
+          closingIn={closingIn} gap={gapStep}
           subtitle="Declining Price"
           explanation="The PRI$OMETER™ price declines until it converges with the highest offer. If that offer is at or above the hidden reserve, the sale completes automatically; if below, the seller decides whether to accept." />
         <HighestOfferPanel item={item} gap={demoMode ? offerGap : null} />

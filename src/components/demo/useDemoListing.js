@@ -83,8 +83,12 @@ export default function useDemoListing(listing) {
         return { ...s, highest: next, bidCount };
       }),
     tickDown,
-    // Make It Mine: the meeting price is the displayed price at the moment of purchase.
-    converge: () => setState((s) => ({ ...s, outcome: outcomeFor(s.price, s.reserve) })),
+    // Convergence happens at the highest offer — that offer is the sale price.
+    converge: () =>
+      setState((s) => {
+        const salePrice = s.highest > 0 ? Math.min(s.price, s.highest) : s.price;
+        return { ...s, price: salePrice, outcome: outcomeFor(salePrice, s.reserve) };
+      }),
     reset: () => setState(buildInitial(listing)),
   };
 
