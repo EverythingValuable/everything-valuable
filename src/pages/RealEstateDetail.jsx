@@ -10,6 +10,7 @@ import ConvergenceOutcomeCard from "../components/realestate/ConvergenceOutcomeC
 import DemoControls from "../components/demo/DemoControls";
 import useDemoListing from "../components/demo/useDemoListing";
 import { useDemoMode } from "@/hooks/useDemoMode";
+import useDemoTickingPrice from "@/hooks/useDemoTickingPrice";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -149,14 +150,10 @@ function PriceWrapper({ item, isPaused, pauseTimeLeft, demoPrice, demoMode }) {
   const [cents, setCents] = useState(0);
   const intervalRef = useRef(null);
   const isActive = item.status === "prisometer";
+  const demoClock = useDemoTickingPrice(demoPrice, demoMode && isActive && !isPaused);
 
   useEffect(() => {
-    if (demoPrice !== undefined) {
-      // Demo mode drives the price from the control panel — never from elapsed time.
-      setDisplayPrice(demoPrice);
-      setCents(Math.floor((demoPrice % 1) * 100));
-      return;
-    }
+    if (demoPrice !== undefined) return; // demo price comes from the demo clock
     if (isActive && item.prisometer_activated_at && item.prisometer_duration_hours && !isPaused) {
       const startTime = new Date(item.prisometer_activated_at).getTime();
       const startPrice = item.prisometer_start_price;
@@ -185,8 +182,8 @@ function PriceWrapper({ item, isPaused, pauseTimeLeft, demoPrice, demoMode }) {
       isActive={isActive}
       isPaused={isPaused}
       pauseTimeLeft={pauseTimeLeft}
-      displayPrice={displayPrice}
-      cents={cents}
+      displayPrice={demoClock ? demoClock.price : displayPrice}
+      cents={demoClock ? demoClock.cents : cents}
       formatPrice={p => Math.floor(p).toLocaleString("en-US")}
       demoMode={demoMode}
     />

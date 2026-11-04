@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { MAIN_CATEGORIES, SUBCATEGORIES } from "@/lib/categoryConfig";
-import { useDemoMode } from "@/hooks/useDemoMode";
+import { useDemoMode, useDemoControlsVisible } from "@/hooks/useDemoMode";
 
 export default function Navbar() {
   const location = useLocation();
@@ -19,6 +19,7 @@ export default function Navbar() {
   const isRealPropertyListing = location.pathname.startsWith("/real-property/listing/");
   const isDemoDetail = isRealPropertyListing || location.pathname.startsWith("/item/");
   const [demoOn, setDemoOn] = useDemoMode();
+  const [demoControlsVisible, setDemoControlsVisible] = useDemoControlsVisible();
   const isPersonalProperty =
     location.pathname.startsWith("/personal-property") ||
     location.pathname.startsWith("/browse") ||
@@ -209,8 +210,8 @@ export default function Navbar() {
           )}
           {isDemoDetail && (
             <button
-              onClick={() => setDemoOn((v) => !v)}
-              title="Toggle demo controls"
+              onClick={() => (demoOn ? setDemoControlsVisible(!demoControlsVisible) : setDemoOn(true))}
+              title={demoOn ? (demoControlsVisible ? "Hide demo controls" : "Show demo controls") : "Enable demo mode"}
               className={`inline-flex items-center h-7 px-2 text-[10px] font-bold uppercase tracking-widest border transition-colors ${
                 demoOn
                   ? "bg-primary text-primary-foreground border-primary"

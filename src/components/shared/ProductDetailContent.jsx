@@ -23,22 +23,20 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import WinCelebration from "@/components/product/WinCelebration";
 import { formatDimensions } from "@/lib/dimensionsParser";
 import { useDemoMode } from "@/hooks/useDemoMode";
+import useDemoTickingPrice from "@/hooks/useDemoTickingPrice";
 import useDemoListing from "@/components/demo/useDemoListing";
 import DemoControls from "@/components/demo/DemoControls";
 import ConvergenceOutcomeCard from "@/components/realestate/ConvergenceOutcomeCard";
 
 // Small live price display for the sticky mobile bar
 function MobileStickyPrice({ item, demoPrice }) {
+  const demoClock = useDemoTickingPrice(demoPrice, item.status === "prisometer" && !item.make_it_mine_active);
   const [displayPrice, setDisplayPrice] = useState(demoPrice ?? (item.current_price || item.prisometer_start_price));
   const [cents, setCents] = useState(0);
   const intervalRef = useRef(null);
 
   useEffect(() => {
-    if (demoPrice !== undefined) {
-      setDisplayPrice(demoPrice);
-      setCents(Math.floor((demoPrice % 1) * 10000));
-      return;
-    }
+    if (demoPrice !== undefined) return; // demo price comes from the demo clock
     if (item.status !== "prisometer" || !item.prisometer_activated_at || item.make_it_mine_active) {
       setDisplayPrice(item.current_price || item.prisometer_start_price);
       return;
@@ -62,12 +60,15 @@ function MobileStickyPrice({ item, demoPrice }) {
     return () => clearInterval(intervalRef.current);
   }, [item, demoPrice]);
 
+  const shownPrice = demoClock ? demoClock.price : displayPrice;
+  const shownCents = demoClock ? demoClock.cents : cents;
+
   return (
     <span className="font-price text-xl font-bold text-foreground tabular-nums">
-      ${Math.floor(displayPrice).toLocaleString("en-US")}
+      ${Math.floor(shownPrice).toLocaleString("en-US")}
       <span className="text-sm">
-        .{cents.toString().padStart(4, "0").slice(0, 2)}
-        <span className="text-red-500">{cents.toString().padStart(4, "0").slice(2)}</span>
+        .{shownCents.toString().padStart(4, "0").slice(0, 2)}
+        <span className="text-red-500">{shownCents.toString().padStart(4, "0").slice(2)}</span>
       </span>
     </span>
   );
@@ -110,6 +111,7 @@ function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
 
   const isActive = item.status === "prisometer" && !item.make_it_mine_active;
   const isPaused = (item.status === "prisometer" || item.status === "buy_now") && item.make_it_mine_active;
+  const demoClock = useDemoTickingPrice(demoPrice, demoMode && isActive && !isPaused);
 
   useEffect(() => {
     if (!isPaused || !item.make_it_mine_expires) return;
@@ -135,12 +137,7 @@ function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
   }, [item.id]);
 
   useEffect(() => {
-    if (demoPrice !== undefined) {
-      // Demo mode drives the price from the control panel — never from elapsed time.
-      setDisplayPrice(demoPrice);
-      setCents(Math.floor((demoPrice % 1) * 10000));
-      return;
-    }
+    if (demoPrice !== undefined) return; // demo price comes from the demo clock
     if (isActive && item.prisometer_activated_at && item.prisometer_duration_hours) {
       const startTime = new Date(item.prisometer_activated_at).getTime();
       const startPrice = item.prisometer_start_price;
@@ -179,7 +176,18 @@ function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
 
   const formatPrice = (price) => Math.floor(price).toLocaleString("en-US");
 
-  return <PriceConvergenceModule item={item} isActive={isActive} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice} demoMode={demoMode} />;
+  return (
+    <PriceConvergenceModule
+      item={item}
+      isActive={isActive}
+      isPaused={isPaused}
+      pauseTimeLeft={pauseTimeLeft}
+      displayPrice={demoClock ? demoClock.price : displayPrice}
+      cents={demoClock ? demoClock.cents : cents}
+      formatPrice={formatPrice}
+      demoMode={demoMode}
+    />
+  );
 }
 
 export default function ProductDetailContent({ itemId }) {

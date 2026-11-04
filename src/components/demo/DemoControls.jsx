@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { ChevronDown, Gavel, ArrowDown, RotateCcw } from "lucide-react";
+import { ChevronDown, Gavel, ArrowDown, RotateCcw, X } from "lucide-react";
 import { DEMO_PHASES } from "@/components/demo/useDemoListing";
+import { setDemoMode, useDemoControlsVisible } from "@/hooks/useDemoMode";
 
 function SliderRow({ label, value, display, min, max, step, onChange }) {
   return (
@@ -24,28 +25,37 @@ function SliderRow({ label, value, display, min, max, step, onChange }) {
 
 export default function DemoControls({ listing, demo }) {
   const [open, setOpen] = useState(true);
+  const [visible, setControlsVisible] = useDemoControlsVisible();
   const { state, actions, declineStep, startPrice } = demo;
 
   const priceMin = Math.round((listing.reserve_price || startPrice * 0.85) * 0.75);
   const fmt = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
 
+  if (!visible) return null;
+
   return (
     <div className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-[340px] z-[60] font-body">
       <div className="bg-neutral-950 border border-neutral-700 shadow-2xl text-neutral-100">
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className="w-full flex items-center justify-between gap-2 px-4 py-3 border-b border-neutral-800"
-        >
-          <span className="flex items-center gap-2 min-w-0">
-            <span className="bg-[#d43d2a] text-white text-[10px] font-bold px-1.5 py-0.5 tracking-widest shrink-0">
-              DEMO
+        <div className="w-full flex items-center gap-2 px-4 py-3 border-b border-neutral-800">
+          <button onClick={() => setOpen((o) => !o)} className="flex-1 flex items-center justify-between gap-2 min-w-0">
+            <span className="flex items-center gap-2 min-w-0">
+              <span className="bg-[#d43d2a] text-white text-[10px] font-bold px-1.5 py-0.5 tracking-widest shrink-0">
+                DEMO
+              </span>
+              <span className="text-[10px] uppercase tracking-widest text-neutral-400 truncate">
+                Controls — not visible to buyers
+              </span>
             </span>
-            <span className="text-[10px] uppercase tracking-widest text-neutral-400 truncate">
-              Controls — not visible to buyers
-            </span>
-          </span>
-          <ChevronDown className={`w-4 h-4 text-neutral-500 shrink-0 transition-transform ${open ? "" : "rotate-180"}`} />
-        </button>
+            <ChevronDown className={`w-4 h-4 text-neutral-500 shrink-0 transition-transform ${open ? "" : "rotate-180"}`} />
+          </button>
+          <button
+            onClick={() => setControlsVisible(false)}
+            title="Hide demo controls"
+            className="p-1 text-neutral-500 hover:text-neutral-100 shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         {open && (
           <div className="px-4 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
@@ -141,12 +151,20 @@ export default function DemoControls({ listing, demo }) {
               <span className="text-[10px] uppercase tracking-widest text-neutral-600">
                 {state.bidCount} bid{state.bidCount === 1 ? "" : "s"}
               </span>
-              <button
-                onClick={actions.reset}
-                className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-400 hover:text-neutral-100 transition-colors"
-              >
-                <RotateCcw className="w-3 h-3" /> Reset demo
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={actions.reset}
+                  className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-400 hover:text-neutral-100 transition-colors"
+                >
+                  <RotateCcw className="w-3 h-3" /> Reset demo
+                </button>
+                <button
+                  onClick={() => setDemoMode(false)}
+                  className="text-[11px] font-semibold text-neutral-500 hover:text-[#d43d2a] transition-colors"
+                >
+                  Exit demo
+                </button>
+              </div>
             </div>
           </div>
         )}

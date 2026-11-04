@@ -13,10 +13,32 @@ function readInitial() {
 
 let enabled = readInitial();
 
+let controlsVisible = false;
+const controlsListeners = new Set();
+
+export function setDemoControlsVisible(next) {
+  controlsVisible = !!next;
+  controlsListeners.forEach((fn) => fn(controlsVisible));
+}
+
+// The demo panel stays hidden by default so the page looks completely real on screen.
+export function useDemoControlsVisible() {
+  const [visible, setVisible] = useState(controlsVisible);
+
+  useEffect(() => {
+    controlsListeners.add(setVisible);
+    setVisible(controlsVisible);
+    return () => controlsListeners.delete(setVisible);
+  }, []);
+
+  return [visible, setDemoControlsVisible];
+}
+
 export function setDemoMode(next) {
   enabled = !!next;
   window.localStorage.setItem(STORAGE_KEY, enabled ? "1" : "0");
   listeners.forEach((fn) => fn(enabled));
+  if (!enabled) setDemoControlsVisible(false);
 }
 
 export function useDemoMode() {
