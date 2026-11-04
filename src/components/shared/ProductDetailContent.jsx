@@ -315,7 +315,7 @@ export default function ProductDetailContent({ itemId }) {
             <>
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse inline-block" />
-                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Declining</span>
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">PRI$OMETER™</span>
               </div>
               <MobileStickyPrice item={item} demoPrice={demoOn ? demo.state.price : undefined} />
             </>
@@ -336,7 +336,7 @@ export default function ProductDetailContent({ itemId }) {
               <Badge variant="outline" className="text-xs">{categoryLabels[item.category] || item.category}</Badge>
               {item.status === "first_bids" && <Badge className="bg-primary/10 text-primary border-primary/20 text-xs font-display">1stBid$™ Preview</Badge>}
               {item.status === "buy_now" && <Badge className="bg-[#fef2f0] text-[#d43d2a] border-[#d43d2a]/30 text-xs font-display">Buy Now Active</Badge>}
-              {item.status === "prisometer" && <Badge className="bg-emerald-50 text-emerald-600 border-emerald-200 text-xs font-display">PRI$OMETER™ Declining</Badge>}
+              {item.status === "prisometer" && <Badge className="bg-emerald-50 text-emerald-600 border-emerald-200 text-xs font-display">PRI$OMETER™ Live</Badge>}
             </div>
             <div className="w-full max-w-full min-w-0">
               <h1 className="font-display text-2xl font-bold leading-tight text-foreground break-words whitespace-normal w-full max-w-full overflow-hidden [overflow-wrap:anywhere]">

@@ -47,8 +47,8 @@ export default function DemoConvergenceMoment({ outcome, price, highest }) {
         </p>
         <p className="text-sm leading-relaxed text-white/85 mt-4 max-w-[36ch]">
           {above
-            ? "The declining price reached the highest offer, and the sale concludes at that offer."
-            : "The declining price reached the highest offer below the confidential reserve. The seller now accepts or declines."}
+            ? "The PRI$OMETER™ reached the highest offer, and the sale concludes at that offer."
+            : "The PRI$OMETER™ reached the highest offer below the confidential reserve. The seller now accepts or declines."}
         </p>
       </div>
     </div>

@@ -91,6 +91,10 @@ function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, is
   const nowMs = Date.now();
   const expiresMs = item.make_it_mine_expires ? new Date(item.make_it_mine_expires).getTime() : 0;
   const hasLock = item.make_it_mine_active === true && expiresMs > nowMs;
+  // How far the price has travelled since entering the closing-in band (0 → 1).
+  const proximity = closingIn && displayPrice > 0
+    ? Math.min(1, Math.max(0, 1 - gap / (displayPrice * 0.02)))
+    : 0;
 
   return (
     <div className={`rounded-xl border ${color.border} ${color.bg} px-5 py-4 shadow-sm w-full overflow-hidden`}>
@@ -136,42 +140,33 @@ function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, is
         </motion.div>
       )}
 
-      {closingIn ? (
-        <>
-          <p className="text-[10px] font-bold text-foreground/60 uppercase tracking-[0.2em] mt-3">Gap to highest offer</p>
-          <motion.div
-            key={gap}
-            initial={{ opacity: 0.45, y: 2 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
-            className={`font-sans text-4xl md:text-5xl lg:text-6xl font-bold ${color.price} tabular-nums leading-none mt-1`}
-          >
-            ${formatPrice(gap)}
-          </motion.div>
-          <p className="text-xs text-foreground/70 mt-2">
-            Live price <span className="font-semibold text-foreground">${formatPrice(displayPrice)}</span>
-            {" · "}highest offer <span className="font-semibold text-foreground">${formatPrice(item.highest_bid || 0)}</span>
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="text-xs font-bold text-foreground/60 uppercase tracking-widest">{isActive && demoMode ? "Live price" : "PRI$OMETER™ Price"}</p>
-          <motion.div
-            key={Math.floor(displayPrice)}
-            initial={{ scale: 1.02, opacity: 0.8 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.4 }}
-            className={`font-sans text-4xl md:text-5xl lg:text-6xl font-bold ${color.price} mt-1 tabular-nums`}
-          >
-            ${formatPrice(displayPrice)}
-            {isActive && (
-              <span className={`font-sans text-xl ${color.price}`}>
-                .{cents.toString().padStart(4, "0").slice(0, 2)}
-                <span className="text-red-500">{cents.toString().padStart(4, "0").slice(2)}</span>
-              </span>
-            )}
-          </motion.div>
-        </>
+      <p className="text-xs font-bold text-foreground/60 uppercase tracking-widest">{isActive && demoMode ? "Live price" : "PRI$OMETER™ Price"}</p>
+      <motion.div
+        key={Math.floor(displayPrice)}
+        initial={{ scale: 1.02, opacity: 0.8 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.4 }}
+        className={`font-sans text-4xl md:text-5xl lg:text-6xl font-bold ${color.price} mt-1 tabular-nums`}
+      >
+        ${formatPrice(displayPrice)}
+        {isActive && (
+          <span className={`font-sans text-xl ${color.price}`}>
+            .{cents.toString().padStart(4, "0").slice(0, 2)}
+            <span className="text-red-500">{cents.toString().padStart(4, "0").slice(2)}</span>
+          </span>
+        )}
+      </motion.div>
+      {closingIn && (
+        <div className="mt-3">
+          <div className="h-[3px] w-full bg-primary/15 overflow-hidden">
+            <motion.div
+              animate={{ width: `${Math.round(proximity * 100)}%` }}
+              transition={{ duration: 0.6, ease: "easeOut" }}
+              className="h-full bg-primary"
+            />
+          </div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary mt-1.5">Approaching the highest offer</p>
+        </div>
       )}
       <ExpandableInfoBox explanation={explanation} />
     </div>
@@ -253,7 +248,7 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
         <PriusometerPriceBox item={item} color={color} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice}
           isActive={isActive} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft} demoMode={demoMode}
           closingIn={closingIn} gap={gapStep}
-          subtitle="Declining Price"
+          subtitle="PRI$OMETER™ Price"
           explanation="The PRI$OMETER™ price declines until it converges with the highest offer. If that offer is at or above the hidden reserve, the sale completes automatically; if below, the seller decides whether to accept." />
         <HighestOfferPanel item={item} gap={demoMode ? offerGap : null} />
       </div>

@@ -152,7 +152,7 @@ export default function ItemCard({ item, index = 0, sellerProfileOverride }) {
             {isPrisometer ? (
               <div className="flex items-center gap-1 px-2 py-0.5 bg-black/75 text-white text-[9px] font-bold tracking-wide">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                Declining
+                PRI$OMETER™
               </div>
             ) : item.status === "buy_now" ? (
               <div className="flex items-center gap-1 px-2 py-0.5 bg-black/75 text-white text-[9px] font-bold tracking-wide">
