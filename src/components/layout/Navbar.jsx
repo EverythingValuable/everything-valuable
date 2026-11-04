@@ -17,6 +17,7 @@ export default function Navbar() {
 
   const isRealProperty = location.pathname.startsWith("/real-property");
   const isRealPropertyListing = location.pathname.startsWith("/real-property/listing/");
+  const isDemoDetail = isRealPropertyListing || location.pathname.startsWith("/item/");
   const [demoOn, setDemoOn] = useDemoMode();
   const isPersonalProperty =
     location.pathname.startsWith("/personal-property") ||
@@ -206,7 +207,7 @@ export default function Navbar() {
               />
             </form>
           )}
-          {isRealPropertyListing && (
+          {isDemoDetail && (
             <button
               onClick={() => setDemoOn((v) => !v)}
               title="Toggle demo controls"

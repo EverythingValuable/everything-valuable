@@ -22,14 +22,23 @@ import SellerStorefront from "@/components/product/SellerStorefront";
 import { useIsMobile } from "@/hooks/use-mobile";
 import WinCelebration from "@/components/product/WinCelebration";
 import { formatDimensions } from "@/lib/dimensionsParser";
+import { useDemoMode } from "@/hooks/useDemoMode";
+import useDemoListing from "@/components/demo/useDemoListing";
+import DemoControls from "@/components/demo/DemoControls";
+import ConvergenceOutcomeCard from "@/components/realestate/ConvergenceOutcomeCard";
 
 // Small live price display for the sticky mobile bar
-function MobileStickyPrice({ item }) {
-  const [displayPrice, setDisplayPrice] = useState(item.current_price || item.prisometer_start_price);
+function MobileStickyPrice({ item, demoPrice }) {
+  const [displayPrice, setDisplayPrice] = useState(demoPrice ?? (item.current_price || item.prisometer_start_price));
   const [cents, setCents] = useState(0);
   const intervalRef = useRef(null);
 
   useEffect(() => {
+    if (demoPrice !== undefined) {
+      setDisplayPrice(demoPrice);
+      setCents(Math.floor((demoPrice % 1) * 10000));
+      return;
+    }
     if (item.status !== "prisometer" || !item.prisometer_activated_at || item.make_it_mine_active) {
       setDisplayPrice(item.current_price || item.prisometer_start_price);
       return;
@@ -51,7 +60,7 @@ function MobileStickyPrice({ item }) {
     update();
     intervalRef.current = setInterval(update, 60);
     return () => clearInterval(intervalRef.current);
-  }, [item]);
+  }, [item, demoPrice]);
 
   return (
     <span className="font-price text-xl font-bold text-foreground tabular-nums">
@@ -91,8 +100,8 @@ function CollapsibleSection({ title, defaultOpen = true, children }) {
   );
 }
 
-function PriceConvergenceModuleWrapper({ item }) {
-  const [displayPrice, setDisplayPrice] = useState(item.current_price || item.prisometer_start_price);
+function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
+  const [displayPrice, setDisplayPrice] = useState(demoPrice ?? (item.current_price || item.prisometer_start_price));
   const [cents, setCents] = useState(0);
   const [pauseTimeLeft, setPauseTimeLeft] = useState(0);
   const intervalRef = useRef(null);
@@ -126,6 +135,12 @@ function PriceConvergenceModuleWrapper({ item }) {
   }, [item.id]);
 
   useEffect(() => {
+    if (demoPrice !== undefined) {
+      // Demo mode drives the price from the control panel — never from elapsed time.
+      setDisplayPrice(demoPrice);
+      setCents(Math.floor((demoPrice % 1) * 10000));
+      return;
+    }
     if (isActive && item.prisometer_activated_at && item.prisometer_duration_hours) {
       const startTime = new Date(item.prisometer_activated_at).getTime();
       const startPrice = item.prisometer_start_price;
@@ -160,11 +175,11 @@ function PriceConvergenceModuleWrapper({ item }) {
     } else {
       setDisplayPrice(item.current_price || item.prisometer_start_price);
     }
-  }, [item, isActive]);
+  }, [item, isActive, demoPrice]);
 
   const formatPrice = (price) => Math.floor(price).toLocaleString("en-US");
 
-  return <PriceConvergenceModule item={item} isActive={isActive} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice} />;
+  return <PriceConvergenceModule item={item} isActive={isActive} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice} demoMode={demoMode} />;
 }
 
 export default function ProductDetailContent({ itemId }) {
@@ -176,17 +191,22 @@ export default function ProductDetailContent({ itemId }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const isMobile = useIsMobile();
+  const [demoOn] = useDemoMode();
 
   // All hooks must be called unconditionally before any early returns
   useEffect(() => {
     base44.auth.me().then(setUser).catch(() => {});
   }, []);
 
-  const { data: item, isLoading } = useQuery({
+  const { data: loadedItem, isLoading } = useQuery({
     queryKey: ["item", itemId],
     queryFn: () => base44.entities.Item.filter({ id: itemId }).then(items => items[0]),
     enabled: !!itemId,
   });
+
+  const demo = useDemoListing(loadedItem);
+  const item = demoOn && demo.item ? demo.item : loadedItem;
+  const demoOutcome = demoOn ? demo.state.outcome : null;
 
   // Watch for convergence → trigger celebration for the winner
   useEffect(() => {
@@ -289,7 +309,7 @@ export default function ProductDetailContent({ itemId }) {
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse inline-block" />
                 <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Declining</span>
               </div>
-              <MobileStickyPrice item={item} />
+              <MobileStickyPrice item={item} demoPrice={demoOn ? demo.state.price : undefined} />
             </>
           )}
         </div>
@@ -323,8 +343,13 @@ export default function ProductDetailContent({ itemId }) {
                 </p>
               )}
             </div>
-            {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && <PriceConvergenceModuleWrapper item={item} />}
-            {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && <BidSection item={item} />}
+            {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && (
+              <PriceConvergenceModuleWrapper item={item} demoPrice={demoOn ? demo.state.price : undefined} demoMode={demoOn} />
+            )}
+            {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && !demoOutcome && (
+              <BidSection item={item} demo={demoOn ? demo : null} />
+            )}
+            {demoOutcome && <ConvergenceOutcomeCard outcome={demoOutcome} price={demo.state.price} />}
 
             <div className="flex gap-3">
               <Button variant="outline" className={`flex-1 gap-2 h-10 ${isSaved ? "text-red-500 border-red-200 bg-red-50 hover:bg-red-100" : ""}`} onClick={() => user ? saveMutation.mutate() : base44.auth.redirectToLogin()} disabled={saveMutation.isPending}>
@@ -416,8 +441,13 @@ export default function ProductDetailContent({ itemId }) {
                   </p>
                 )}
               </div>
-              {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && <PriceConvergenceModuleWrapper item={item} />}
-              {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && <BidSection item={item} />}
+              {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && (
+                <PriceConvergenceModuleWrapper item={item} demoPrice={demoOn ? demo.state.price : undefined} demoMode={demoOn} />
+              )}
+              {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && !demoOutcome && (
+                <BidSection item={item} demo={demoOn ? demo : null} />
+              )}
+              {demoOutcome && <ConvergenceOutcomeCard outcome={demoOutcome} price={demo.state.price} />}
               <Separator />
               {(item.customer_location || item.location) && (
                 <div className="bg-secondary/40 rounded-lg p-4 space-y-2">
@@ -456,6 +486,7 @@ export default function ProductDetailContent({ itemId }) {
               {showWinCelebration && (
                 <WinCelebration item={item} onDismiss={() => setShowWinCelebration(false)} />
               )}
+              {demoOn && loadedItem && <DemoControls listing={loadedItem} demo={demo} />}
               <ContactSupportModal open={supportOpen} onClose={() => setSupportOpen(false)} user={user} item={item} />
               <SetPriceAlertModal
               isOpen={priceAlertOpen}

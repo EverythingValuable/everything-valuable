@@ -27,13 +27,16 @@ function outcomeFor(meetingPrice, reserve) {
 }
 
 export default function useDemoListing(listing) {
-  const [state, setState] = useState(() => buildInitial(listing));
   const listingId = listing?.id;
   const startPrice = listing?.prisometer_start_price || 0;
+  const [state, setState] = useState(() => buildInitial(listing));
+  const [stateFor, setStateFor] = useState(() => listingId);
 
-  useEffect(() => {
+  // Reset during render when a different listing loads, so no frame shows a $0 price.
+  if (listingId !== stateFor) {
+    setStateFor(listingId);
     setState(buildInitial(listing));
-  }, [listingId]);
+  }
 
   const declineStep = useMemo(() => {
     const gap = Math.max(0, state.price - state.highest);
@@ -70,9 +73,9 @@ export default function useDemoListing(listing) {
         return { ...s, reserve: next, outcome: s.outcome ? outcomeFor(s.price, next) : null };
       }),
     setMinutes: (minutes) => setState((s) => ({ ...s, minutes })),
-    simulateBid: () =>
+    simulateBid: (amount) =>
       setState((s) => {
-        const next = Math.min(s.price, s.highest + BID_INCREMENT);
+        const next = Math.min(s.price, amount ?? s.highest + BID_INCREMENT);
         const bidCount = s.bidCount + 1;
         if (next >= s.price) {
           return { ...s, highest: next, bidCount, outcome: outcomeFor(s.price, s.reserve) };

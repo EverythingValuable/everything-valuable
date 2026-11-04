@@ -18,7 +18,7 @@ import AddCardModal from "@/components/buyer/AddCardModal";
 
 const CONFIRM_SECONDS = 120;
 
-export default function BidSection({ item, onMakeItMine, onCancel }) {
+export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   const [bidAmount, setBidAmount] = useState("");
 
   const [showConfirm, setShowConfirm] = useState(false);
@@ -136,6 +136,11 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
         throw new Error(`Bid must be higher than current high bid of $${currentHighest.toLocaleString()}`);
       }
 
+      if (demo) {
+        demo.actions.simulateBid(amount);
+        return;
+      }
+
       await base44.entities.Bid.create({ item_id: item.id, amount, phase: item.status, bidder_email: currentUser?.email, bidder_name: currentUser?.full_name });
       await base44.entities.Item.update(item.id, {
         highest_bid: amount,
@@ -144,10 +149,11 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
       });
     },
     onSuccess: () => {
+      setBidAmount("");
+      if (demo) return;
       queryClient.invalidateQueries({ queryKey: ["item", item.id] });
       queryClient.invalidateQueries({ queryKey: ["bids", item.id] });
       setBidSuccess(true);
-      setBidAmount("");
     },
     onError: (err) => {
       toast({ title: "Bid failed", description: err.message, variant: "destructive" });
@@ -155,6 +161,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
   });
 
   const getLivePrice = () => {
+    if (demo) return item.current_price || item.prisometer_start_price;
     if (item.prisometer_activated_at && item.prisometer_duration_hours && item.prisometer_start_price) {
       const startTime = new Date(item.prisometer_activated_at).getTime();
       const startPrice = item.prisometer_start_price;
@@ -172,6 +179,10 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
   };
 
   const handleOpenConfirm = async () => {
+    if (demo) {
+      demo.actions.converge();
+      return;
+    }
     const price = getLivePrice();
     setLockedPrice(price);
     setIsPaused(true);
@@ -301,7 +312,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
     return options;
   };
 
-  const isOwnListing = currentUser && item.seller_email && currentUser.email === item.seller_email;
+  const isOwnListing = !demo && currentUser && item.seller_email && currentUser.email === item.seller_email;
   const canBid = !isOwnListing && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer");
   const canMakeItMine = !isOwnListing && item.status === "buy_now" && !item.make_it_mine_active;
   const buyNowDisabledPhase1 = !isOwnListing && item.status === "first_bids";
@@ -327,7 +338,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
   );
 
   // Not signed in — show branded sign-in gate instead of bidding UI
-  if (!currentUser && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
+  if (!demo && !currentUser && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
     return (
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
         <div className="px-6 py-8 text-center space-y-4">
@@ -362,7 +373,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
 
   // Signed in but no card on file — require payment method before bidding
   const hasPaymentMethod = !!buyerProfile?.payment_method_label;
-  if (currentUser && !hasPaymentMethod && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
+  if (!demo && currentUser && !hasPaymentMethod && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
     return (
       <>
         {showAddCard && (
