@@ -81,7 +81,7 @@ const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/
 export function parseDescription(htmlDesc) {
   const text = decode(String(htmlDesc || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/\r/g, '');
   const parts = {};
-  const re = /(Keywords|Summary|Reference Literature|Measurements?|Weight|Category|Provenance|Condition)\s*:/gi;
+  const re = /(Keywords|Summary|Bio|Reference Literature|Measurements?|Weight|Category|Provenance|Condition)\s*:/gi;
   const marks = [...text.matchAll(re)].map((m) => ({ key: m[1].toLowerCase(), at: m.index, after: m.index + m[0].length }));
   marks.forEach((m, i) => {
     const end = i + 1 < marks.length ? marks[i + 1].at : text.length;
@@ -91,27 +91,64 @@ export function parseDescription(htmlDesc) {
   return parts;
 }
 
+function detailsFrom(d) {
+  const p = parseDescription(d.description);
+  return {
+    summary: [p.summary, p.bio ? `About the artist: ${p.bio}` : ''].filter(Boolean).join('\n\n'),
+    keywords: p.keywords || '',
+    dimensions: p.measurement || d.dimensions || d.shippingDimensions || '',
+    weight: p.weight || d.weight || '',
+    reference: p['reference literature'] || '',
+    provenance: p.provenance || '',
+    condition_notes: d.conditionReport || '',
+  };
+}
+
+// Full descriptions, measurements and condition reports. LiveAuctioneers' own item API answers
+// many lots in one request; the lot page is the fallback if that ever stops working.
 export async function fetchDetails(ids) {
   const out = {};
-  await Promise.all(ids.map(async (id) => {
+  try {
+    const res = await fetch(`https://item-api-prod.liveauctioneers.com/spa/small/item-detail?c=20170802&itemIds=${ids.map(encodeURIComponent).join(',')}`, { headers: UA });
+    if (res.ok) {
+      const data = await res.json();
+      for (const d of data?.data?.itemDetails || []) out[String(d.itemId)] = detailsFrom(d);
+    }
+  } catch { /* fall back to the lot pages below */ }
+  const missing = ids.filter((id) => !out[id]).slice(0, 20);
+  await Promise.all(missing.map(async (id) => {
     try {
       const res = await fetch(`${LA}/item/${encodeURIComponent(id)}`, { headers: UA });
       if (!res.ok) return;
-      const html = await res.text();
-      const d = extractObject(html, `"itemDetail":{"byId":{"${id}":`);
-      if (!d) return;
-      const p = parseDescription(d.description);
-      out[id] = {
-        summary: p.summary || '',
-        keywords: p.keywords || '',
-        dimensions: p.measurement || d.dimensions || d.shippingDimensions || '',
-        weight: p.weight || d.weight || '',
-        reference: p['reference literature'] || '',
-        condition_notes: d.conditionReport || '',
-      };
+      const d = extractObject(await res.text(), `"itemDetail":{"byId":{"${id}":`);
+      if (d) out[id] = detailsFrom(d);
     } catch { /* leave this lot with its short description */ }
   }));
   return out;
+}
+
+// Fills in descriptions on listings imported before the full text could be read
+export async function refreshImported(db, user) {
+  const s = store(db);
+  const mine = (await s.filter('Item', { seller_email: user.email })).filter((i) => String(i.source_ref || '').startsWith('liveauctioneers:'));
+  let updated = 0;
+  for (let k = 0; k < mine.length; k += 40) {
+    const batch = mine.slice(k, k + 40);
+    const details = await fetchDetails(batch.map((i) => i.source_ref.split(':')[1]));
+    for (const item of batch) {
+      const d = details[item.source_ref.split(':')[1]];
+      if (!d || !d.summary) continue;
+      await s.update('Item', item.id, {
+        description: [d.summary, d.reference ? `Reference: ${d.reference}` : ''].filter(Boolean).join('\n\n'),
+        keywords: d.keywords || item.keywords || '',
+        dimensions: d.dimensions || item.dimensions || '',
+        condition_notes: d.condition_notes || item.condition_notes || '',
+        provenance: d.provenance || item.provenance || '',
+      });
+      updated++;
+    }
+  }
+  return { checked: mine.length, updated };
 }
 
 const CATEGORIES = ['fine_art', 'decorative_art', 'jewelry', 'asian_antiques', 'fashion_accessories', 'watches_clocks', 'furniture', 'collectibles', 'other'];
@@ -166,6 +203,7 @@ export async function approveLots(db, user, sellerProfile, body) {
       keywords: lot.keywords || '',
       dimensions: lot.dimensions || '',
       condition_notes: lot.condition_notes || '',
+      provenance: lot.provenance || '',
       maker: lot.maker || '',
       images: Array.isArray(lot.images) ? lot.images.slice(0, 24) : [],
       estimated_low: num(lot.estimated_low) || null,

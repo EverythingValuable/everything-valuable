@@ -4,7 +4,7 @@ import { ensureSchema, store } from './store.js';
 import { currentUser, checkPassword, setPassword, createSession, destroySession, sessionCookie, normEmail, isAdmin, isSeller } from './auth.js';
 import { canRead, canCreate, canWrite, canDelete, sanitize, stampOwnership } from './permissions.js';
 import { FUNCTIONS } from './fns/index.js';
-import { fetchCatalog, fetchDetails, approveLots } from './importer.js';
+import { fetchCatalog, fetchDetails, approveLots, refreshImported } from './importer.js';
 import { runTimers } from './timers.js';
 
 const json = (body, status = 200, headers = {}) =>
@@ -173,6 +173,9 @@ export async function handle(request, env, ctx) {
       if (parts[1] === 'liveauctioneers' && parts[2] === 'details' && method === 'POST') {
         const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^\d+$/.test(x)).slice(0, 40);
         return json(await fetchDetails(ids));
+      }
+      if (parts[1] === 'refresh' && method === 'POST') {
+        return json(await refreshImported(db, user));
       }
       if (parts[1] === 'approve' && method === 'POST') {
         const [profile] = await s.filter('SellerProfile', { user_email: user.email });

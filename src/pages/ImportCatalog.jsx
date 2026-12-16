@@ -208,7 +208,7 @@ export default function ImportCatalog() {
         const description = [d.summary || l.description || l.short_description || "", d.reference ? `Reference: ${d.reference}` : ""].filter(Boolean).join("\n\n");
         return {
           source: l.source, source_id: l.source_id, lot_number: l.lot_number, title: l.title, category: l.category,
-          description, keywords: d.keywords || "", dimensions: d.dimensions || l.dimensions || "", condition_notes: d.condition_notes || "",
+          description, keywords: d.keywords || "", dimensions: d.dimensions || l.dimensions || "", condition_notes: d.condition_notes || "", provenance: d.provenance || "",
           maker: l.maker || "", images: l.images, estimated_low: l.estimated_low, estimated_high: l.estimated_high,
           prisometer_start_price: num(l.start), reserve_price: num(l.reserve), below_reserve_percent: Number(timing.below),
           first_bids_duration_hours: Number(timing.p1), phase_2_duration_hours: Number(timing.p2), prisometer_duration_hours: Number(timing.p3),
