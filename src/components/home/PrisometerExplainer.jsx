@@ -31,13 +31,9 @@ export default function PrisometerExplainer() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           {/* Left: Header & Description */}
           <div className="mb-0">
-            <p className="text-accent font-bold text-sm tracking-widest mb-2">
-              OUR INNOVATION
-            </p>
             <h2 className="font-serif text-3xl md:text-4xl font-semibold text-foreground mb-4 leading-tight">
               A New Way to Discover Market Value
             </h2>
-            <div className="w-12 h-1 bg-primary mb-4"></div>
             <p className="text-foreground leading-relaxed text-sm">
               Every item moves through a transparent two-phase sale process. Early demand is captured first, then the PRISOMETER™ activates and lets price meet the market in real time.
             </p>

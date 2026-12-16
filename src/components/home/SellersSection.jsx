@@ -16,7 +16,7 @@ export default function SellersSection() {
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <div>
           {/* Text Content */}
-          <p className="text-accent font-bold text-sm tracking-widest mb-4">
+          <p className="text-background/60 font-semibold text-xs tracking-[0.2em] mb-4">
             FOR SELLERS
           </p>
           <h2 className="font-serif text-4xl md:text-5xl font-semibold text-background mb-6 leading-tight">

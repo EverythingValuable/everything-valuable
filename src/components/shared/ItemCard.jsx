@@ -1,11 +1,10 @@
 import { thumb } from "@/lib/utils";
 import React, { useEffect, useState, useRef } from "react";
-import { Heart, Info } from "lucide-react";
+import { Heart } from "lucide-react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useQueryClient } from "@tanstack/react-query";
 
 function useLivePrice(item) {
   const [livePrice, setLivePrice] = useState(item.current_price || item.prisometer_start_price);
@@ -63,21 +62,13 @@ function useCountdown(endDateStr) {
   return timeLeft;
 }
 
-export default function ItemCard({ item, index = 0, sellerProfileOverride }) {
+export default function ItemCard({ item, index = 0 }) {
   const navigate = useNavigate();
   const livePrice = useLivePrice(item);
   const countdown = useCountdown(item.status === "first_bids" ? item.first_bids_end : item.status === "buy_now" ? item.phase_2_end : null);
   const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
 
-  const { data: fetchedSellerProfile } = useQuery({
-    queryKey: ["seller-profile-card", item.seller_email],
-    queryFn: () => base44.entities.SellerProfile.filter({ user_email: item.seller_email }).then(r => r[0]),
-    enabled: !!item.seller_email && !sellerProfileOverride,
-    staleTime: 1000 * 60 * 15,
-    gcTime: 1000 * 60 * 30,
-  });
-  const sellerProfile = sellerProfileOverride || fetchedSellerProfile;
   const [watchlistEntry, setWatchlistEntry] = useState(null);
 
   useEffect(() => {
@@ -186,106 +177,55 @@ export default function ItemCard({ item, index = 0, sellerProfileOverride }) {
             </button>
           </div>
 
-          {/* Seller / subtitle */}
-          {(sellerProfile?.display_name || item.seller_name) && (
-            <p className="text-sm text-neutral-600 mt-0.5 truncate font-medium">
-              {sellerProfile?.display_name || item.seller_name}
-            </p>
-          )}
+          {/* Price line — one number a buyer can act on, with time left beside it */}
+          {(() => {
+            const money = (n) => `$${Math.floor(n || 0).toLocaleString("en-US")}`;
+            const hasBid = item.highest_bid > 0;
+            const bidCount = item.bid_count > 0 ? ` · ${item.bid_count} ${item.bid_count === 1 ? "bid" : "bids"}` : "";
+            const estimate = item.estimated_low > 0
+              ? (item.estimated_high > item.estimated_low ? `Est. ${money(item.estimated_low)}–${money(item.estimated_high)}` : `Est. ${money(item.estimated_low)}`)
+              : null;
 
-          {/* Price block */}
-          <div className="mt-3 space-y-1">
-            {isPrisometer ? (
-              <>
-                <div className="flex items-baseline gap-1.5">
-                  <div className="flex items-center gap-1">
-                    <span className="text-[11px] uppercase tracking-wide text-neutral-600 font-semibold">PRI$OMETER™:</span>
-                    <TooltipProvider delayDuration={100}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button type="button" onClick={e => e.stopPropagation()} className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-neutral-300 text-neutral-400 hover:border-neutral-500 hover:text-neutral-600 transition-colors shrink-0">
-                            <Info className="w-2.5 h-2.5" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
-                          The PRI$OMETER™ is our live declining-price engine. The price starts high and drops continuously over time. You can place a bid at any moment — or use Make It Mine to buy instantly at the current price.
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                  <span className="font-price tabular-nums text-lg font-bold text-neutral-900">
-                    ${Math.floor(livePrice).toLocaleString("en-US")}
-                    {!item.make_it_mine_active && (
-                      <span className="text-primary animate-price-tick">
-                        .{Math.floor((livePrice % 1) * 100).toString().padStart(2, "0")}
+            let label, amount, ticking = false;
+            if (isPrisometer) {
+              label = "Live price"; amount = livePrice; ticking = !item.make_it_mine_active;
+            } else if (item.status === "buy_now") {
+              label = "Buy now"; amount = item.prisometer_start_price;
+            } else if (hasBid) {
+              label = "High bid"; amount = item.highest_bid;
+            } else if (item.estimated_low > 0) {
+              label = "Opening bid"; amount = item.estimated_low;
+            }
+            const secondary = isPrisometer || item.status === "buy_now"
+              ? (hasBid ? `High bid ${money(item.highest_bid)}${bidCount}` : estimate)
+              : (hasBid ? `${bidCount.replace(" · ", "")}${estimate ? ` · ${estimate}` : ""}` : estimate);
+
+            return (
+              <div className="mt-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  {amount ? (
+                    <p className="flex items-baseline gap-1.5 min-w-0">
+                      <span className="text-[11px] text-neutral-500">{label}</span>
+                      <span className="font-price tabular-nums text-base font-semibold text-neutral-900">
+                        {money(amount)}
+                        {ticking && (
+                          <span className="text-primary animate-price-tick">
+                            .{Math.floor((amount % 1) * 100).toString().padStart(2, "0")}
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </span>
-                </div>
-                {item.highest_bid > 0 && (
-                  <p className="text-sm text-neutral-600">
-                    High bid: <span className="font-semibold text-neutral-900">${item.highest_bid.toLocaleString("en-US")}</span>
-                    {item.bid_count > 0 && (
-                      <span className="text-neutral-500 ml-1">({item.bid_count} {item.bid_count === 1 ? "bid" : "bids"})</span>
-                    )}
-                  </p>
-                )}
-              </>
-            ) : item.status === "buy_now" ? (
-              <>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1">
-                    <p className="text-[11px] uppercase tracking-wide text-[#d43d2a] font-semibold">Buy Now</p>
-                  </div>
+                    </p>
+                  ) : <span />}
                   {countdown && (
-                    <p className="text-[11px] text-neutral-600 font-medium">{countdown} remaining</p>
+                    <span className="text-[11px] text-neutral-500 tabular-nums shrink-0">{countdown}</span>
                   )}
                 </div>
-                <span className="font-price tabular-nums text-lg font-bold text-[#d43d2a]">
-                  ${Math.floor(item.prisometer_start_price || 0).toLocaleString("en-US")}
-                </span>
-                {item.highest_bid > 0 && (
-                  <p className="text-sm text-neutral-600">
-                    High bid: <span className="font-semibold text-neutral-900">${item.highest_bid.toLocaleString("en-US")}</span>
-                    {item.bid_count > 0 && (
-                      <span className="text-neutral-500 ml-1">({item.bid_count} {item.bid_count === 1 ? "bid" : "bids"})</span>
-                    )}
-                  </p>
+                {secondary && (
+                  <p className="text-[11px] text-neutral-500 mt-0.5 truncate">{secondary}</p>
                 )}
-              </>
-            ) : (
-              <>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1">
-                    <p className="text-[11px] uppercase tracking-wide text-neutral-500 font-semibold">1stBids™ Preview</p>
-                    <TooltipProvider delayDuration={100}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button type="button" onClick={e => e.stopPropagation()} className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-neutral-300 text-neutral-400 hover:border-neutral-500 hover:text-neutral-600 transition-colors shrink-0">
-                            <Info className="w-2.5 h-2.5" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-[200px] text-xs leading-relaxed">
-                          An early preview phase where buyers can place bids before the PRI$OMETER™ goes live.
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                  {countdown && (
-                    <p className="text-[11px] text-neutral-600 font-medium">{countdown} remaining</p>
-                  )}
-                </div>
-                {item.highest_bid > 0 && (
-                  <p className="text-sm text-neutral-600">
-                    High bid: <span className="font-semibold text-neutral-900">${item.highest_bid.toLocaleString("en-US")}</span>
-                    {item.bid_count > 0 && (
-                      <span className="text-neutral-500 ml-1">({item.bid_count} {item.bid_count === 1 ? "bid" : "bids"})</span>
-                    )}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
+              </div>
+            );
+          })()}
         </div>
       </motion.div>
   );

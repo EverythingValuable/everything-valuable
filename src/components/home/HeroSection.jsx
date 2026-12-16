@@ -1,130 +1,125 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { ArrowRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
+import { thumb } from "@/lib/utils";
+import { MAIN_CATEGORIES } from "@/lib/categoryConfig";
+import { liveItemsQuery } from "@/lib/liveItems";
+
+const QUICK_LINKS = ["fine_art", "decorative_art", "jewelry", "watches_clocks", "furniture"];
+
+// One lot per category, in category order, so the strip shows the range of what's for sale
+function pickShowcase(items, count) {
+  const withPhotos = items.filter(i => i.images?.[0]);
+  const picks = [];
+  for (const cat of MAIN_CATEGORIES) {
+    const lot = withPhotos.find(i => i.category === cat.value && !picks.includes(i));
+    if (lot) picks.push(lot);
+    if (picks.length === count) return picks;
+  }
+  for (const lot of withPhotos) {
+    if (picks.length === count) break;
+    if (!picks.includes(lot)) picks.push(lot);
+  }
+  return picks;
+}
 
 export default function HeroSection() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
+  const { data: liveItems = [] } = useQuery(liveItemsQuery);
+  const showcase = useMemo(() => pickShowcase(liveItems, 6), [liveItems]);
 
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      navigate(`/browse?search=${encodeURIComponent(searchQuery)}`);
+      navigate(`/browse?search=${encodeURIComponent(searchQuery.trim())}`);
       setSearchQuery("");
     }
   };
 
   return (
-    <section className="py-14 md:py-20 relative overflow-hidden">
-      {/* Dark base */}
-      <div className="absolute inset-0 bg-[hsl(30,15%,14%)]" />
-      {/* Background image on top of dark base, low opacity */}
-      <div
-        className="absolute inset-0 bg-cover bg-center"
-        style={{
-          backgroundImage: "url('https://media.base44.com/images/public/69beac1c3231aaeb891946d5/3e367c567_Banner2.jpg')",
-          opacity: 0.18
-        }}
-      />
+    <section className="bg-[#f6f3ee] border-b border-[#e9e4dc]">
+      <div className="max-w-screen-2xl mx-auto px-4 md:px-6 pt-12 md:pt-16 pb-10 md:pb-12">
 
-      <div className="max-w-screen-2xl mx-auto px-6 md:px-12 flex flex-col md:flex-row md:items-center gap-10 md:gap-16 relative z-10">
-
-        {/* Left — Text */}
         <motion.div
-          initial={{ opacity: 0, y: -12 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: "easeOut" }}
-          className="space-y-5 flex-1"
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className="max-w-3xl mx-auto text-center"
         >
-          {/* Eyebrow */}
-          <div className="inline-flex items-center gap-3">
-            <div className="w-5 h-px bg-primary" />
-            <span className="text-[10px] tracking-[0.3em] uppercase font-semibold text-primary">
-              Art · Antiques · Jewelry · Watches
-            </span>
-          </div>
-
-          {/* Headline */}
-          <h1 className="font-serif text-3xl md:text-4xl lg:text-5xl font-semibold leading-tight text-white">
-            A New Standard for{" "}
-            <em className="not-italic text-primary">Everything Valuable</em>
+          <h1 className="font-serif text-4xl md:text-5xl lg:text-[56px] font-semibold leading-[1.08] tracking-tight text-neutral-900">
+            Art, antiques and jewelry, priced in the open.
           </h1>
-
-          {/* Subhead */}
-          <p className="text-sm md:text-[15px] text-white/55 leading-relaxed max-w-[460px]">
-            Every lot begins in <span className="text-white/80 font-medium">1stBid$™</span> preview, then enters live{" "}
-            <span className="text-white/80 font-medium">PRI$OMETER™</span> pricing — a smarter, more transparent path to purchase.
+          <p className="mt-4 text-[15px] md:text-base text-neutral-600 leading-relaxed max-w-xl mx-auto">
+            Bid early during the preview. Then the price comes down in public until it meets the best offer.
           </p>
 
-          {/* CTA */}
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link to="/browse">
-              <Button
-                size="sm"
-                className="bg-primary text-white hover:bg-primary/90 gap-2 text-xs font-semibold rounded-none tracking-wide px-5 h-10"
-              >
-                Discover Objects
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
-            </Link>
-            <Link to="/how-it-works">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs font-semibold rounded-none text-white/90 hover:text-white hover:bg-white/10 tracking-wide h-10 underline underline-offset-4 decoration-white/40"
-              >
-                How It Works
-              </Button>
-            </Link>
-          </div>
-        </motion.div>
-
-        {/* Right — Search */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.55, ease: "easeOut", delay: 0.18 }}
-          className="w-full md:w-96 lg:w-[440px] shrink-0 space-y-3"
-        >
-          <p className="text-[11px] uppercase tracking-[0.2em] text-white/75 font-semibold">
-            Search the Marketplace
-          </p>
           <form
             onSubmit={handleSearch}
-            className="flex items-center gap-0 bg-white/10 border border-white/30 hover:border-white/50 focus-within:border-primary transition-all group"
+            className="mt-8 flex items-center bg-white border border-neutral-300 shadow-sm focus-within:border-neutral-900 transition-colors max-w-2xl mx-auto"
           >
-            <Search className="w-4 h-4 text-white/70 group-focus-within:text-primary transition-colors flex-shrink-0 ml-4" />
+            <Search className="w-4 h-4 text-neutral-400 flex-shrink-0 ml-4" />
             <input
               type="text"
-              placeholder="Search art, antiques, jewelry, watches…"
+              placeholder="Search paintings, silver, clocks, makers…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 bg-transparent text-sm text-white placeholder:text-white/60 outline-none px-3 py-4"
+              aria-label="Search the marketplace"
+              className="flex-1 min-w-0 bg-transparent text-[15px] text-neutral-900 placeholder:text-neutral-400 outline-none px-3 py-4"
             />
             <button
               type="submit"
-              className="h-full px-5 py-4 bg-primary text-white text-xs font-bold tracking-wide hover:bg-primary/90 transition-colors shrink-0"
+              className="self-stretch px-6 bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors shrink-0"
             >
               Search
             </button>
           </form>
 
-          {/* Quick links */}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {["Fine Art", "Jewelry", "Watches", "Asian Antiques"].map((tag) => (
-              <button
-                key={tag}
-                onClick={() => navigate(`/browse?search=${encodeURIComponent(tag)}`)}
-                className="text-[10px] px-3 py-1 border border-white/35 text-white/70 hover:border-white/60 hover:text-white transition-colors tracking-wide"
-              >
-                {tag}
-              </button>
-            ))}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
+            {QUICK_LINKS.map(key => {
+              const cat = MAIN_CATEGORIES.find(c => c.value === key);
+              return (
+                <Link key={key} to={`/browse?category=${key}`} className="text-neutral-600 hover:text-neutral-900 transition-colors">
+                  {cat.label}
+                </Link>
+              );
+            })}
+            <span className="text-neutral-300" aria-hidden>|</span>
+            <Link to="/how-it-works" className="text-neutral-900 font-medium underline underline-offset-4 decoration-neutral-300 hover:decoration-neutral-900 transition-colors">
+              How it works
+            </Link>
           </div>
         </motion.div>
 
+        {/* Real lots on the site right now */}
+        {showcase.length > 0 && (
+          <div className="mt-10 md:mt-12 grid grid-cols-3 md:grid-cols-6 gap-3 md:gap-4">
+            {showcase.map((lot, i) => (
+              <motion.div
+                key={lot.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.1 + i * 0.05 }}
+                className={i >= 3 ? "hidden md:block" : ""}
+              >
+                <Link to={`/item/${lot.id}`} className="group block">
+                  <div className="aspect-square bg-white border border-[#e9e4dc] flex items-center justify-center p-3 overflow-hidden">
+                    <img
+                      src={thumb(lot.images[0], 400)}
+                      alt={lot.title}
+                      className="max-w-full max-h-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-neutral-600 leading-snug line-clamp-1 group-hover:text-neutral-900">
+                    {lot.title}
+                  </p>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

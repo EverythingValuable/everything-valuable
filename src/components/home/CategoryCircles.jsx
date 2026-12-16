@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { base44 } from "@/api/base44Client";
 import { MAIN_CATEGORIES } from "@/lib/categoryConfig";
+import { liveItemsQuery } from "@/lib/liveItems";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Bell, BellOff,
@@ -113,16 +114,7 @@ export default function CategoryCircles() {
     staleTime: 60000,
   });
 
-  // Same query as the Browse page, so the counts here match what Browse shows
-  const { data: liveItems = [], isLoading: countsLoading } = useQuery({
-    queryKey: ["items-browse"],
-    queryFn: () => base44.entities.Item.filter(
-      { status: ["first_bids", "buy_now", "prisometer"] },
-      "-created_date",
-      200
-    ),
-    staleTime: 60000,
-  });
+  const { data: liveItems = [], isLoading: countsLoading } = useQuery(liveItemsQuery);
   const counts = liveItems.reduce((acc, item) => {
     acc[item.category] = (acc[item.category] || 0) + 1;
     return acc;
@@ -134,9 +126,6 @@ export default function CategoryCircles() {
 
         {/* Header */}
         <div className="mb-8">
-          <p className="text-[10px] tracking-[0.28em] uppercase font-semibold text-primary mb-2">
-            Browse by Category
-          </p>
           <h2 className="font-serif text-3xl md:text-4xl font-semibold text-foreground leading-tight">
             What are you looking for?
           </h2>

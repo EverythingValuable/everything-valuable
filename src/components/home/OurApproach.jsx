@@ -48,16 +48,6 @@ export default function OurApproach() {
             transition={{ duration: 0.55 }}
             className="flex flex-col justify-start space-y-6"
           >
-            {/* Eyebrow */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-0.5 bg-primary" />
-                <span className="text-[10px] tracking-[0.3em] uppercase font-semibold text-primary">
-                  Our Approach
-                </span>
-              </div>
-            </div>
-
             {/* Headline */}
             <h2 className="font-serif text-3xl md:text-4xl font-semibold leading-tight text-white">
               A More Transparent Way to Buy and Sell What's Valuable
@@ -71,10 +61,10 @@ export default function OurApproach() {
             {/* CTA */}
             <Link
               to="/how-it-works"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:gap-3 transition-all tracking-wide pt-2"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-white underline underline-offset-4 decoration-white/40 hover:decoration-white transition-all tracking-wide pt-2"
             >
               How It Works
-              <span className="text-primary">→</span>
+              <span aria-hidden>→</span>
             </Link>
           </motion.div>
 
@@ -95,11 +85,11 @@ export default function OurApproach() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.45, delay: 0.15 + i * 0.08 }}
-                  className="p-5 md:p-6 border border-white/15 rounded-lg backdrop-blur-sm hover:border-primary/50 transition-all duration-300 group"
+                  className="p-5 md:p-6 border border-white/15 rounded-lg backdrop-blur-sm hover:border-white/40 transition-all duration-300 group"
                 >
                   {/* Icon */}
-                  <div className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center mb-4 group-hover:border-primary/60 transition-colors">
-                    <Icon className="w-5 h-5 text-primary" />
+                  <div className="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center mb-4 group-hover:border-white/50 transition-colors">
+                    <Icon className="w-5 h-5 text-white/80" />
                   </div>
 
                   {/* Title */}
