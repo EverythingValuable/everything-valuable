@@ -25,7 +25,8 @@ const RULES = [
   ["jewelry", /\b(ring|brooch|bracelet|necklace|earrings?|pendant|cufflinks?|diamond|sapphire|emerald|ruby|pearl|14k|18k|carat)\b/i],
   ["watches_clocks", /\b(clock|watch|chronograph|timepiece)\b/i],
   ["asian_antiques", /\b(chinese|japanese|meiji|ming|qing|cloisonn[eé]|korean|satsuma|imari|jade)\b/i],
-  ["furniture", /\b(desk|table|chair|cabinet|settee|sofa|chest|dresser|stand|bench|commode|bookcase|armoire|stool|whatnot)\b/i],
+  ["decorative_art", /\b(lamp|chandelier|sconce|vase|bowl|centerpiece|tray|tea set|coffee set|service|flatware|candelabra|mirror)\b/i],
+  ["furniture", /\b(desk|table|chair|cabinet|settee|sofa|chest|dresser|bench|commode|bookcase|armoire|stool|whatnot|nightstand|plant stand)\b/i],
   ["fashion_accessories", /\b(handbag|purse|scarf|compact|hermes|chanel|louis vuitton)\b/i],
 ];
 export function guessCategory(text) {
