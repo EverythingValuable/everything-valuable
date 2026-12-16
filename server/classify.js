@@ -133,7 +133,9 @@ function validate(ai, fallback) {
 }
 
 // lots: [{ id, title, text, path, styles }] → { [id]: { category, subcategory, period, style, maker, source } }
+export let lastError = null;
 export async function classifyLots(env, lots) {
+  lastError = null;
   const results = {};
   const fallback = Object.fromEntries(lots.map((l) => [l.id, ruleClassify(l)]));
   if (!env.AI) {
@@ -148,7 +150,9 @@ export async function classifyLots(env, lots) {
       parsed = parseJson(res?.response ?? res);
     } catch (e) {
       console.error('classify', e?.message);
+      lastError = String(e?.message || e);
     }
+    if (!parsed && !lastError) lastError = 'AI answer was not readable JSON';
     const list = Array.isArray(parsed?.lots) ? parsed.lots : [];
     for (const l of batch) {
       const ai = list.find((x) => String(x.id) === String(l.id)) || null;

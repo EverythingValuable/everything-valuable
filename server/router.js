@@ -7,6 +7,7 @@ import { FUNCTIONS } from './fns/index.js';
 import { fetchCatalog, fetchDetails, approveLots, refreshImported } from './importer.js';
 import { runTimers } from './timers.js';
 import { classifyLots, fetchFacets } from './classify.js';
+import * as classifier from './classify.js';
 
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -198,7 +199,7 @@ export async function handle(request, env, ctx) {
           if (!r) continue;
           await s.update('Item', i.id, { category: r.category, subcategory: r.subcategory, period: r.period || i.period || null, style: r.style || i.style || null, maker: i.maker || r.maker || '' });
         }
-        return json({ done: offset + batch.length, total: all.length, next: offset + batch.length < all.length ? offset + batch.length : null, sample: batch.slice(0, 3).map((i) => ({ title: i.title, ...res[i.id] })) });
+        return json({ ai: env.AI ? 'connected' : 'not connected', ai_error: classifier.lastError, done: offset + batch.length, total: all.length, next: offset + batch.length < all.length ? offset + batch.length : null, sample: batch.slice(0, 3).map((i) => ({ title: i.title, ...res[i.id] })) });
       }
       if (parts[1] === 'refresh' && method === 'POST') {
         return json(await refreshImported(db, user));
