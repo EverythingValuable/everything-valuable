@@ -133,7 +133,8 @@ function validate(ai, fallback) {
     const subs = SUBCATEGORIES[ai.category] || [];
     out.subcategory = subs.includes(ai.subcategory) ? ai.subcategory : (out.category === fallback.category ? fallback.subcategory : subs.includes('Other') ? 'Other' : null);
   }
-  if (ai.period === null || PERIODS.includes(ai.period)) out.period = ai.period || fallback.period;
+  // A date written in the title or description ("circa 1920", "late 19th century") beats the AI's reading
+  if (!fallback.period && PERIODS.includes(ai.period)) out.period = ai.period;
   out.style = FINE_ART_STYLES.includes(ai.style) && ['fine_art', 'decorative_art'].includes(out.category) ? ai.style : null;
   out.maker = typeof ai.maker === 'string' ? ai.maker.slice(0, 120) : '';
   return { ...out, source: 'ai' };

@@ -7,7 +7,7 @@ test('AI answer is checked against the site lists', async () => {
     { id: 'b', category: 'decorative_art', subcategory: 'Spaceships', period: '1999', style: 'Cubism', maker: 'Gallé' },
   ] } }) } };
   const r = await classifyLots(env, [{ id: 'a', title: 'Charles Leickert Oil Painting' }, { id: 'b', title: 'Galle Cameo Glass Table Lamp, circa 1920' }]);
-  expect(r.a).toEqual({ category: 'fine_art', subcategory: 'Paintings', period: '1800–1870', style: 'Realism', maker: 'Charles Leickert', source: 'ai' });
+  expect(r.a).toEqual({ category: 'fine_art', subcategory: 'Paintings', period: '1800–1870', style: 'Realism', maker: 'Charles Leickert', source: 'ai' }); // no date in the title, so the AI's period stands
   expect(r.b.subcategory).toBe('Lighting');   // invalid subcategory falls back to the rule
   expect(r.b.period).toBe('1900–1950');       // invalid period falls back to the rule
   expect(r.b.maker).toBe('Gallé');
