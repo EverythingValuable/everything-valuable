@@ -1289,7 +1289,7 @@ export default function ListingStudio() {
             </Field>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-2 border-t border-neutral-50">
-              <Field label="Phase 1 — Preview Duration" infoTip="How long Phase 1 (Preview) runs. The PRI$OMETER™ price stays fixed. Buyers place bids to discover whether the asset was underpriced. If the highest offer meets the displayed price, that bidder wins when the phase ends (with anti-snipe extension on late bids). If no offer clears the displayed price, the listing moves to Phase 2 (Buy Now).">
+              <Field label="Phase 1 — Preview Duration" infoTip="How long Phase 1 (Preview) runs. The PRI$OMETER™ price stays fixed. Buyers place bids to discover whether the asset was underpriced. If the highest offer meets the displayed price, that bidder wins when the phase ends (with anti-snipe extension on late bids). If no offer clears the displayed price, the listing moves to Phase 2 (Make It Mine).">
                 <div className="flex gap-2 pt-1">
                   {[{ h: 168, label: "7 days" }, { h: 336, label: "14 days" }, { h: 720, label: "30 days" }].map(({ h, label }) => (
                     <Pill key={h} active={form.first_bids_duration_hours === h} onClick={() => set("first_bids_duration_hours", h)}>{label}</Pill>
@@ -1306,7 +1306,7 @@ export default function ListingStudio() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-2 border-t border-neutral-50">
-              <Field label="Phase 2 — Buy Now Duration" infoTip="How long the stagnant Buy Now phase lasts after Phase 1 ends with no clearing bid. The PRI$OMETER™ price stays fixed and Make It Mine is active. If nobody buys, Phase 3 (declining) begins.">
+              <Field label="Phase 2 — Make It Mine Duration" infoTip="How long the Make It Mine phase lasts after Phase 1 ends with no clearing bid. The PRI$OMETER™ price stays fixed and Make It Mine is active. If nobody buys, Phase 3 (declining) begins.">
                 <div className="flex gap-2 pt-1 flex-wrap">
                   {[{ h: 24, label: "24 hrs" }, { h: 72, label: "3 days" }, { h: 168, label: "7 days" }, { h: 336, label: "14 days" }].map(({ h, label }) => (
                     <Pill key={h} active={form.phase_2_duration_hours === h} onClick={() => set("phase_2_duration_hours", h)}>{label}</Pill>
@@ -1322,11 +1322,11 @@ export default function ListingStudio() {
               </Field>
             </div>
 
-            <Field label="PRI$OMETER™ Color by Phase" infoTip="Choose the illumination color the Pri$ometer shows in each phase. Defaults are gray (Preview), red (Buy Now), and green (Declining).">
+            <Field label="PRI$OMETER™ Color by Phase" infoTip="Choose the illumination color the Pri$ometer shows in each phase. Defaults are gray (Preview), red (Make It Mine), and green (PRI$OMETER).">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-1">
                 {[
                   { key: "phase_1_color", label: "Phase 1 · Preview" },
-                  { key: "phase_2_color", label: "Phase 2 · Buy Now" },
+                  { key: "phase_2_color", label: "Phase 2 · Make It Mine" },
                   { key: "phase_3_color", label: "Phase 3 · Declining" },
                 ].map(({ key, label }) => (
                   <div key={key} className="space-y-2">

@@ -49,7 +49,7 @@ function ImageLightbox({ images, startIndex, onClose }) {
 const STATUS_CONFIG = {
   draft:          { label: "Draft",           dot: "bg-neutral-300",  text: "text-neutral-400",  bg: "bg-neutral-50",   border: "border-neutral-200", style: "muted" },
   first_bids:     { label: "1stBid$ Preview", dot: "bg-neutral-800",  text: "text-neutral-800",  bg: "bg-white",        border: "border-neutral-700", style: "outlined" },
-  buy_now:        { label: "Buy Now",         dot: "bg-[#d43d2a]",     text: "text-[#d43d2a]",     bg: "bg-[#fef2f0]",     border: "border-[#d43d2a]/30", style: "outlined" },
+  buy_now:        { label: "Make It Mine",         dot: "bg-[#d43d2a]",     text: "text-[#d43d2a]",     bg: "bg-[#fef2f0]",     border: "border-[#d43d2a]/30", style: "outlined" },
   prisometer:     { label: "PRI$OMETER Live", dot: "bg-primary",      text: "text-white",        bg: "bg-neutral-900",  border: "border-neutral-900", style: "dark" },
   sold:           { label: "Sold",            dot: null,              text: "text-neutral-700",  bg: "bg-white",        border: "border-neutral-700", style: "sold" },
   pending_review: { label: "Under Review",    dot: "bg-primary",      text: "text-neutral-700",  bg: "bg-white",        border: "border-neutral-300", style: "review" },
@@ -66,7 +66,7 @@ const STATUSES = [
   { value: "active", label: "Active (excl. Sold)" },
   { value: "", label: "All Statuses" },
   { value: "prisometer", label: "PRI$OMETER Live" },
-  { value: "buy_now", label: "Buy Now" },
+  { value: "buy_now", label: "Make It Mine" },
   { value: "first_bids", label: "1stBid$ Preview" },
   { value: "pending_review", label: "Under Review" },
   { value: "draft", label: "Draft" },
@@ -104,7 +104,7 @@ function itemPriceDisplay(item) {
   }
   if (item.status === "buy_now") {
     const bid = item.highest_bid || 0;
-    return { label: bid > 0 ? "High bid" : "Buy Now", value: bid > 0 ? `$${bid.toLocaleString()}` : `$${item.prisometer_start_price?.toLocaleString() ?? "—"}` };
+    return { label: bid > 0 ? "High bid" : "Make It Mine", value: bid > 0 ? `$${bid.toLocaleString()}` : `$${item.prisometer_start_price?.toLocaleString() ?? "—"}` };
   }
   if (item.status === "first_bids") {
     const bid = item.highest_bid || 0;
@@ -126,7 +126,7 @@ function SummaryStrip({ items }) {
     { label: "Total Items",        value: items.length.toLocaleString() },
     { label: "Total Value",        value: `$${totalValue.toLocaleString()}` },
     { label: "PRI$OMETER Live",    value: live.toLocaleString(),    accent: live > 0 },
-    { label: "Buy Now",            value: buyNow.toLocaleString(),   accent: buyNow > 0 },
+    { label: "Make It Mine",       value: buyNow.toLocaleString(),   accent: buyNow > 0 },
     { label: "1stBid$ Preview",    value: preview.toLocaleString() },
     { label: "Drafts",             value: draft.toLocaleString() },
     { label: "Sold",               value: sold.toLocaleString(),    green: true },
@@ -366,7 +366,7 @@ export default function InventoryTable({ items, view, limit }) {
               timerText = { text: ended ? "Preview ended" : `Ends ${formatDistanceToNow(new Date(item.first_bids_end), { addSuffix: true })}`, ended };
             } else if (item.status === "buy_now" && item.phase_2_end) {
               const ended = isPast(new Date(item.phase_2_end));
-              timerText = { text: ended ? "Buy Now ended" : `Ends ${formatDistanceToNow(new Date(item.phase_2_end), { addSuffix: true })}`, ended };
+              timerText = { text: ended ? "Make It Mine ended" : `Ends ${formatDistanceToNow(new Date(item.phase_2_end), { addSuffix: true })}`, ended };
             } else if (item.status === "prisometer" && item.prisometer_activated_at && item.prisometer_duration_hours) {
               const end = new Date(new Date(item.prisometer_activated_at).getTime() + item.prisometer_duration_hours * 3600000);
               const ended = isPast(end);

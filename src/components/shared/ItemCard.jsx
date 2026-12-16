@@ -92,7 +92,7 @@ export function StatusChip({ status }) {
     return (
       <span className="inline-flex items-center gap-1.5 shrink-0 rounded-md bg-neutral-100 px-2 py-1 text-[11px] font-medium text-neutral-800">
         <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-        {status === "prisometer" ? "PRI$OMETER Live" : "Buy Now"}
+        {status === "prisometer" ? "PRI$OMETER Live" : "Make It Mine"}
       </span>
     );
   }
@@ -137,7 +137,7 @@ export default function ItemCard({ item, index = 0 }) {
   if (item.status === "prisometer") {
     label = "Current price"; amount = livePrice; ticking = !item.make_it_mine_active;
   } else if (item.status === "buy_now") {
-    label = "Buy now"; amount = item.prisometer_start_price;
+    label = "Make It Mine"; amount = item.prisometer_start_price;
   } else if (hasBid) {
     label = "High bid"; amount = item.highest_bid;
   } else {

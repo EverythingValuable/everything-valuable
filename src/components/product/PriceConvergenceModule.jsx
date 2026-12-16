@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Clock, Info, ChevronDown, Pause } from "lucide-react";
+import { Clock, Info, ChevronDown, Pause, Check } from "lucide-react";
 
 const COLOR_MAP = {
   gray: { text: "text-neutral-500", bg: "bg-neutral-50", border: "border-neutral-200", dot: "bg-neutral-400", price: "text-neutral-500", label: "text-neutral-500" },
@@ -67,6 +67,87 @@ function formatShort(cd) {
   if (!cd) return "Ending";
   if (cd.days > 0) return `${cd.days}d ${cd.hours}h ${cd.minutes.toString().padStart(2, "0")}m`;
   return `${cd.hours}h ${cd.minutes.toString().padStart(2, "0")}m ${cd.seconds.toString().padStart(2, "0")}s`;
+}
+
+// "Fri 2:09 PM", or "Dec 22, 2:09 PM" when it's more than six days out
+function whenLabel(ms) {
+  const d = new Date(ms);
+  const far = ms - Date.now() > 6 * 86400000;
+  const day = far
+    ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ","
+    : d.toLocaleDateString("en-US", { weekday: "short" });
+  return `${day} ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+}
+
+// The three phases every lot moves through, so buyers can see what's next.
+// The PRI$OMETER step never shows an end time or a length: buyers must never know when it stops.
+function PhaseTracker({ item }) {
+  const current = item.status === "first_bids" ? 0 : item.status === "buy_now" ? 1 : item.status === "prisometer" ? 2 : -1;
+  if (current < 0) return null;
+
+  const previewEnd = item.first_bids_end ? new Date(item.first_bids_end).getTime() : null;
+  const mimHours = item.phase_2_duration_hours || 0;
+  const mimEnd = item.phase_2_end
+    ? new Date(item.phase_2_end).getTime()
+    : previewEnd && mimHours ? previewEnd + mimHours * 3600000 : null;
+  const mimPrice = item.prisometer_start_price ? `$${Math.floor(item.prisometer_start_price).toLocaleString("en-US")}` : null;
+
+  const steps = [
+    {
+      name: "1stBid$ Preview",
+      now: previewEnd ? `Bid now · ends ${whenLabel(previewEnd)}` : "Bid now",
+      next: null,
+    },
+    {
+      name: "Make It Mine",
+      now: `Buy now${mimPrice ? ` at ${mimPrice}` : ""}${mimEnd ? ` · ends ${whenLabel(mimEnd)}` : ""}`,
+      next: `Buy${mimPrice ? ` at ${mimPrice}` : " at the set price"}${previewEnd ? ` · opens ${whenLabel(previewEnd)}` : ""}`,
+    },
+    {
+      name: "PRI$OMETER",
+      now: "The price is moving toward the high bid",
+      next: "The price moves toward the high bid",
+    },
+  ];
+
+  return (
+    <ol className="mt-5 border-t border-neutral-100 pt-4" aria-label="Sale phases">
+      {steps.map((s, i) => {
+        const done = i < current;
+        const isNow = i === current;
+        const last = i === steps.length - 1;
+        return (
+          <li key={s.name} className="relative flex gap-3 pb-3 last:pb-0" aria-current={isNow ? "step" : undefined}>
+            {!last && (
+              <span className={`absolute left-[7px] top-4 bottom-0 w-px ${done ? "bg-neutral-900" : "bg-neutral-200"}`} aria-hidden />
+            )}
+            <span className="relative mt-0.5 flex h-[15px] w-[15px] shrink-0 items-center justify-center" aria-hidden>
+              {done ? (
+                <span className="flex h-[15px] w-[15px] items-center justify-center rounded-full bg-neutral-900">
+                  <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
+                </span>
+              ) : isNow ? (
+                <span className="flex h-[15px] w-[15px] items-center justify-center rounded-full border-2 border-neutral-900 bg-white">
+                  <span className={`h-[5px] w-[5px] rounded-full ${i === 0 ? "bg-neutral-900" : "bg-primary"}`} />
+                </span>
+              ) : (
+                <span className="h-[15px] w-[15px] rounded-full border-2 border-neutral-200 bg-white" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1 flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className={`text-sm ${isNow ? "font-semibold text-neutral-900" : done ? "text-neutral-500" : "text-neutral-700"}`}>
+                {s.name}
+                {isNow && <span className="ml-2 text-[11px] font-medium text-neutral-500">Now</span>}
+              </span>
+              <span className={`text-xs ${isNow ? "text-neutral-700" : "text-neutral-400"} tabular-nums`}>
+                {done ? "Done" : isNow ? s.now : s.next}
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
 
 // One block: phase and time left, the price, the high bid, a line on how it works.
@@ -153,6 +234,7 @@ function PriceBlock({ item, dotClass, phaseLabel, live = false, cd = null, price
       </p>
 
       {note && <p className="mt-1 text-xs text-neutral-500">{note}</p>}
+      <PhaseTracker item={item} />
       <ExpandableInfoBox explanation={explanation} />
     </div>
   );
@@ -171,15 +253,14 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
     return (
       <PriceBlock {...common} dotClass="bg-neutral-400" phaseLabel="1stBid$ Preview" cd={cd}
         priceLabel="Preview price" ticking={false}
-        note="Make It Mine opens when the preview ends."
         explanation="During the preview the price stays fixed. Place your best bid now: if it's above the displayed price when the preview ends, you can win before live pricing begins." />
     );
   }
 
   if (item.status === "buy_now") {
     return (
-      <PriceBlock {...common} dotClass="bg-primary" phaseLabel="Buy Now" live cd={cd}
-        priceLabel="Buy now price" ticking={false}
+      <PriceBlock {...common} dotClass="bg-primary" phaseLabel="Make It Mine" live cd={cd}
+        priceLabel="Make It Mine price" ticking={false}
         explanation="The price is fixed and Make It Mine is open: buy now at this price, or place a bid. Bidding carries on into the PRI$OMETER phase." />
     );
   }

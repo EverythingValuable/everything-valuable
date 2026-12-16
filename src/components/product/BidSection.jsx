@@ -389,18 +389,18 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
 
 
 
-      {/* Make It Mine button — active only in Phase 2 (Buy Now) */}
+      {/* Make It Mine button — active only in Phase 2 (Make It Mine) */}
       {canMakeItMine && !showConfirm && !bidSuccess && (
         <Button
           onClick={handleOpenConfirm}
           className="w-full h-14 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-base font-semibold gap-2"
         >
           <ShoppingBag className="w-5 h-5" />
-          Make It Mine — Buy Now
+          Make It Mine
         </Button>
       )}
 
-      {/* Phase 1: Buy Now visibly disabled */}
+      {/* Phase 1: Make It Mine not open yet (the phase tracker says when it opens) */}
       {false && buyNowDisabledPhase1 && !showConfirm && !bidSuccess && (
         <Button
           disabled
@@ -599,7 +599,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
           </div>
 
           <div className="bg-background/50 rounded-lg p-4 space-y-1 text-sm">
-            <p>{item.status === "buy_now" ? "Your Buy Now price is locked at" : "The PRI$OMETER is currently paused at"} <strong>${price.toLocaleString("en-US")}</strong></p>
+            <p>{item.status === "buy_now" ? "Your Make It Mine price is locked at" : "The PRI$OMETER is currently paused at"} <strong>${price.toLocaleString("en-US")}</strong></p>
             <p className="text-red-600 font-medium mt-2">Please review the bid amount and ensure you are ready to proceed.</p>
           </div>
 

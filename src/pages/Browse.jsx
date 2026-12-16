@@ -11,7 +11,8 @@ import { CATEGORY_LABELS } from "@/lib/categoryConfig";
 import BrowseSidebar from "@/components/browse/BrowseSidebar";
 
 const statusLabels = {
-  first_bids: "1stBid$ Active",
+  first_bids: "1stBid$ Preview",
+  buy_now: "Make It Mine",
   prisometer: "PRI$OMETER Live",
 };
 
