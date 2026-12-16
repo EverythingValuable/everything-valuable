@@ -16,7 +16,7 @@ export default function Footer() {
           <div className="flex flex-col items-center gap-2">
             <Lock className="w-5 h-5 text-primary" />
             <span className="font-serif text-sm font-medium">Transparent Fees</span>
-            <span className="text-xs text-background/60">No buyer's premium — clear service fee with built-in credit</span>
+            <span className="text-xs text-background/60">One service fee, with half credited toward your purchase</span>
           </div>
           <div className="flex flex-col items-center gap-2">
             <Truck className="w-5 h-5 text-primary" />

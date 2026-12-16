@@ -2,39 +2,31 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
+// A simple seller callout: no photo, so the footer stays the only dark block on the page
 export default function SellersSection() {
   return (
-    <section className="py-16 md:py-24 bg-foreground text-background relative overflow-hidden">
-      {/* Background image with low opacity */}
-      <div className="absolute inset-0 opacity-15 pointer-events-none">
-        <img
-          src="https://media.base44.com/images/public/69beac1c3231aaeb891946d5/4df491702_Banner5.jpg"
-          alt=""
-          className="w-full h-full object-cover"
-        />
-      </div>
-      <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <div>
-          {/* Text Content */}
-          <p className="text-background/60 font-semibold text-xs tracking-[0.2em] mb-4">
-            FOR SELLERS
-          </p>
-          <h2 className="font-serif text-4xl md:text-5xl font-semibold text-background mb-6 leading-tight">
-            Bring Exceptional Property to a Better Market
-          </h2>
-          <p className="text-background/80 leading-relaxed mb-8 text-lg">
-            Everything Valuable gives galleries, dealers, collectors, and estates a more controlled, transparent, and cost-effective way to present and sell important personal property online.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Link to="/sell">
-              <button className="inline-flex h-12 items-center justify-center gap-3 bg-primary px-7 text-sm font-bold text-white transition-colors hover:bg-primary/90">
-                Apply to Sell <ArrowRight className="w-4 h-4" />
-              </button>
+    <section className="bg-[#f5f5f4] py-14 md:py-20">
+      <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white px-6 py-10 md:px-12 md:py-14 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+          <div className="max-w-xl">
+            <p className="text-sm font-medium text-neutral-500">For galleries, dealers, collectors and estates</p>
+            <h2 className="mt-2 text-3xl md:text-4xl font-semibold tracking-tight text-neutral-900">Selling? Bring it here.</h2>
+            <p className="mt-3 text-neutral-600 leading-relaxed">
+              List your pieces with your own start price, reserve and timing, or bring over a whole catalog in a few minutes.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+            <Link
+              to="/sell"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
+            >
+              Apply to sell <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/browse">
-              <button className="inline-flex h-12 items-center justify-center gap-3 border border-white/55 bg-white/5 px-7 text-sm font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/12">
-                Explore the Marketplace <ArrowRight className="w-4 h-4" />
-              </button>
+            <Link
+              to="/pricing"
+              className="inline-flex h-12 items-center justify-center rounded-xl border border-neutral-300 bg-white px-6 text-sm font-semibold text-neutral-900 hover:border-neutral-900 transition-colors"
+            >
+              See seller fees
             </Link>
           </div>
         </div>
