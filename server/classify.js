@@ -107,7 +107,14 @@ Answer with JSON only: {"lots":[{"id":"...","category":"...","subcategory":"..."
     },
     {
       role: 'user',
-      content: JSON.stringify(lots.map((l) => ({ id: l.id, title: l.title, house_category: l.path || undefined, house_style: l.styles?.length ? l.styles : undefined, text: (l.text || '').slice(0, 400) }))),
+      content: `Catalog these ${lots.length} lots. Return one entry per lot, using each lot's id.\n\n` + lots.map((l, i) => [
+        `Lot ${i + 1}`,
+        `id: ${l.id}`,
+        `title: ${l.title}`,
+        l.path ? `house category: ${l.path}` : '',
+        l.styles?.length ? `house style: ${l.styles.join(', ')}` : '',
+        l.text ? `description: ${String(l.text).replace(/\s+/g, ' ').slice(0, 350)}` : '',
+      ].filter(Boolean).join('\n')).join('\n\n'),
     },
   ];
 }
@@ -146,7 +153,7 @@ export async function classifyLots(env, lots) {
     const batch = lots.slice(k, k + 10);
     let parsed = null;
     try {
-      const res = await env.AI.run(MODEL, { messages: prompt(batch), max_tokens: 1500, temperature: 0, response_format: { type: 'json_object' } });
+      const res = await env.AI.run(MODEL, { messages: prompt(batch), max_tokens: 2000, temperature: 0 });
       parsed = parseJson(res?.response ?? res);
       if (!parsed) lastError = `Unreadable AI answer: ${JSON.stringify(res).slice(0, 300)}`;
     } catch (e) {
