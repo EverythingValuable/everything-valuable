@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/utils";
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ function RecommendedCard({ item }) {
       {/* Image — fixed aspect ratio with overlaid content */}
       <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-muted">
         {item.images?.[0] ? (
-          <img src={item.images[0]} alt={item.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+          <img src={thumb(item.images[0])} alt={item.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/20">
             <span className="font-serif text-3xl">EV</span>

@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/utils";
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -92,7 +93,7 @@ export default function PriceAlertsTab({ userEmail }) {
                     <div className="flex gap-4 items-start">
                       {item?.images?.[0] && (
                         <img
-                          src={item.images[0]}
+                          src={thumb(item.images[0], 300)}
                           alt={alert.item_title}
                           className="w-16 h-20 object-cover rounded"
                         />
@@ -155,7 +156,7 @@ export default function PriceAlertsTab({ userEmail }) {
                     <div className="flex gap-4 items-start">
                       {item?.images?.[0] && (
                         <img
-                          src={item.images[0]}
+                          src={thumb(item.images[0], 300)}
                           alt={alert.item_title}
                           className="w-16 h-20 object-cover rounded"
                         />

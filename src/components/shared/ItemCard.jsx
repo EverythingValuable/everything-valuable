@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/utils";
 import React, { useEffect, useState, useRef } from "react";
 import { Heart, Info } from "lucide-react";
 import { motion } from "framer-motion";
@@ -124,16 +125,18 @@ export default function ItemCard({ item, index = 0, sellerProfileOverride }) {
           {item.images?.[0] ? (
             <>
               <img
-                src={item.images[0]}
+                src={thumb(item.images[0])}
                 alt={item.title}
+                loading="lazy"
                 className={`w-full object-contain max-h-[300px] transition-opacity duration-500 ${item.images[1] ? "group-hover:opacity-0" : ""}`}
                 draggable="false"
                 onContextMenu={e => e.preventDefault()}
               />
               {item.images[1] && (
                 <img
-                  src={item.images[1]}
+                  src={thumb(item.images[1])}
                   alt={item.title}
+                  loading="lazy"
                   className="absolute inset-0 w-full h-full object-contain opacity-0 group-hover:opacity-100 transition-opacity duration-500"
                   draggable="false"
                   onContextMenu={e => e.preventDefault()}

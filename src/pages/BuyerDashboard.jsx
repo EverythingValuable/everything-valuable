@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/utils";
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -67,7 +68,7 @@ function SavedItemCard({ itemId, watchlistId }) {
     <Link to={`/item/${itemId}`} className="group block relative">
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-muted">
         {item?.images?.[0] ? (
-          <img src={item.images[0]} alt={item.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+          <img src={thumb(item.images[0])} alt={item.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
             <span className="font-serif text-4xl">EV</span>

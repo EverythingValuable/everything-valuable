@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/utils";
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
@@ -13,7 +14,7 @@ const statusConfig = {
 
 function SimilarLotCard({ item }) {
   const status = statusConfig[item.status];
-  const image = item.images?.[0];
+  const image = thumb(item.images?.[0]);
 
   return (
     <Link to={`/item/${item.id}`} className="group block">

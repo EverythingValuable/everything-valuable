@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/utils";
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -133,7 +134,7 @@ export default function ActiveBidRow({ bid, currentUser }) {
         {/* Image */}
         <Link to={`/item/${bid.item_id}`} className="relative w-24 h-28 rounded-xl overflow-hidden bg-muted shrink-0 hover:opacity-90 transition-opacity">
           {item?.images?.[0]
-            ? <img src={item.images[0]} alt={item?.title} className="w-full h-full object-cover" />
+            ? <img src={thumb(item.images[0], 300)} alt={item?.title} className="w-full h-full object-cover" />
             : <div className="w-full h-full bg-muted" />
           }
           {/* Status badge overlaid */}

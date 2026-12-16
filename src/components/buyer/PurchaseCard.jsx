@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/utils";
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -116,7 +117,7 @@ export default function PurchaseCard({ invoice }) {
           {/* Thumbnail */}
           <div className="w-20 h-20 md:w-24 md:h-24 rounded-xl overflow-hidden bg-muted shrink-0 border border-border">
             {item?.images?.[0] ? (
-              <img src={item.images[0]} alt={item.title} className="w-full h-full object-cover" />
+              <img src={thumb(item.images[0], 300)} alt={item.title} className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
                 <span className="font-serif text-xl">EV</span>

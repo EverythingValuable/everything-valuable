@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/utils";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -91,7 +92,7 @@ function RecentCard({ item, index, onOpen }) {
       <div className="relative overflow-hidden bg-neutral-50 h-52 flex items-center justify-center">
         {item.images?.[0] ? (
           <img
-            src={item.images[0]}
+            src={thumb(item.images[0])}
             alt={item.title}
             className="w-full h-full object-contain p-3 transition-transform duration-500 group-hover:scale-[1.03]"
             draggable="false"
