@@ -1,0 +1,144 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+
+// Make It Mine, run on the server.
+// action "lock":    freezes the current price for one buyer while they confirm (Phase 2 or 3).
+// action "confirm": completes the purchase at the locked price, only for the buyer holding the lock.
+// action "cancel":  releases the buyer's own lock.
+// action "release": releases any lock that has already expired (safe for any visitor to call).
+
+const LOCK_SECONDS = 120;          // matches CONFIRM_SECONDS in BidSection.jsx
+const GRACE_MS = 15000;            // allows for slow networks at the last second
+const OPEN = ['buy_now', 'prisometer'];
+
+function livePrice(item: any, now: number): number {
+  const start = item.prisometer_start_price || 0;
+  if (item.status !== 'prisometer' || !item.prisometer_activated_at || !item.prisometer_duration_hours) {
+    return start || item.current_price || 0;
+  }
+  const reserve = item.reserve_price || start * 0.5;
+  const below = item.below_reserve_percent || 10;
+  const floor = reserve * (1 - below / 100);
+  const duration = item.prisometer_duration_hours * 3600000;
+  const progress = Math.min((now - new Date(item.prisometer_activated_at).getTime()) / duration, 1);
+  const calc = start - (start - floor) * progress;
+  return Math.round(Math.max(calc, floor, item.highest_bid || 0) * 100) / 100;
+}
+
+function fees(price: number) {
+  const serviceFee = Math.round((price * 0.10 + 30) * 100) / 100; // paid by the buyer up front, kept by EV
+  const feeCredit = Math.round(serviceFee * 0.50 * 100) / 100;   // half is credited against the price owed to the seller
+  return { serviceFee, feeCredit, sellerInvoiceTotal: Math.round((price - feeCredit) * 100) / 100 };
+}
+
+const lockExpired = (item: any, now: number) => {
+  const exp = item.make_it_mine_expires ? new Date(item.make_it_mine_expires).getTime() : 0;
+  return !item.make_it_mine_active || !exp || Number.isNaN(exp) || exp <= now;
+};
+
+function json(body: unknown, status = 200) {
+  return Response.json(body, { status });
+}
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const { itemId, action } = await req.json();
+    if (!itemId || !action) return json({ error: 'itemId and action required' }, 400);
+
+    const item = await base44.asServiceRole.entities.Item.get(itemId);
+    if (!item) return json({ error: 'Item not found.' }, 404);
+    const now = Date.now();
+
+    if (action === 'release') {
+      if (item.make_it_mine_active && lockExpired(item, now)) {
+        await base44.asServiceRole.entities.Item.update(itemId, { make_it_mine_active: false, make_it_mine_expires: null, make_it_mine_buyer: null });
+      }
+      return json({ success: true });
+    }
+
+    const user = await base44.auth.me();
+    if (!user) return json({ error: 'Sign in to buy.' }, 401);
+
+    if (action === 'lock') {
+      if (!OPEN.includes(item.status)) return json({ error: 'Make It Mine is not available on this item right now.' }, 409);
+      if (item.seller_email === user.email) return json({ error: 'You cannot buy your own item.' }, 403);
+      if (!lockExpired(item, now) && item.make_it_mine_buyer !== user.email) {
+        return json({ error: 'Another buyer is checking out this item. Try again in a moment.' }, 409);
+      }
+      const price = item.status === 'buy_now' ? (item.prisometer_start_price || item.current_price) : livePrice(item, now);
+      const expires = new Date(now + LOCK_SECONDS * 1000).toISOString();
+      await base44.asServiceRole.entities.Item.update(itemId, {
+        make_it_mine_active: true,
+        make_it_mine_buyer: user.email,
+        make_it_mine_expires: expires,
+        current_price: price,
+      });
+      // Confirm the lock is ours (two buyers can press at the same moment)
+      const fresh = await base44.asServiceRole.entities.Item.get(itemId);
+      if (fresh.make_it_mine_buyer !== user.email) {
+        return json({ error: 'Another buyer is checking out this item. Try again in a moment.' }, 409);
+      }
+      return json({ success: true, price, expires, ...fees(price) });
+    }
+
+    if (action === 'cancel') {
+      if (item.make_it_mine_buyer === user.email || lockExpired(item, now)) {
+        await base44.asServiceRole.entities.Item.update(itemId, { make_it_mine_active: false, make_it_mine_expires: null, make_it_mine_buyer: null });
+      }
+      return json({ success: true });
+    }
+
+    if (action === 'confirm') {
+      if (!OPEN.includes(item.status)) return json({ error: 'This item is no longer available.' }, 409);
+      const exp = item.make_it_mine_expires ? new Date(item.make_it_mine_expires).getTime() : 0;
+      if (!item.make_it_mine_active || item.make_it_mine_buyer !== user.email || !exp || exp + GRACE_MS < now) {
+        return json({ error: 'Your price hold has expired. Press Make It Mine again to get the current price.' }, 409);
+      }
+      const price = item.current_price;
+      if (!price || price <= 0) return json({ error: 'No locked price found.' }, 409);
+
+      const aboveReserve = price >= (item.reserve_price || 0);
+      await base44.asServiceRole.entities.Item.update(itemId, aboveReserve ? {
+        status: 'sold',
+        sold_price: price,
+        sold_to_email: user.email,
+        sold_via: 'make_it_mine',
+        make_it_mine_active: false,
+        make_it_mine_expires: null,
+        make_it_mine_buyer: user.email,
+      } : {
+        status: 'pending_review',
+        pending_offer_amount: price,
+        pending_offer_email: user.email,
+        pending_offer_via: 'make_it_mine',
+        make_it_mine_active: false,
+        make_it_mine_expires: null,
+        make_it_mine_buyer: user.email,
+      });
+
+      const f = fees(price);
+      // The seller's invoice is only created once the sale is final.
+      // Below the reserve the seller decides first (Seller Dashboard › below-reserve offers).
+      if (aboveReserve && item.seller_email) {
+        await base44.asServiceRole.entities.Invoice.create({
+          item_id: itemId,
+          item_title: item.title,
+          buyer_email: user.email,
+          buyer_name: user.full_name || '',
+          seller_email: item.seller_email,
+          item_price: price,
+          service_fee: f.serviceFee,
+          fee_credit: f.feeCredit,
+          purchase_method: 'make_it_mine',
+          total_amount: f.sellerInvoiceTotal,
+          status: 'draft',
+        });
+      }
+      return json({ success: true, aboveReserve, price, ...f });
+    }
+
+    return json({ error: 'Unknown action' }, 400);
+  } catch (error) {
+    return json({ error: (error as Error).message }, 500);
+  }
+});

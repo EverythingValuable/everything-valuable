@@ -13,13 +13,18 @@ export default function BelowReserveAlert({ user }) {
   // Items in prisometer status where highest_bid > 0 but below reserve, and prisometer has expired
   const { data: items = [] } = useQuery({
     queryKey: ["seller-items-below-reserve", user?.email],
-    queryFn: () => base44.entities.Item.filter({ seller_email: user?.email, status: "prisometer" }),
+    queryFn: () => base44.entities.Item.filter({ seller_email: user?.email, status: ["prisometer", "pending_review"] }),
     enabled: !!user?.email,
     refetchInterval: 30000,
   });
 
   // Filter: prisometer ended + has bids + highest_bid < reserve_price
+  // Offer amount and buyer: a pending below-reserve offer (bid or Make It Mine) wins over the raw high bid
+  const offerOf = (item) => item.pending_offer_amount || item.highest_bid || 0;
+  const buyerOf = (item) => item.pending_offer_email || item.highest_bidder_email;
+
   const belowReserveItems = items.filter(item => {
+    if (item.status === "pending_review") return offerOf(item) > 0;
     if (!item.reserve_price || !item.highest_bid || item.highest_bid <= 0) return false;
     if (item.highest_bid >= item.reserve_price) return false;
     // Check if prisometer time has expired
@@ -33,15 +38,15 @@ export default function BelowReserveAlert({ user }) {
     // Mark as sold at highest bid price
     await base44.entities.Item.update(item.id, {
       status: "sold",
-      sold_price: item.highest_bid,
-      sold_to_email: item.highest_bidder_email,
+      sold_price: offerOf(item),
+      sold_to_email: buyerOf(item),
       sold_via: "seller_accepted",
     });
     // Notify buyer
     await base44.integrations.Core.SendEmail({
-      to: item.highest_bidder_email,
+      to: buyerOf(item),
       subject: `Congratulations — Your bid on "${item.title}" has been accepted!`,
-      body: `Hi,\n\nGreat news! The seller has accepted your bid of $${item.highest_bid.toLocaleString("en-US")} on "${item.title}".\n\nYou will receive an invoice shortly with payment instructions.\n\nThank you for bidding on Everything Valuable.`,
+      body: `Hi,\n\nGreat news! The seller has accepted your bid of $${offerOf(item).toLocaleString("en-US")} on "${item.title}".\n\nYou will receive an invoice shortly with payment instructions.\n\nThank you for bidding on Everything Valuable.`,
     });
     queryClient.invalidateQueries({ queryKey: ["seller-items-below-reserve", user?.email] });
     queryClient.invalidateQueries({ queryKey: ["seller-items", user?.email] });
@@ -56,11 +61,11 @@ export default function BelowReserveAlert({ user }) {
       status: "unsold",
     });
     // Notify buyer
-    if (item.highest_bidder_email) {
+    if (buyerOf(item)) {
       await base44.integrations.Core.SendEmail({
-        to: item.highest_bidder_email,
+        to: buyerOf(item),
         subject: `Update on your bid for "${item.title}"`,
-        body: `Hi,\n\nThank you for your bid of $${item.highest_bid.toLocaleString("en-US")} on "${item.title}".\n\nUnfortunately, your bid did not meet the seller's reserve price and the item was not sold at this time.\n\nPlease continue browsing Everything Valuable for other great finds.\n\nThank you for your interest.`,
+        body: `Hi,\n\nThank you for your bid of $${offerOf(item).toLocaleString("en-US")} on "${item.title}".\n\nUnfortunately, your bid did not meet the seller's reserve price and the item was not sold at this time.\n\nPlease continue browsing Everything Valuable for other great finds.\n\nThank you for your interest.`,
       });
     }
     queryClient.invalidateQueries({ queryKey: ["seller-items-below-reserve", user?.email] });
@@ -80,11 +85,11 @@ export default function BelowReserveAlert({ user }) {
             <div className="min-w-0">
               <p className="font-semibold text-amber-900 text-sm leading-tight truncate">{item.title}</p>
               <p className="text-xs text-amber-700 mt-0.5">
-                Highest bid: <span className="font-bold">${item.highest_bid.toLocaleString("en-US")}</span>
+                Offer: <span className="font-bold">${offerOf(item).toLocaleString("en-US")}</span>
                 {" "}·{" "}
-                Reserve: <span className="font-bold">${item.reserve_price.toLocaleString("en-US")}</span>
+                Reserve: <span className="font-bold">${(item.reserve_price || 0).toLocaleString("en-US")}</span>
                 {" "}·{" "}
-                Bidder: <span className="font-medium">{item.highest_bidder_email}</span>
+                Buyer: <span className="font-medium">{buyerOf(item)}</span>
               </p>
               <p className="text-xs text-amber-600 mt-1 font-medium">
                 PRI$OMETER ended below reserve — accept or decline this bid.

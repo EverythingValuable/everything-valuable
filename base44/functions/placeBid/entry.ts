@@ -1,0 +1,108 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+
+// Places a bid on the server so the browser never writes Bid or Item records directly.
+// Checks, in order: signed in, item is open for bidding, bidder is not the seller,
+// amount beats the current high bid, amount follows the seller's increment tiers,
+// and (in Phases 2 and 3) amount does not exceed the displayed PRI$OMETER price.
+
+const OPEN = ['first_bids', 'buy_now', 'prisometer'];
+
+function livePrice(item: any, now: number): number {
+  const start = item.prisometer_start_price || 0;
+  if (item.status !== 'prisometer' || !item.prisometer_activated_at || !item.prisometer_duration_hours) {
+    return item.current_price || start;
+  }
+  const reserve = item.reserve_price || start * 0.5;
+  const below = item.below_reserve_percent || 10;
+  const floor = reserve * (1 - below / 100);
+  const duration = item.prisometer_duration_hours * 3600000;
+  const progress = Math.min((now - new Date(item.prisometer_activated_at).getTime()) / duration, 1);
+  const calc = start - (start - floor) * progress;
+  return Math.max(calc, floor, item.highest_bid || 0);
+}
+
+function json(body: unknown, status = 200) {
+  return Response.json(body, { status });
+}
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return json({ error: 'Sign in to bid.' }, 401);
+
+    const { itemId, amount: rawAmount } = await req.json();
+    const amount = Number(rawAmount);
+    if (!itemId) return json({ error: 'itemId required' }, 400);
+    if (!Number.isFinite(amount) || amount <= 0) return json({ error: 'Enter a valid bid amount.' }, 400);
+
+    const item = await base44.asServiceRole.entities.Item.get(itemId);
+    if (!item) return json({ error: 'Item not found.' }, 404);
+    if (!OPEN.includes(item.status)) return json({ error: 'Bidding is closed on this item.' }, 409);
+    if (item.seller_email && item.seller_email === user.email) {
+      return json({ error: 'You cannot bid on your own item.' }, 403);
+    }
+
+    const now = Date.now();
+    const currentHigh = item.highest_bid || 0;
+    if (amount <= currentHigh) {
+      return json({ error: `Bid must be higher than the current high bid of $${currentHigh.toLocaleString('en-US')}.` }, 409);
+    }
+
+    // Seller's increment tiers, same rule the bid form already shows
+    const [seller] = await base44.asServiceRole.entities.SellerProfile.filter({ user_email: item.seller_email });
+    const tiers = seller?.bid_increment_tiers || [];
+    const tier = tiers.find((t: any) => amount >= t.min && amount <= t.max);
+    if (tier && tier.increment > 0) {
+      const remainder = (amount - tier.min) % tier.increment;
+      if (remainder !== 0) {
+        const next = amount + (tier.increment - remainder);
+        return json({ error: `Bids go up in steps of $${tier.increment}. Try $${next.toLocaleString('en-US')}.` }, 400);
+      }
+    }
+
+    // Phases 2 and 3: bids stay at or below the displayed price
+    if (item.status !== 'first_bids') {
+      const price = item.make_it_mine_active && item.current_price ? item.current_price : livePrice(item, now);
+      if (amount > price) {
+        return json({ error: `Bids can't be above the current price of $${price.toLocaleString('en-US', { maximumFractionDigits: 2 })}. Use Make It Mine to buy at that price.` }, 409);
+      }
+    }
+
+    const bid = await base44.asServiceRole.entities.Bid.create({
+      item_id: item.id,
+      amount,
+      phase: item.status,
+      bidder_email: user.email,
+      bidder_name: user.full_name || '',
+      status: 'active',
+    });
+
+    // Re-read right before writing so a higher bid that landed meanwhile is never overwritten
+    const fresh = await base44.asServiceRole.entities.Item.get(itemId);
+    if (!OPEN.includes(fresh.status) || (fresh.highest_bid || 0) >= amount) {
+      await base44.asServiceRole.entities.Bid.update(bid.id, { status: 'outbid' });
+      return json({ error: 'Another bid came in first. Refresh and try again.' }, 409);
+    }
+
+    await base44.asServiceRole.entities.Item.update(itemId, {
+      highest_bid: amount,
+      highest_bidder_email: user.email,
+      bid_count: (fresh.bid_count || 0) + 1,
+    });
+
+    // Mark the bidders who were passed as outbid (best effort)
+    try {
+      const active = await base44.asServiceRole.entities.Bid.filter({ item_id: itemId, status: 'active' });
+      for (const b of active) {
+        if (b.id !== bid.id && b.amount < amount) {
+          await base44.asServiceRole.entities.Bid.update(b.id, { status: 'outbid' });
+        }
+      }
+    } catch (_) { /* not critical */ }
+
+    return json({ success: true, bidId: bid.id, highest_bid: amount });
+  } catch (error) {
+    return json({ error: (error as Error).message }, 500);
+  }
+});

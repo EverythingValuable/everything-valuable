@@ -115,23 +115,45 @@ Deno.serve(async (req) => {
 
       // Convergence: declining price has dropped to meet/beat the highest bid, OR timer expired
       const hasConverged = calculatedPrice <= highestBid || isExpired;
-      if (!hasConverged) continue;
+      if (!hasConverged) {
+        // Keep the stored price current so price alerts and listing cards see the decline
+        const shown = Math.round(Math.max(calculatedPrice, highestBid) * 100) / 100;
+        if (!item.current_price || Math.abs(item.current_price - shown) >= 1) {
+          await base44.asServiceRole.entities.Item.update(item.id, { current_price: shown });
+        }
+        continue;
+      }
+
+      // Re-read before closing: another run, a Make It Mine purchase or a new bid may have landed
+      const fresh = await base44.asServiceRole.entities.Item.get(item.id);
+      if (!fresh || fresh.status !== 'prisometer' || fresh.make_it_mine_active) continue;
+      if ((fresh.highest_bid || 0) !== highestBid) continue; // a new high bid: decide on the next run
 
       const aboveReserve = highestBid >= reservePrice;
       const newStatus = aboveReserve ? 'sold' : 'pending_review';
 
-      await base44.asServiceRole.entities.Item.update(item.id, {
+      await base44.asServiceRole.entities.Item.update(item.id, aboveReserve ? {
+        status: 'sold',
+        sold_price: highestBid,
+        sold_to_email: item.highest_bidder_email,
+        sold_via: 'bid',
+        current_price: highestBid,
+        make_it_mine_active: false,
+        make_it_mine_expires: null,
+      } : {
         status: newStatus,
-        sold_price: aboveReserve ? highestBid : undefined,
-        sold_to_email: aboveReserve ? item.highest_bidder_email : undefined,
-        sold_via: aboveReserve ? 'bid' : undefined,
+        pending_offer_amount: highestBid,
+        pending_offer_email: item.highest_bidder_email,
+        pending_offer_via: 'bid',
+        current_price: highestBid,
         make_it_mine_active: false,
         make_it_mine_expires: null,
       });
 
-      if (item.highest_bidder_email && item.seller_email) {
-        const serviceFee = highestBid * 0.10 + 30;
-        const feeCredit = serviceFee * 0.50;
+      // The seller's invoice is created only once the sale is final; below the reserve the seller decides first.
+      if (aboveReserve && item.highest_bidder_email && item.seller_email) {
+        const serviceFee = Math.round((highestBid * 0.10 + 30) * 100) / 100; // paid by the buyer up front to EV
+        const feeCredit = Math.round(serviceFee * 0.50 * 100) / 100;        // credited against the price owed to the seller
         await base44.asServiceRole.entities.Invoice.create({
           item_id: item.id,
           item_title: item.title,
@@ -141,7 +163,7 @@ Deno.serve(async (req) => {
           service_fee: serviceFee,
           fee_credit: feeCredit,
           purchase_method: 'bid',
-          total_amount: highestBid + serviceFee - feeCredit,
+          total_amount: Math.round((highestBid - feeCredit) * 100) / 100,
           status: 'draft',
         });
       }

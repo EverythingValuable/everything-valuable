@@ -1,0 +1,11 @@
+# For running the site on your own computer only (`npm run pages:dev`).
+# Copy to wrangler.toml for local use. Don't commit a wrangler.toml to the repo Cloudflare builds from:
+# once one exists, Cloudflare ignores the database settings made in the dashboard.
+name = "everything-valuable"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "everything-valuable"
+database_id = "paste-the-database-id-from-cloudflare-here"

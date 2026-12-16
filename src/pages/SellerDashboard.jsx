@@ -252,6 +252,11 @@ function SellerDashboardInner() {
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
+              <Link to="/seller/import">
+                <button className="flex items-center gap-1.5 text-xs font-bold text-neutral-800 border border-neutral-800 hover:bg-neutral-50 px-4 h-9 transition-colors">
+                  <Upload className="w-3.5 h-3.5" /> Bring a Catalog Over
+                </button>
+              </Link>
               <Link to="/seller/bulk-upload">
                 <button className="hidden sm:flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-800 border border-neutral-200 px-4 h-9 transition-colors">
                   <Upload className="w-3.5 h-3.5" /> Bulk Import

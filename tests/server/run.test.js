@@ -1,0 +1,169 @@
+import { makeD1 } from './d1shim.js';
+import { handle } from '../../server/router.js';
+import { runTimers } from '../../server/timers.js';
+import { store } from '../../server/store.js';
+import { expect, test } from 'bun:test';
+
+const env = { DB: makeD1() };
+const jar = {};
+async function call(who, method, path, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (jar[who]) headers.Cookie = jar[who];
+  const res = await handle(new Request('https://ev.test/api/' + path, { method, headers, body: body ? JSON.stringify(body) : undefined }), env, { waitUntil() {} });
+  const sc = res.headers.get('Set-Cookie'); if (sc) jar[who] = sc.split(';')[0];
+  let data; try { data = await res.json(); } catch { data = null; }
+  return { status: res.status, data };
+}
+
+// fake LiveAuctioneers
+const catalog = { payload: { items: [
+  { itemId: 1001, lotNumber: '0001', title: 'Galle Cameo Lamp', lowBidEstimate: 12000, highBidEstimate: 16000, startPrice: 6000, photos: [1,2], imageVersion: 5, isSold: false, salePrice: 0, sellerId: 7519, catalogId: 340063, sellerName: 'Collective Hudson', catalogTitle: '1850 to 1950', saleStartTs: 1726434000, catalogStatus: 'done', lotLocationCity: 'Kingston ', lotLocationRegion: 'NY' },
+  { itemId: 1002, lotNumber: '0002', title: 'Sold Vase', lowBidEstimate: 100, highBidEstimate: 200, photos: [1], isSold: true, salePrice: 150, sellerId: 7519, catalogId: 340063, sellerName: 'Collective Hudson' },
+  { itemId: 1003, lotNumber: '0003', title: 'Deleted', isDeleted: true, photos: [], sellerId: 7519, catalogId: 340063 },
+] } };
+const itemHtml = `<html><script>window.__x={"itemDetail":{"byId":{"1001":{"conditionReport":"No issues noted.","description":"\\u003Cb\\u003EKeywords:\\u003C/b\\u003E Art Nouveau, Cameo\\u003Cbr\\u003E\\u003Cb\\u003ESummary:\\u003C/b\\u003E Signed base and shade. A \\"fine\\" lamp.\\u003Cbr\\u003E\\u003Cb\\u003EMeasurement:\\u003C/b\\u003E 25 x 15 in.\\u003Cbr\\u003ECategory: 26725","dimensions":"","itemId":"1001","shippingDimensions":"25 x 15 x 15 in","weight":""}}}}</script></html>`;
+globalThis.fetch = async (u) => {
+  u = String(u);
+  if (u.includes('/content/catalog/340063')) return new Response(JSON.stringify(catalog), { headers: { 'Content-Type': 'application/json' } });
+  if (u.includes('/item/1001')) return new Response(itemHtml);
+  return new Response('nope', { status: 404 });
+};
+
+test('full flow', async () => {
+  let r = await call('anon', 'GET', 'setup');
+  expect(r.data.needs_setup).toBe(true);
+  r = await call('anon', 'POST', 'setup', { ev_password: 'short', gallery_password: 'x' });
+  expect(r.status).toBe(400);
+  r = await call('anon', 'POST', 'setup', { ev_password: 'ev-password-123', gallery_password: 'ch-password-123' });
+  expect(r.data.success).toBe(true);
+  r = await call('anon', 'POST', 'setup', { ev_password: 'ev-password-123', gallery_password: 'ch-password-123' });
+  expect(r.status).toBe(409);
+
+  r = await call('ch', 'POST', 'auth/login', { email: 'info@collectivehudson.com', password: 'wrong' });
+  expect(r.status).toBe(401);
+  r = await call('ch', 'POST', 'auth/login', { email: 'INFO@collectivehudson.com', password: 'ch-password-123' });
+  expect(r.status).toBe(200); expect(r.data.role).toBe('seller');
+  r = await call('ch', 'GET', 'auth/me'); expect(r.data.email).toBe('info@collectivehudson.com');
+
+  // buyer can't import
+  r = await call('buyer', 'POST', 'auth/register', { email: 'buyer@x.com', password: 'buyer-pass-1', full_name: 'Bea Buyer' });
+  expect(r.status).toBe(200);
+  r = await call('buyer', 'POST', 'import/liveauctioneers', { url: 'https://www.liveauctioneers.com/catalog/340063_x/' });
+  expect(r.status).toBe(403);
+
+  r = await call('ch', 'POST', 'import/liveauctioneers', { url: 'https://www.liveauctioneers.com/catalog/340063_1850-to-1950/' });
+  expect(r.status).toBe(200);
+  expect(r.data.catalog.total).toBe(2); expect(r.data.catalog.unsold).toBe(1); expect(r.data.catalog.matches_account).toBe(true);
+  expect(r.data.lots[0].images[0]).toContain('p1.liveauctioneers.com/7519/340063/1001_1_x.jpg');
+  expect(r.data.catalog.house).toBe('Collective Hudson');
+
+  r = await call('ch', 'POST', 'import/liveauctioneers/details', { ids: ['1001'] });
+  expect(r.data['1001'].summary).toBe('Signed base and shade. A "fine" lamp.');
+  expect(r.data['1001'].dimensions).toBe('25 x 15 in.');
+  expect(r.data['1001'].keywords).toBe('Art Nouveau, Cameo');
+  expect(r.data['1001'].condition_notes).toBe('No issues noted.');
+
+  // approve: one bad (reserve > start), one good now, one scheduled
+  r = await call('ch', 'POST', 'import/approve', { lots: [
+    { source: 'liveauctioneers', source_id: '1001', title: 'Galle Cameo Lamp', category: 'decorative_art', images: ['a'], prisometer_start_price: 11000, reserve_price: 7000, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 10 },
+    { title: 'Bad', prisometer_start_price: 100, reserve_price: 500 },
+    { title: 'Later', prisometer_start_price: 100, reserve_price: 50, start_at: new Date(Date.now() + 2 * 3600e3).toISOString() },
+  ] });
+  expect(r.data.live).toBe(1); expect(r.data.scheduled).toBe(1); expect(r.data.skipped.length).toBe(1);
+  const lampId = r.data.items[0].id, laterId = r.data.items[1].id;
+  // re-import same lot is skipped
+  r = await call('ch', 'POST', 'import/approve', { lots: [{ source: 'liveauctioneers', source_id: '1001', title: 'Galle Cameo Lamp', prisometer_start_price: 11000, reserve_price: 7000 }] });
+  expect(r.data.skipped[0].reason).toBe('Already listed');
+
+  // reserve hidden from buyer, visible to seller
+  r = await call('buyer', 'GET', `entities/Item/${lampId}`);
+  expect(r.data.reserve_price).toBeUndefined(); expect(r.data.prisometer_floor_price).toBe(6300);
+  r = await call('ch', 'GET', `entities/Item/${lampId}`);
+  expect(r.data.reserve_price).toBe(7000);
+  r = await call('anon', 'GET', `entities/Item?q=${encodeURIComponent(JSON.stringify({ status: 'first_bids' }))}`);
+  expect(r.data.length).toBe(1); expect(r.data[0].reserve_price).toBeUndefined();
+
+  // buyer cannot write the item or bids directly
+  r = await call('buyer', 'PATCH', `entities/Item/${lampId}`, { status: 'sold' });
+  expect(r.status).toBe(403);
+  r = await call('buyer', 'PATCH', `entities/Item/${lampId}`, { view_count: 1 });
+  expect(r.status).toBe(200);
+  r = await call('buyer', 'POST', 'entities/Bid', { item_id: lampId, amount: 1 });
+  expect(r.status).toBe(403);
+
+  // bids
+  r = await call('ch', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9000 });
+  expect(r.status).toBe(403); // seller on own item
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8550 });
+  expect(r.status).toBe(400); // not on a $250 step from 5001
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8501 });
+  expect(r.status).toBe(200);
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8001 });
+  expect(r.status).toBe(409);
+  r = await call('buyer', 'GET', `entities/Bid?q=${encodeURIComponent(JSON.stringify({ item_id: lampId }))}`);
+  expect(r.data[0].bidder_email).toBe('buyer@x.com');
+  r = await call('anon', 'GET', `entities/Bid?q=${encodeURIComponent(JSON.stringify({ item_id: lampId }))}`);
+  expect(r.data[0].bidder_email).toBe('another-buyer');
+
+  // Make It Mine not in phase 1
+  r = await call('buyer', 'POST', 'functions/makeItMine', { itemId: lampId, action: 'lock' });
+  expect(r.status).toBe(409);
+
+  // time travel: end phase 1 -> phase 2
+  const s = store(env.DB);
+  await s.update('Item', lampId, { first_bids_end: new Date(Date.now() - 1000).toISOString() });
+  let t = await runTimers(env.DB, { force: true });
+  let it = await s.get('Item', lampId);
+  expect(it.status).toBe('buy_now');
+  // bid above price blocked in phase 2
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 11251 });
+  expect(r.status).toBe(409);
+
+  // two buyers race Make It Mine
+  await call('b2', 'POST', 'auth/register', { email: 'b2@x.com', password: 'buyer-pass-2' });
+  r = await call('buyer', 'POST', 'functions/makeItMine', { itemId: lampId, action: 'lock' });
+  expect(r.status).toBe(200); expect(r.data.price).toBe(11000);
+  r = await call('b2', 'POST', 'functions/makeItMine', { itemId: lampId, action: 'lock' });
+  expect(r.status).toBe(409);
+  r = await call('b2', 'POST', 'functions/makeItMine', { itemId: lampId, action: 'confirm' });
+  expect(r.status).toBe(409);
+  r = await call('buyer', 'POST', 'functions/makeItMine', { itemId: lampId, action: 'confirm' });
+  expect(r.status).toBe(200); expect(r.data.aboveReserve).toBe(true);
+  expect(r.data.serviceFee).toBe(1130); expect(r.data.feeCredit).toBe(565);
+  it = await s.get('Item', lampId);
+  expect(it.status).toBe('sold'); expect(it.sold_to_email).toBe('buyer@x.com');
+  const inv = await s.filter('Invoice', { item_id: lampId });
+  expect(inv.length).toBe(1); expect(inv[0].total_amount).toBe(11000 - 565);
+  // invoice private
+  r = await call('b2', 'GET', `entities/Invoice/${inv[0].id}`); expect(r.status).toBe(404);
+  r = await call('buyer', 'GET', `entities/Invoice/${inv[0].id}`); expect(r.status).toBe(200);
+
+  // scheduled opens when its time comes
+  await s.update('Item', laterId, { first_bids_start: new Date(Date.now() - 1000).toISOString() });
+  await runTimers(env.DB, { force: true });
+  expect((await s.get('Item', laterId)).status).toBe('first_bids');
+
+  // phase 3 below reserve -> pending_review, no invoice, offer recorded
+  r = await call('ch', 'POST', 'import/approve', { lots: [{ title: 'Bronze', prisometer_start_price: 1000, reserve_price: 800, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 1 }] });
+  const bId = r.data.items[0].id;
+  r = await call('b2', 'POST', 'functions/placeBid', { itemId: bId, amount: 500 });
+  expect(r.status).toBe(200);
+  await s.update('Item', bId, { status: 'prisometer', prisometer_activated_at: new Date(Date.now() - 2 * 3600e3).toISOString() });
+  await runTimers(env.DB, { force: true });
+  it = await s.get('Item', bId);
+  expect(it.status).toBe('pending_review'); expect(it.pending_offer_amount).toBe(500); expect(it.pending_offer_email).toBe('b2@x.com');
+  expect((await s.filter('Invoice', { item_id: bId })).length).toBe(0);
+  const emails = await s.all('EmailLog'); expect(emails.length).toBeGreaterThan(0);
+
+  // admin functions work for super_admin
+  await call('ev', 'POST', 'auth/login', { email: 'info@everythingvaluable.com', password: 'ev-password-123' });
+  const users = (await call('ev', 'GET', 'entities/User')).data;
+  const b2 = users.find((u) => u.email === 'b2@x.com');
+  r = await call('ev', 'POST', 'functions/adminUpdateUser', { target_user_id: b2.id, updates: { account_status: 'suspended' }, reason: 'test' });
+  expect(r.status).toBe(200);
+  r = await call('b2', 'GET', 'auth/me'); expect(r.status).toBe(401);
+  r = await call('buyer', 'GET', 'entities/User'); expect(r.data.length).toBe(1);
+
+  // logout
+  r = await call('buyer', 'POST', 'auth/logout'); r = await call('buyer', 'GET', 'auth/me'); expect(r.status).toBe(401);
+});

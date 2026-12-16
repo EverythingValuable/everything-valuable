@@ -278,6 +278,23 @@
       "type": "string",
       "format": "date-time"
     },
+    "source_ref": {
+      "type": "string",
+      "description": "Where an imported lot came from, e.g. liveauctioneers:184334527 (stops the same lot being listed twice)"
+    },
+    "pending_offer_amount": {
+      "type": "number",
+      "description": "Offer waiting for the seller's decision because it is below the reserve"
+    },
+    "pending_offer_email": {
+      "type": "string",
+      "description": "Buyer who made the pending below-reserve offer"
+    },
+    "pending_offer_via": {
+      "type": "string",
+      "enum": ["bid", "make_it_mine"],
+      "description": "How the pending below-reserve offer was made"
+    },
     "estimated_low": {
       "type": "number"
     },

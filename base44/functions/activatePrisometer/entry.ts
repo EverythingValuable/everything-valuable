@@ -50,6 +50,7 @@ Deno.serve(async (req) => {
         await base44.asServiceRole.entities.Item.update(item.id, {
           make_it_mine_active: false,
           make_it_mine_expires: null,
+          make_it_mine_buyer: null,
         });
       }
     }
@@ -91,6 +92,9 @@ Deno.serve(async (req) => {
 
         // No further qualifying activity — highest bidder wins
         // (their offer was at/above the displayed price, hence above the minimum reserve)
+        // Re-read first so an overlapping run can't sell the same item twice
+        const fresh = await base44.asServiceRole.entities.Item.get(item.id);
+        if (!fresh || fresh.status !== 'first_bids') continue;
         await base44.asServiceRole.entities.Item.update(item.id, {
           status: 'sold',
           sold_price: highestBid,
@@ -101,8 +105,8 @@ Deno.serve(async (req) => {
         });
 
         if (item.highest_bidder_email && item.seller_email) {
-          const serviceFee = highestBid * 0.10 + 30;
-          const feeCredit = serviceFee * 0.50;
+          const serviceFee = Math.round((highestBid * 0.10 + 30) * 100) / 100; // paid by the buyer up front to EV
+          const feeCredit = Math.round(serviceFee * 0.50 * 100) / 100;        // credited against the price owed to the seller
           await base44.asServiceRole.entities.Invoice.create({
             item_id: item.id,
             item_title: item.title,
@@ -112,7 +116,7 @@ Deno.serve(async (req) => {
             service_fee: serviceFee,
             fee_credit: feeCredit,
             purchase_method: 'bid',
-            total_amount: highestBid + serviceFee - feeCredit,
+            total_amount: Math.round((highestBid - feeCredit) * 100) / 100,
             status: 'draft',
           });
         }
@@ -166,6 +170,8 @@ Deno.serve(async (req) => {
         sold++;
       } else {
         // No offer reached the displayed price — activate Phase 2 (stagnant + Buy Now)
+        const freshP1 = await base44.asServiceRole.entities.Item.get(item.id);
+        if (!freshP1 || freshP1.status !== 'first_bids') continue;
         const phase2Hours = item.phase_2_duration_hours || 72;
         const phase2End = new Date(now + phase2Hours * 3600000).toISOString();
         await base44.asServiceRole.entities.Item.update(item.id, {

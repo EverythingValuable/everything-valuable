@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
 
     let invoiceData = (await base44.asServiceRole.entities.Invoice.filter({ id: invoiceId }))[0];
     if (!invoiceData) return Response.json({ error: 'Invoice not found' }, { status: 404 });
-    if (invoiceData.seller_email !== user.email && user.role !== 'admin') {
+    if (invoiceData.seller_email !== user.email && !['admin', 'super_admin'].includes(user.role)) {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
 

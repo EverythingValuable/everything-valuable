@@ -23,6 +23,7 @@ const navGroups = [
     label: "CREATE",
     items: [
       { label: "Add Listing", icon: Plus, href: "/seller/studio", highlight: true },
+      { label: "Bring a Catalog Over", icon: Upload, href: "/seller/import" },
       { label: "Bulk Import", icon: Upload, href: "/seller/bulk-upload" },
     ]
   },

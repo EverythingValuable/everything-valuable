@@ -1,0 +1,197 @@
+// Bringing a past sale over: read a LiveAuctioneers catalog, fetch full descriptions,
+// and create listings from the lots a gallery approves.
+
+import { store } from './store.js';
+
+const LA = 'https://www.liveauctioneers.com';
+const UA = { 'User-Agent': 'Mozilla/5.0 (Everything Valuable catalog import)', Accept: 'application/json, text/html' };
+
+export function catalogIdFrom(url) {
+  const m = String(url || '').match(/catalog\/(\d+)/) || String(url || '').match(/^(\d{4,})$/);
+  return m ? m[1] : null;
+}
+
+const photoUrl = (it, n) =>
+  `https://p1.liveauctioneers.com/${it.sellerId}/${it.catalogId}/${it.itemId}_${n}_x.jpg?quality=85&width=1600&version=${it.imageVersion || ''}`;
+
+export function mapCatalog(payload) {
+  const items = (payload?.items || []).filter((i) => !i.isDeleted);
+  const first = items[0] || {};
+  const lots = items.map((it) => ({
+    source: 'liveauctioneers',
+    source_id: String(it.itemId),
+    lot_number: String(parseInt(it.lotNumber, 10) || it.lotNumber || ''),
+    title: it.title || '',
+    estimated_low: it.lowBidEstimate || null,
+    estimated_high: it.highBidEstimate || null,
+    original_start_price: it.startPrice || null,
+    images: (it.photos || []).map((n) => photoUrl(it, n)),
+    short_description: it.shortDescription || '',
+    sold: !!it.isSold,
+    sale_price: it.isSold ? it.salePrice || null : null,
+    location: [it.lotLocationCity, it.lotLocationRegion].filter(Boolean).map((s) => String(s).trim()).join(', '),
+    link: `${LA}/item/${it.itemId}`,
+  }));
+  return {
+    catalog: {
+      id: String(first.catalogId || ''),
+      title: first.catalogTitle || '',
+      house: first.sellerName || '',
+      house_id: String(first.sellerId || ''),
+      sale_date: first.saleStartTs ? new Date(first.saleStartTs * 1000).toISOString() : null,
+      status: first.catalogStatus || '',
+      total: lots.length,
+      sold: lots.filter((l) => l.sold).length,
+      unsold: lots.filter((l) => !l.sold).length,
+    },
+    lots,
+  };
+}
+
+export async function fetchCatalog(url) {
+  const id = catalogIdFrom(url);
+  if (!id) throw Object.assign(new Error('That doesn’t look like a LiveAuctioneers catalog link. It should contain /catalog/ and a number.'), { status: 400 });
+  const res = await fetch(`${LA}/content/catalog/${id}?page=1&pageSize=1000&sort=lotNumber`, { headers: UA });
+  if (!res.ok) throw Object.assign(new Error(`LiveAuctioneers answered ${res.status}. Try again in a minute.`), { status: 502 });
+  const data = await res.json();
+  const out = mapCatalog(data.payload);
+  if (!out.lots.length) throw Object.assign(new Error('No lots found. The sale may not be published yet.'), { status: 404 });
+  return out;
+}
+
+// Pulls one JSON object out of the page's embedded state, starting at `key`
+export function extractObject(html, key) {
+  const start = html.indexOf(key);
+  if (start < 0) return null;
+  let i = start + key.length, depth = 0, inStr = false, esc = false;
+  const begin = i;
+  for (; i < html.length; i++) {
+    const c = html[i];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) { i++; break; } }
+  }
+  try { return JSON.parse(html.slice(begin, i)); } catch { return null; }
+}
+
+const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
+
+// The house's description, split into its usual parts (Keywords, Summary, Measurement, Weight, Category)
+export function parseDescription(htmlDesc) {
+  const text = decode(String(htmlDesc || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/\r/g, '');
+  const parts = {};
+  const re = /(Keywords|Summary|Reference Literature|Measurements?|Weight|Category|Provenance|Condition)\s*:/gi;
+  const marks = [...text.matchAll(re)].map((m) => ({ key: m[1].toLowerCase(), at: m.index, after: m.index + m[0].length }));
+  marks.forEach((m, i) => {
+    const end = i + 1 < marks.length ? marks[i + 1].at : text.length;
+    parts[m.key.startsWith('measurement') ? 'measurement' : m.key] = text.slice(m.after, end).trim().replace(/\s*\n\s*/g, ' ');
+  });
+  if (!marks.length) parts.summary = text.trim();
+  return parts;
+}
+
+export async function fetchDetails(ids) {
+  const out = {};
+  await Promise.all(ids.map(async (id) => {
+    try {
+      const res = await fetch(`${LA}/item/${encodeURIComponent(id)}`, { headers: UA });
+      if (!res.ok) return;
+      const html = await res.text();
+      const d = extractObject(html, `"itemDetail":{"byId":{"${id}":`);
+      if (!d) return;
+      const p = parseDescription(d.description);
+      out[id] = {
+        summary: p.summary || '',
+        keywords: p.keywords || '',
+        dimensions: p.measurement || d.dimensions || d.shippingDimensions || '',
+        weight: p.weight || d.weight || '',
+        reference: p['reference literature'] || '',
+        condition_notes: d.conditionReport || '',
+      };
+    } catch { /* leave this lot with its short description */ }
+  }));
+  return out;
+}
+
+const CATEGORIES = ['fine_art', 'decorative_art', 'jewelry', 'asian_antiques', 'fashion_accessories', 'watches_clocks', 'furniture', 'collectibles', 'other'];
+const STATUS_NOW = 'first_bids';
+
+function num(v) {
+  const n = Number(String(v ?? '').replace(/[^0-9.]/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+// Creates one listing per approved lot. Returns what was created, scheduled or skipped and why.
+export async function approveLots(db, user, sellerProfile, body) {
+  const s = store(db);
+  const lots = Array.isArray(body.lots) ? body.lots : [];
+  const asDraft = !!body.as_draft;
+  const result = { live: 0, scheduled: 0, drafts: 0, skipped: [], items: [] };
+  const existing = await s.filter('Item', { seller_email: user.email });
+  const bySource = new Map(existing.filter((i) => i.source_ref).map((i) => [i.source_ref, i]));
+
+  for (const lot of lots) {
+    const title = String(lot.title || '').trim();
+    const start = num(lot.prisometer_start_price);
+    const reserve = num(lot.reserve_price);
+    const p1 = num(lot.first_bids_duration_hours) || 72;
+    const p2 = num(lot.phase_2_duration_hours) || 72;
+    const p3 = num(lot.prisometer_duration_hours) || 72;
+    const below = [10, 15, 20].includes(Number(lot.below_reserve_percent)) ? Number(lot.below_reserve_percent) : 10;
+    const startAt = lot.start_at ? new Date(lot.start_at) : new Date();
+    const ref = lot.source && lot.source_id ? `${lot.source}:${lot.source_id}` : null;
+
+    if (!title) { result.skipped.push({ title: '(no title)', reason: 'Missing title' }); continue; }
+    if (!asDraft) {
+      if (!start) { result.skipped.push({ title, reason: 'Missing start price' }); continue; }
+      if (!reserve) { result.skipped.push({ title, reason: 'Missing reserve' }); continue; }
+      if (reserve > start) { result.skipped.push({ title, reason: 'Reserve is higher than the start price' }); continue; }
+    }
+    const prior = ref && bySource.get(ref);
+    if (prior && !['sold', 'unsold', 'declined'].includes(prior.status)) {
+      result.skipped.push({ title, reason: 'Already listed' });
+      continue;
+    }
+
+    const now = Date.now();
+    const goesLive = !asDraft && startAt.getTime() <= now + 60000;
+    const status = asDraft ? 'draft' : goesLive ? STATUS_NOW : 'scheduled';
+    const p1Start = goesLive ? new Date(now) : startAt;
+
+    const item = await s.create('Item', {
+      title: title.slice(0, 200),
+      category: CATEGORIES.includes(lot.category) ? lot.category : 'other',
+      description: lot.description || '',
+      keywords: lot.keywords || '',
+      dimensions: lot.dimensions || '',
+      condition_notes: lot.condition_notes || '',
+      maker: lot.maker || '',
+      images: Array.isArray(lot.images) ? lot.images.slice(0, 24) : [],
+      estimated_low: num(lot.estimated_low) || null,
+      estimated_high: num(lot.estimated_high) || null,
+      lot_number: lot.lot_number ? String(lot.lot_number) : '',
+      inventory_number: lot.inventory_number || (lot.source_id ? `${lot.source === 'liveauctioneers' ? 'LA' : 'SS'}-${lot.source_id}` : ''),
+      source_ref: ref,
+      seller_email: user.email,
+      seller_name: sellerProfile?.display_name || user.full_name || '',
+      ownership_type: 'owned',
+      prisometer_start_price: start || null,
+      current_price: start || null,
+      reserve_price: reserve || null,
+      below_reserve_percent: below,
+      first_bids_duration_hours: p1,
+      phase_2_duration_hours: p2,
+      prisometer_duration_hours: p3,
+      anti_snipe_window_minutes: num(lot.anti_snipe_window_minutes) || 10,
+      first_bids_start: asDraft ? null : p1Start.toISOString(),
+      first_bids_end: asDraft ? null : new Date(p1Start.getTime() + p1 * 3600000).toISOString(),
+      status,
+      highest_bid: 0,
+      bid_count: 0,
+    }, user.email);
+    result.items.push({ id: item.id, title: item.title, status });
+    if (status === 'draft') result.drafts++; else if (status === 'scheduled') result.scheduled++; else result.live++;
+  }
+  return result;
+}

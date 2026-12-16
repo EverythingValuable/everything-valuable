@@ -49,6 +49,9 @@ import SellerAccess from './pages/SellerAccess';
 import Dealers from './pages/Dealers';
 import ItemsNearMe from './pages/ItemsNearMe';
 import PrisometerLicensing from './pages/PrisometerLicensing';
+import Login from './pages/Login';
+import Setup from './pages/Setup';
+import ImportCatalog from './pages/ImportCatalog';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -80,6 +83,9 @@ const AuthenticatedApp = () => {
       <Route path="/seller/settings" element={<SellerSettings />} />
       <Route path="/seller/profile" element={<SellerPublicProfile />} />
       <Route path="/seller/bulk-upload" element={<BulkUpload />} />
+      <Route path="/seller/import" element={<ImportCatalog />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/setup" element={<Setup />} />
       <Route path="/seller/consignor/:id" element={<ConsignorDetail />} />
 
       {/* Admin workspace */}

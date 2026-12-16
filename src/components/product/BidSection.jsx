@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import AddCardModal from "@/components/buyer/AddCardModal";
+import { callFunction } from "@/lib/callFunction";
 
 const CONFIRM_SECONDS = 120;
 
@@ -141,12 +142,8 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
         return;
       }
 
-      await base44.entities.Bid.create({ item_id: item.id, amount, phase: item.status, bidder_email: currentUser?.email, bidder_name: currentUser?.full_name });
-      await base44.entities.Item.update(item.id, {
-        highest_bid: amount,
-        highest_bidder_email: currentUser?.email,
-        bid_count: (item.bid_count || 0) + 1,
-      });
+      // Checked and saved on the server (high bid, increments, price cap, simultaneous bids)
+      await callFunction("placeBid", { itemId: item.id, amount });
     },
     onSuccess: () => {
       setBidAmount("");
@@ -167,7 +164,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
       const startPrice = item.prisometer_start_price;
       const reservePrice = item.reserve_price || startPrice * 0.5;
       const belowPercent = item.below_reserve_percent || 10;
-      const floorPrice = reservePrice * (1 - belowPercent / 100);
+      const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
       const durationMs = item.prisometer_duration_hours * 3600000;
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / durationMs, 1);
@@ -183,23 +180,17 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
       demo.actions.converge();
       return;
     }
-    const price = getLivePrice();
-    setLockedPrice(price);
-    setIsPaused(true);
-    if (onMakeItMine) onMakeItMine();
-    // Pause the prisometer and save the locked price
-    const expires = new Date(Date.now() + CONFIRM_SECONDS * 1000).toISOString();
+    // The server freezes the price for this buyer only, so two people can't buy the same item
     try {
-      await base44.entities.Item.update(item.id, {
-        make_it_mine_active: true,
-        make_it_mine_expires: expires,
-        current_price: price,
-      });
+      const res = await callFunction("makeItMine", { itemId: item.id, action: "lock" });
+      setLockedPrice(res.price);
+      setIsPaused(true);
+      if (onMakeItMine) onMakeItMine();
       queryClient.invalidateQueries({ queryKey: ["item", item.id] });
-    } catch (error) {
-      console.warn("Could not update item state (may be demo data):", error.message);
+      setShowConfirm(true);
+    } catch (err) {
+      toast({ title: "Make It Mine unavailable", description: err.message, variant: "destructive" });
     }
-    setShowConfirm(true);
   };
 
   const handleCancel = async () => {
@@ -209,57 +200,25 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
     setConfirmResult(null);
     setIsPaused(false);
     if (onCancel) onCancel();
+    if (demo) return;
     try {
-      await base44.entities.Item.update(item.id, {
-        make_it_mine_active: false,
-        make_it_mine_expires: null,
-      });
-      queryClient.invalidateQueries({ queryKey: ["item", item.id] });
-    } catch (error) {
-      console.warn("Could not update item state (may be demo data):", error.message);
+      await callFunction("makeItMine", { itemId: item.id, action: "cancel" });
+    } catch (err) {
+      console.warn("Could not release the price hold:", err.message);
     }
+    queryClient.invalidateQueries({ queryKey: ["item", item.id] });
   };
 
   const confirmMutation = useMutation({
-    mutationFn: async () => {
-      const price = lockedPrice;
-      const serviceFee = price * 0.10 + 30; // 10% + $30
-      const feeCredit = serviceFee * 0.50;
-      const aboveReserve = price >= (item.reserve_price || 0);
-
-      const buyerEmail = currentUser?.email || "";
-      try {
-        await base44.entities.Item.update(item.id, {
-          status: aboveReserve ? "sold" : "pending_review",
-          sold_price: aboveReserve ? price : undefined,
-          sold_to_email: aboveReserve ? buyerEmail : undefined,
-          sold_via: aboveReserve ? "make_it_mine" : undefined,
-          make_it_mine_active: false,
-          make_it_mine_expires: null,
-          make_it_mine_buyer: buyerEmail,
-        });
-        await base44.entities.Invoice.create({
-          item_id: item.id,
-          item_title: item.title,
-          buyer_email: buyerEmail,
-          buyer_name: currentUser?.full_name || "",
-          seller_email: item.seller_email,
-          item_price: price,
-          service_fee: serviceFee,
-          fee_credit: feeCredit,
-          purchase_method: "make_it_mine",
-          total_amount: price + serviceFee - feeCredit,
-          status: "draft",
-        });
-        } catch (error) {
-        console.warn("Could not create database records (may be demo data):", error.message);
-        }
-        return { aboveReserve, price, serviceFee, feeCredit };
-    },
+    mutationFn: () => callFunction("makeItMine", { itemId: item.id, action: "confirm" }),
     onSuccess: ({ aboveReserve }) => {
       clearInterval(timerRef.current);
       queryClient.invalidateQueries({ queryKey: ["item", item.id] });
       setConfirmResult(aboveReserve ? "above" : "below");
+    },
+    onError: (err) => {
+      toast({ title: "Purchase not completed", description: err.message, variant: "destructive" });
+      handleCancel();
     },
   });
 
@@ -301,7 +260,8 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
     let start = snapToValidBid(rawStart);
 
     // For prisometer phase, cap options at (or below) the live current price
-    const livePrice = item.status === "prisometer" ? Math.floor(getLivePrice()) : Infinity;
+    // In Phases 2 and 3 bids stay at or below the displayed price
+    const livePrice = item.status === "first_bids" ? Infinity : Math.floor(getLivePrice());
 
     let val = start;
     while (val <= livePrice && options.length < 200) {
@@ -326,7 +286,6 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   const price = lockedPrice || currentPrice;
   const serviceFee = price * 0.10 + 30; // 10% + $30
   const feeCredit = serviceFee * 0.50;
-  const aboveReserve = price >= (item.reserve_price || 0);
 
   const mins = Math.floor(timeLeft / 60);
   const secs = timeLeft % 60;

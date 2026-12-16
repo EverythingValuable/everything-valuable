@@ -1,0 +1,41 @@
+// The sale clock. Base44 ran these every 5 minutes on a schedule; here they run alongside normal
+// site traffic at most once a minute, so phases change on time without a separate scheduler.
+
+import { store } from './store.js';
+import activatePrisometer from './fns/activatePrisometer.js';
+import checkPrisometerConvergence from './fns/checkPrisometerConvergence.js';
+
+const EVERY_MS = 60000;
+
+function serviceRequest(db) {
+  const req = new Request('https://internal/timer', { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
+  req.__ev = { db, user: null };
+  return req;
+}
+
+export async function runTimers(db, { force = false } = {}) {
+  const s = store(db);
+  const last = Number(await s.getMeta('last_tick')) || 0;
+  if (!force && Date.now() - last < EVERY_MS) return { skipped: true };
+  await s.setMeta('last_tick', Date.now());
+
+  // Scheduled listings whose start time has come open their 1stBid$ preview
+  let opened = 0;
+  for (const item of await s.filter('Item', { status: 'scheduled' })) {
+    const startMs = item.first_bids_start ? new Date(item.first_bids_start).getTime() : 0;
+    if (!startMs || startMs > Date.now()) continue;
+    const hours = item.first_bids_duration_hours || 72;
+    await s.update('Item', item.id, {
+      status: 'first_bids',
+      first_bids_end: item.first_bids_end && new Date(item.first_bids_end).getTime() > startMs
+        ? item.first_bids_end
+        : new Date(startMs + hours * 3600000).toISOString(),
+      current_price: item.prisometer_start_price,
+    });
+    opened++;
+  }
+
+  const a = await (await activatePrisometer(serviceRequest(db))).json();
+  const c = await (await checkPrisometerConvergence(serviceRequest(db))).json();
+  return { opened, activate: a, converge: c };
+}

@@ -3,7 +3,8 @@ import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { callFunction } from "@/lib/callFunction";
 import { AlertTriangle, Crown, Gavel, Zap, Clock } from "lucide-react";
 import {
   Select,
@@ -53,6 +54,7 @@ function useCountdown(endTime) {
 
 export default function ActiveBidRow({ bid, currentUser }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [bidAmount, setBidAmount] = useState("");
 
@@ -90,12 +92,7 @@ export default function ActiveBidRow({ bid, currentUser }) {
     mutationFn: async () => {
       const amount = parseFloat(bidAmount);
       if (!amount || amount <= currentHighest) throw new Error(`Bid must be above $${currentHighest.toLocaleString()}`);
-      await base44.entities.Bid.create({ item_id: item.id, amount, phase: item.status, bidder_email: currentUser?.email, bidder_name: currentUser?.full_name });
-      await base44.entities.Item.update(item.id, {
-        highest_bid: amount,
-        highest_bidder_email: currentUser?.email,
-        bid_count: (item.bid_count || 0) + 1,
-      });
+      await callFunction("placeBid", { itemId: item.id, amount });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["item-mini", bid.item_id] });
@@ -108,23 +105,11 @@ export default function ActiveBidRow({ bid, currentUser }) {
     },
   });
 
-  const makeItMineMutation = useMutation({
-    mutationFn: async () => {
-      const expires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-      await base44.entities.Item.update(item.id, {
-        make_it_mine_active: true,
-        make_it_mine_buyer: currentUser?.email,
-        make_it_mine_expires: expires,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["item-mini", bid.item_id] });
-      toast({ title: "Make It Mine request sent!", description: "The seller has been notified." });
-    },
-    onError: (err) => {
-      toast({ title: "Failed", description: err.message, variant: "destructive" });
-    },
-  });
+  // Make It Mine is completed on the lot page, where the price is held for this buyer on the server
+  const makeItMineMutation = {
+    isPending: false,
+    mutate: () => navigate(`/item/${bid.item_id}`),
+  };
 
   if (isInactive) return null;
 

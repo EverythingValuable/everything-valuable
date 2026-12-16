@@ -1,0 +1,223 @@
+// All /api routes for the Cloudflare version of Everything Valuable.
+
+import { ensureSchema, store } from './store.js';
+import { currentUser, checkPassword, setPassword, createSession, destroySession, sessionCookie, normEmail, isAdmin, isSeller } from './auth.js';
+import { canRead, canCreate, canWrite, canDelete, sanitize, stampOwnership } from './permissions.js';
+import { FUNCTIONS } from './fns/index.js';
+import { fetchCatalog, fetchDetails, approveLots } from './importer.js';
+import { runTimers } from './timers.js';
+
+const json = (body, status = 200, headers = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
+const fail = (status, error) => json({ error }, status);
+
+const DEFAULT_TIERS = [
+  { min: 0, max: 1000, increment: 50 },
+  { min: 1001, max: 5000, increment: 100 },
+  { min: 5001, max: 999999999, increment: 250 },
+];
+
+async function readJson(request) {
+  try { return await request.json(); } catch { return {}; }
+}
+
+export async function handle(request, env, ctx) {
+  const db = env.DB;
+  if (!db) return fail(500, 'The database is not connected. In Cloudflare, bind a D1 database to this project with the name DB.');
+  await ensureSchema(db);
+
+  const url = new URL(request.url);
+  const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  const method = request.method.toUpperCase();
+  const s = store(db);
+  const user = await currentUser(db, request);
+
+  // Sale timers run alongside normal traffic, at most once a minute
+  if (ctx?.waitUntil) ctx.waitUntil(runTimers(db).catch((e) => console.error('timers', e)));
+
+  try {
+    // ── first-run setup ────────────────────────────────────────────
+    if (parts[0] === 'setup') {
+      const users = await s.all('User');
+      if (method === 'GET') return json({ needs_setup: users.length === 0 });
+      if (users.length) return fail(409, 'Setup is already done.');
+      const { ev_password, gallery_password } = await readJson(request);
+      if (!ev_password || ev_password.length < 10 || !gallery_password || gallery_password.length < 10) {
+        return fail(400, 'Choose passwords of at least 10 characters for both accounts.');
+      }
+      await s.create('User', { email: 'info@everythingvaluable.com', full_name: 'Everything Valuable', role: 'super_admin', account_status: 'active' }, 'setup');
+      await setPassword(db, 'info@everythingvaluable.com', ev_password);
+      await s.create('User', { email: 'info@collectivehudson.com', full_name: 'Collective Hudson', role: 'seller', seller_status: 'approved', account_status: 'active', approved_at: new Date().toISOString(), approved_by: 'info@everythingvaluable.com' }, 'setup');
+      await setPassword(db, 'info@collectivehudson.com', gallery_password);
+      await s.create('SellerProfile', {
+        user_email: 'info@collectivehudson.com', display_name: 'Collective Hudson', seller_type: 'auction_house',
+        city: 'Kingston', state: 'NY', country: 'United States', location: 'Kingston, New York',
+        website: 'https://collectivehudson.com', verified: true, onboarding_complete: true,
+        default_first_bids_hours: 72, default_prisometer_hours: 72, default_below_reserve_percent: 10,
+        bid_increment_tiers: DEFAULT_TIERS,
+      }, 'setup');
+      return json({ success: true });
+    }
+
+    // ── accounts ───────────────────────────────────────────────────
+    if (parts[0] === 'auth') {
+      const action = parts[1];
+      if (action === 'me') {
+        if (method === 'GET') return user ? json(user) : fail(401, 'Not signed in');
+        if (method === 'PATCH' || method === 'PUT') {
+          if (!user) return fail(401, 'Not signed in');
+          const body = await readJson(request);
+          const allowed = {};
+          for (const k of ['full_name', 'phone', 'avatar_url']) if (k in body) allowed[k] = body[k];
+          return json(await s.update('User', user.id, allowed));
+        }
+      }
+      if (action === 'login' && method === 'POST') {
+        const { email, password } = await readJson(request);
+        const [u] = await s.filter('User', { email: normEmail(email) });
+        if (!u || !(await checkPassword(db, email, password || ''))) return fail(401, 'That email and password don’t match.');
+        if (['suspended', 'locked', 'deleted'].includes(u.account_status)) return fail(403, 'This account is not active.');
+        const { token, expires } = await createSession(db, u.email);
+        return json(u, 200, { 'Set-Cookie': sessionCookie(token, expires) });
+      }
+      if (action === 'register' && method === 'POST') {
+        const { email, password, full_name } = await readJson(request);
+        const e = normEmail(email);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return fail(400, 'Enter a valid email address.');
+        if (!password || password.length < 8) return fail(400, 'Use a password of at least 8 characters.');
+        const [exists] = await s.filter('User', { email: e });
+        if (exists) return fail(409, 'An account with that email already exists. Sign in instead.');
+        const u = await s.create('User', { email: e, full_name: String(full_name || '').slice(0, 120), role: 'buyer', account_status: 'active' }, e);
+        await setPassword(db, e, password);
+        const { token, expires } = await createSession(db, e);
+        return json(u, 200, { 'Set-Cookie': sessionCookie(token, expires) });
+      }
+      if (action === 'logout') {
+        await destroySession(db, request);
+        return json({ success: true }, 200, { 'Set-Cookie': sessionCookie(null) });
+      }
+      return fail(404, 'Unknown auth route');
+    }
+
+    // ── records ────────────────────────────────────────────────────
+    if (parts[0] === 'entities' && parts[1]) {
+      const entity = parts[1];
+      if (!/^[A-Z][A-Za-z]+$/.test(entity)) return fail(400, 'Bad entity name');
+      const id = parts[2];
+      const ctxBids = {};
+      if (entity === 'Bid' && user && isSeller(user)) {
+        for (const it of await s.filter('Item', { seller_email: user.email })) ctxBids[it.id] = it.seller_email;
+      }
+      const view = (d) => sanitize(entity, user, d, { itemSellers: ctxBids });
+
+      if (method === 'GET' && !id) {
+        let query = {};
+        try { query = JSON.parse(url.searchParams.get('q') || '{}'); } catch { return fail(400, 'Bad query'); }
+        const sort = url.searchParams.get('sort') || '-created_date';
+        const limit = Number(url.searchParams.get('limit')) || undefined;
+        const docs = (await s.filter(entity, query, sort)).filter((d) => canRead(entity, user, d)).map(view);
+        return json(limit ? docs.slice(0, limit) : docs);
+      }
+      if (method === 'GET' && id) {
+        const d = await s.get(entity, id);
+        if (!d || !canRead(entity, user, d)) return fail(404, 'Not found');
+        return json(view(d));
+      }
+      if (method === 'POST' && !id) {
+        const body = await readJson(request);
+        if (!canCreate(entity, user, body)) return fail(user ? 403 : 401, user ? 'Not allowed' : 'Sign in first');
+        const d = await s.create(entity, stampOwnership(entity, user, body), user?.email || null);
+        return json(view(d));
+      }
+      if ((method === 'PATCH' || method === 'PUT') && id) {
+        const cur = await s.get(entity, id);
+        if (!cur) return fail(404, 'Not found');
+        const patch = await readJson(request);
+        if (!canWrite(entity, user, cur, patch)) return fail(user ? 403 : 401, user ? 'Not allowed' : 'Sign in first');
+        // Ownership can't be handed to someone else from the browser
+        if (!isAdmin(user)) for (const k of ['seller_email', 'user_email', 'buyer_email', 'created_by']) delete patch[k];
+        return json(view(await s.update(entity, id, patch)));
+      }
+      if (method === 'DELETE' && id) {
+        const cur = await s.get(entity, id);
+        if (!cur) return json({ success: true });
+        if (!canDelete(entity, user, cur)) return fail(user ? 403 : 401, 'Not allowed');
+        return json(await s.remove(entity, id));
+      }
+      return fail(405, 'Method not allowed');
+    }
+
+    // ── backend functions ──────────────────────────────────────────
+    if (parts[0] === 'functions' && parts[1] && method === 'POST') {
+      const fn = FUNCTIONS[parts[1]];
+      if (!fn) {
+        if (parts[1] === 'generateInvoicePDF') return json({ error: 'PDF invoices are not available in the demo yet.' }, 501);
+        return fail(404, `No function named ${parts[1]}`);
+      }
+      const body = await request.text();
+      const req = new Request(request.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body || '{}' });
+      req.__ev = { db, user };
+      return await fn(req);
+    }
+
+    // ── catalog import ─────────────────────────────────────────────
+    if (parts[0] === 'import') {
+      if (!isSeller(user)) return fail(user ? 403 : 401, 'Sign in with a seller account to import a catalog.');
+      const body = await readJson(request);
+      if (parts[1] === 'liveauctioneers' && method === 'POST' && !parts[2]) {
+        const out = await fetchCatalog(body.url);
+        const [profile] = await s.filter('SellerProfile', { user_email: user.email });
+        out.catalog.matches_account = !!profile && out.catalog.house.trim().toLowerCase() === String(profile.display_name || '').trim().toLowerCase();
+        return json(out);
+      }
+      if (parts[1] === 'liveauctioneers' && parts[2] === 'details' && method === 'POST') {
+        const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^\d+$/.test(x)).slice(0, 40);
+        return json(await fetchDetails(ids));
+      }
+      if (parts[1] === 'approve' && method === 'POST') {
+        const [profile] = await s.filter('SellerProfile', { user_email: user.email });
+        return json(await approveLots(db, user, profile, body));
+      }
+      return fail(404, 'Unknown import route');
+    }
+
+    // ── emails sent from the browser (kept in EmailLog in the demo) ─
+    if (parts[0] === 'integrations' && parts[1] === 'SendEmail' && method === 'POST') {
+      const { to, subject, body, from_name } = await readJson(request);
+      if (!to || String(body || '').length > 20000) return fail(400, 'Bad email');
+      await s.create('EmailLog', { to, subject, body, from_name: from_name || 'Everything Valuable', sent: false }, user.email);
+      return json({ success: true, logged: true });
+    }
+
+    // ── uploaded files ─────────────────────────────────────────────
+    if (parts[0] === 'files') {
+      if (method === 'POST') {
+        if (!user) return fail(401, 'Sign in first');
+        const form = await request.formData();
+        const file = form.get('file');
+        if (!file || typeof file === 'string') return fail(400, 'No file');
+        if (file.size > 900000 && !env.FILES) return fail(413, 'Images must be under 900 KB until photo storage (R2) is connected.');
+        const fid = crypto.randomUUID().replace(/-/g, '');
+        if (env.FILES) await env.FILES.put(fid, file.stream(), { httpMetadata: { contentType: file.type } });
+        else await db.prepare('INSERT INTO files (id, type, name, data, created) VALUES (?, ?, ?, ?, ?)')
+          .bind(fid, file.type || 'application/octet-stream', file.name || '', await file.arrayBuffer(), new Date().toISOString()).run();
+        return json({ file_url: `${url.origin}/api/files/${fid}` });
+      }
+      if (method === 'GET' && parts[1]) {
+        if (env.FILES) {
+          const obj = await env.FILES.get(parts[1]);
+          if (!obj) return fail(404, 'Not found');
+          return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+        }
+        const r = await db.prepare('SELECT type, data FROM files WHERE id = ?').bind(parts[1]).first();
+        if (!r) return fail(404, 'Not found');
+        return new Response(r.data, { headers: { 'Content-Type': r.type, 'Cache-Control': 'public, max-age=31536000, immutable' } });
+      }
+    }
+
+    return fail(404, 'Not found');
+  } catch (e) {
+    console.error(e);
+    return fail(e.status || 500, e.message || 'Server error');
+  }
+}

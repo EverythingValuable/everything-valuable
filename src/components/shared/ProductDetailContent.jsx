@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
+import { callFunction } from "@/lib/callFunction";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
@@ -45,7 +46,7 @@ function MobileStickyPrice({ item, demoPrice }) {
     const startPrice = item.prisometer_start_price;
     const reservePrice = item.reserve_price || startPrice * 0.5;
     const belowPercent = item.below_reserve_percent || 10;
-    const floorPrice = reservePrice * (1 - belowPercent / 100);
+    const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
     const durationMs = item.prisometer_duration_hours * 3600000;
 
     const update = () => {
@@ -121,7 +122,7 @@ function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
       setPauseTimeLeft(secs);
       if (secs === 0 && !resumedRef.current) {
         resumedRef.current = true;
-        await base44.entities.Item.update(item.id, { make_it_mine_active: false, make_it_mine_expires: null });
+        await callFunction("makeItMine", { itemId: item.id, action: "release" }).catch(() => {});
         queryClient.invalidateQueries({ queryKey: ["item", item.id] });
       }
     };
@@ -143,7 +144,7 @@ function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
       const startPrice = item.prisometer_start_price;
       const reservePrice = item.reserve_price || startPrice * 0.5;
       const belowPercent = item.below_reserve_percent || 10;
-      const floorPrice = reservePrice * (1 - belowPercent / 100);
+      const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
       const durationMs = item.prisometer_duration_hours * 3600000;
       const highestBid = item.highest_bid || 0;
 

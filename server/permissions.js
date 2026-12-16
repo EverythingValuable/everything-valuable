@@ -1,0 +1,112 @@
+// Who can read and write what. Base44 had no rules set, so anyone could change anything from the browser.
+
+import { isAdmin, isSeller } from './auth.js';
+
+// Readable by anyone (private fields are still removed below)
+const PUBLIC = new Set(['Item', 'Bid', 'SellerProfile', 'Artist', 'RealEstateListing', 'RealEstateAgent', 'ItemHotspot']);
+
+// A private record belongs to whoever's email appears in one of these fields
+const OWNER_FIELDS = ['created_by', 'user_email', 'seller_email', 'buyer_email', 'bidder_email', 'sender_email',
+  'recipient_email', 'email', 'agent_email', 'owner_email'];
+
+// Records only admins may touch directly (the server functions still can)
+const ADMIN_ONLY_WRITE = new Set(['AdminLog', 'User', 'Bid']);
+
+// Anyone may send these without an account
+const ANON_CREATE = new Set(['SellerInquiry']);
+
+// Item fields a buyer's browser may still change on someone else's listing
+const PUBLIC_ITEM_FIELDS = new Set(['view_count', 'watcher_count']);
+
+// Item fields never sent to anyone but the seller and admins
+const ITEM_PRIVATE = ['reserve_price', 'below_reserve_percent', 'internal_notes', 'location', 'consignor_name',
+  'consignor_email', 'consignor_phone', 'consignor_address', 'consignor_commission_percent', 'consignor_payout_amount',
+  'consignor_notes', 'pending_offer_amount', 'pending_offer_email', 'pending_offer_via'];
+const ITEM_EMAILS = ['highest_bidder_email', 'sold_to_email', 'make_it_mine_buyer'];
+
+export function ownsRecord(user, doc) {
+  if (!user || !doc) return false;
+  const me = String(user.email || '').toLowerCase();
+  return OWNER_FIELDS.some((f) => doc[f] && String(doc[f]).toLowerCase() === me);
+}
+
+export function canRead(entity, user, doc) {
+  if (isAdmin(user)) return true;
+  if (entity === 'User') return !!user && doc.email === user.email;
+  if (entity === 'AdminLog' || entity === 'EmailLog') return false;
+  if (PUBLIC.has(entity)) return true;
+  if (entity === 'BuyerProfile' && isSeller(user)) return true; // sellers address their invoices
+  return ownsRecord(user, doc);
+}
+
+// The public floor of the falling price, so browsers can draw the PRI$OMETER without seeing the reserve
+export function floorPrice(item) {
+  const start = item.prisometer_start_price || 0;
+  const reserve = item.reserve_price || start * 0.5;
+  const below = item.below_reserve_percent || 10;
+  return Math.round(reserve * (1 - below / 100) * 100) / 100;
+}
+
+export function sanitize(entity, user, doc, ctx = {}) {
+  if (isAdmin(user)) return entity === 'Item' ? { ...doc, prisometer_floor_price: floorPrice(doc) } : doc;
+  if (entity === 'Item') {
+    const out = { ...doc, prisometer_floor_price: floorPrice(doc) };
+    if (user && doc.seller_email === user.email) return out;
+    for (const f of ITEM_PRIVATE) delete out[f];
+    for (const f of ITEM_EMAILS) {
+      if (out[f] && (!user || out[f] !== user.email)) out[f] = 'another-buyer';
+    }
+    return out;
+  }
+  if (entity === 'Bid') {
+    const mine = user && doc.bidder_email === user.email;
+    const sellerOfItem = user && ctx.itemSellers && ctx.itemSellers[doc.item_id] === user.email;
+    if (mine || sellerOfItem) return doc;
+    const { bidder_email, ...rest } = doc;
+    return { ...rest, bidder_email: 'another-buyer', bidder_name: doc.bidder_name ? doc.bidder_name.split(' ')[0] : 'Bidder' };
+  }
+  return doc;
+}
+
+export function canCreate(entity, user, data) {
+  if (ANON_CREATE.has(entity)) return true;
+  if (!user) return false;
+  if (isAdmin(user)) return true;
+  if (ADMIN_ONLY_WRITE.has(entity)) return false;
+  if (entity === 'Item') return isSeller(user);
+  if (entity === 'Invoice') return data.seller_email === user.email;
+  return true;
+}
+
+// Fills in ownership on create so nobody can create records in someone else's name
+export function stampOwnership(entity, user, data) {
+  if (!user || isAdmin(user)) return data;
+  const d = { ...data };
+  if (entity === 'Item' || entity === 'InvoiceTemplate' || entity === 'Consignor') d.seller_email = user.email;
+  if (['WatchlistItem', 'PriceAlert', 'CategoryFollow', 'BuyerProfile', 'SupportTicket', 'TermsAgreement', 'SellerApplication'].includes(entity)) d.user_email = user.email;
+  if (entity === 'SellerProfile') d.user_email = user.email;
+  if (entity === 'Message') d.sender_email = user.email;
+  return d;
+}
+
+export function canWrite(entity, user, doc, patch) {
+  if (!user) return false;
+  if (isAdmin(user)) return true;
+  if (ADMIN_ONLY_WRITE.has(entity)) return false;
+  if (entity === 'Item') {
+    if (doc.seller_email === user.email) return true;
+    return patch && Object.keys(patch).every((k) => PUBLIC_ITEM_FIELDS.has(k));
+  }
+  if (entity === 'Message' && patch && Object.keys(patch).every((k) => k === 'read')) {
+    return doc.recipient_email === user.email || doc.sender_email === user.email;
+  }
+  return ownsRecord(user, doc);
+}
+
+export function canDelete(entity, user, doc) {
+  if (!user) return false;
+  if (isAdmin(user)) return true;
+  if (ADMIN_ONLY_WRITE.has(entity)) return false;
+  if (entity === 'Item') return doc.seller_email === user.email && ['draft', 'scheduled', 'unsold'].includes(doc.status);
+  return ownsRecord(user, doc);
+}

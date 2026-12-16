@@ -27,7 +27,7 @@ function useLivePrice(item) {
     const startPrice = item.prisometer_start_price;
     const reservePrice = item.reserve_price || startPrice * 0.5;
     const belowPercent = item.below_reserve_percent || 10;
-    const floorPrice = reservePrice * (1 - belowPercent / 100);
+    const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
     const durationMs = item.prisometer_duration_hours * 3600000;
 
     const update = () => {
