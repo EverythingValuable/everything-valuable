@@ -59,7 +59,7 @@ export default function ProductDetail() {
       {/* Breadcrumb */}
       <div className="w-full px-4 md:px-4 py-3">
         <nav className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Link to="/personal-property" className="hover:text-foreground">Home</Link>
+          <Link to="/" className="hover:text-foreground">Home</Link>
           <ChevronRight className="w-3 h-3" />
           <Link to="/browse" className="hover:text-foreground">Browse</Link>
           {item && (

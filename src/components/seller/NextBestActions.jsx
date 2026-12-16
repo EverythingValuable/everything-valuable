@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Plus, UserCheck, ClipboardList, Tag } from "lucide-react";
+import { ArrowRight, Plus, UserCheck, ClipboardList } from "lucide-react";
 
 const actions = [
   {
@@ -30,22 +30,13 @@ const actions = [
     accent: "bg-primary/5 border-primary/10 text-primary",
     iconBg: "bg-primary/10 text-primary",
   },
-  {
-    icon: Tag,
-    title: "Link Personal Property to Real Estate",
-    desc: "Tag furniture, art, and decorative objects directly inside your property listing photos — so buyers browsing your real estate can discover and bid on individual pieces.",
-    href: "/hotspot-manager",
-    cta: "Open Tag Manager",
-    accent: "bg-emerald-50 border-emerald-100 text-emerald-700",
-    iconBg: "bg-emerald-100 text-emerald-700",
-  },
 ];
 
 export default function NextBestActions() {
   return (
     <div>
       <h2 className="font-serif text-base font-semibold text-foreground mb-3">Next Best Actions</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {actions.map(action => {
           const Icon = action.icon;
           return (

@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
@@ -21,12 +21,6 @@ import ListingStudio from './pages/ListingStudio';
 import SellWithUs from './pages/SellWithUs';
 import SellerSettings from './pages/SellerSettings';
 import SellerPublicProfile from './pages/SellerPublicProfile';
-import RealEstateHome from './pages/RealEstateHome';
-import RealEstateDetail from './pages/RealEstateDetail';
-import RealEstateBrowse from './pages/RealEstateBrowse';
-import RealEstateAgents from './pages/RealEstateAgents';
-import Portal from './pages/Portal';
-import HotspotManager from './pages/HotspotManager';
 import BulkUpload from './pages/BulkUpload';
 import AdminDashboardNew from './pages/AdminDashboardNew';
 import AdminHealth from './pages/AdminPages/AdminHealth';
@@ -48,7 +42,6 @@ import ConsignorDetail from './pages/ConsignorDetail';
 import SellerAccess from './pages/SellerAccess';
 import Dealers from './pages/Dealers';
 import ItemsNearMe from './pages/ItemsNearMe';
-import PrisometerLicensing from './pages/PrisometerLicensing';
 import Login from './pages/Login';
 import Setup from './pages/Setup';
 import ImportCatalog from './pages/ImportCatalog';
@@ -108,8 +101,8 @@ const AuthenticatedApp = () => {
 
       {/* Public site — with shared Navbar/Footer */}
       <Route element={<AppLayout />}>
-        <Route path="/" element={<Portal />} />
-        <Route path="/personal-property" element={<Home />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/personal-property" element={<Navigate to="/" replace />} />
         <Route path="/browse" element={<Browse />} />
         <Route path="/item/:id" element={<ProductDetail />} />
         <Route path="/buyer" element={<BuyerDashboard />} />
@@ -117,15 +110,21 @@ const AuthenticatedApp = () => {
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/about" element={<About />} />
         <Route path="/sell" element={<SellWithUs />} />
+        {/* Real estate is parked for now: its pages are kept in the code but not reachable.
+            To bring it back, restore these routes and the nav links in Navbar.jsx.
         <Route path="/real-property" element={<RealEstateHome />} />
         <Route path="/real-property/browse" element={<RealEstateBrowse />} />
         <Route path="/real-property/agents" element={<RealEstateAgents />} />
         <Route path="/real-property/listing/:id" element={<RealEstateDetail />} />
         <Route path="/hotspot-manager" element={<HotspotManager />} />
+        <Route path="/prisometer-licensing" element={<PrisometerLicensing />} />
+        */}
+        <Route path="/real-property/*" element={<Navigate to="/" replace />} />
+        <Route path="/hotspot-manager" element={<Navigate to="/" replace />} />
+        <Route path="/prisometer-licensing" element={<Navigate to="/" replace />} />
         <Route path="/seller-access" element={<SellerAccess />} />
         <Route path="/dealers" element={<Dealers />} />
         <Route path="/items-near-me" element={<ItemsNearMe />} />
-        <Route path="/prisometer-licensing" element={<PrisometerLicensing />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

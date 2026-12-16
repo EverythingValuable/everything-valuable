@@ -15,21 +15,15 @@ export default function Navbar() {
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
 
-  const isRealProperty = location.pathname.startsWith("/real-property");
-  const isRealPropertyListing = location.pathname.startsWith("/real-property/listing/");
-  const isDemoDetail = isRealPropertyListing || location.pathname.startsWith("/item/");
+  const isDemoDetail = location.pathname.startsWith("/item/");
   const [demoOn, setDemoOn] = useDemoMode();
   const [demoControlsVisible, setDemoControlsVisible] = useDemoControlsVisible();
   const isPersonalProperty =
-    location.pathname.startsWith("/personal-property") ||
+    location.pathname === "/" ||
     location.pathname.startsWith("/browse") ||
     location.pathname.startsWith("/item");
 
-  const homeLink = isRealProperty
-    ? "/real-property"
-    : isPersonalProperty
-    ? "/personal-property"
-    : "/";
+  const homeLink = "/";
 
   const { data: user } = useQuery({
     queryKey: ["me"],
@@ -83,7 +77,8 @@ export default function Navbar() {
 
   const isSeller = user?.role === "seller" || user?.role === "admin" || user?.role === "super_admin";
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
-  const isLanding = location.pathname === "/";
+  // The old portal landing page (dark, transparent header) is gone; the home page is the marketplace.
+  const isLanding = false;
   const showMarketplaceLinks = isLanding || isPersonalProperty;
 
   const headerClass = isLanding
@@ -151,11 +146,8 @@ export default function Navbar() {
 
           {/* Desktop nav links */}
           <nav className="hidden md:flex items-center gap-6">
-            <Link to="/personal-property" className={navLinkClass(isPersonalProperty)}>
-              Personal Property
-            </Link>
-            <Link to="/real-property" className={navLinkClass(isRealProperty)}>
-              Real Property
+            <Link to="/browse" className={navLinkClass(location.pathname.startsWith("/browse") && !location.search.includes("status=prisometer"))}>
+              Browse
             </Link>
 
             {showMarketplaceLinks && (
@@ -373,8 +365,7 @@ export default function Navbar() {
                   className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
                 />
               </form>
-              <Link to="/personal-property" className={`block py-3 text-sm font-semibold border-b ${isLanding ? "border-white/15 text-white" : "border-border/50"}`} onClick={() => setMobileOpen(false)}>Personal Property</Link>
-              <Link to="/real-property" className={`block py-3 text-sm font-semibold border-b ${isLanding ? "border-white/15 text-white" : "border-border/50"}`} onClick={() => setMobileOpen(false)}>Real Property</Link>
+              <Link to="/browse" className={`block py-3 text-sm font-semibold border-b ${isLanding ? "border-white/15 text-white" : "border-border/50"}`} onClick={() => setMobileOpen(false)}>Browse</Link>
               <Link to="/browse?status=prisometer" className={`block py-3 text-sm font-semibold border-b ${isLanding ? "border-white/15 text-white" : "border-border/50 text-primary"}`} onClick={() => setMobileOpen(false)}>Live Now</Link>
               <Link to="/dealers" className={`block py-3 text-sm font-semibold border-b ${isLanding ? "border-white/15 text-white" : "border-border/50"}`} onClick={() => setMobileOpen(false)}>Dealers</Link>
               <Link to="/items-near-me" className={`block py-3 text-sm font-semibold border-b ${isLanding ? "border-white/15 text-white" : "border-border/50"}`} onClick={() => setMobileOpen(false)}>Near Me</Link>

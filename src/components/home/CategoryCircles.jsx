@@ -2,70 +2,53 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { base44 } from "@/api/base44Client";
+import { MAIN_CATEGORIES } from "@/lib/categoryConfig";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Bell, BellOff,
   Palette, Gem, Watch, Sofa, FlaskConical, Globe, Shirt, Archive
 } from "lucide-react";
 
-const categories = [
-  {
-    key: "fine_art",
-    label: "Fine Art",
-    count: "4",
+// Names and order come from the real category list, so these cards always match Browse.
+// Counts are live: lots currently open for bidding in each category.
+const CATEGORY_CARDS = {
+  fine_art: {
     icon: Palette,
     image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=600&q=80&fit=crop",
   },
-  {
-    key: "jewelry",
-    label: "Jewelry",
-    count: "2",
-    icon: Gem,
-    image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/b0f841fcb_Screenshot2026-04-30at10709PM.JPG",
-  },
-  {
-    key: "watches_clocks",
-    label: "Watches and Clocks",
-    count: "1",
-    icon: Watch,
-    image: "https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=600&q=80&fit=crop",
-  },
-  {
-    key: "furniture",
-    label: "Furniture",
-    count: "2",
-    icon: Sofa,
-    image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600&q=80&fit=crop",
-  },
-  {
-    key: "decorative_art",
-    label: "Decorative Art",
-    count: "1",
+  decorative_art: {
     icon: FlaskConical,
     image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/b1b4cc42b_Screenshot2026-04-30at11135PM.jpg",
   },
-  {
-    key: "asian_antiques",
-    label: "Asian Art",
-    count: "0",
+  jewelry: {
+    icon: Gem,
+    image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/b0f841fcb_Screenshot2026-04-30at10709PM.JPG",
+  },
+  asian_antiques: {
     icon: Globe,
     image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/989e3552b_Screenshot2026-04-30at10825PM.jpg",
   },
-  {
-    key: "fashion_accessories",
-    label: "Fashion",
-    count: "0",
+  fashion_accessories: {
     icon: Shirt,
     image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/2955b40d6_90013264_Catalog_G4g1RR5nKs.jpg",
   },
-  {
-    key: "collectibles",
-    label: "Collectibles",
-    count: "1",
+  watches_clocks: {
+    icon: Watch,
+    image: "https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=600&q=80&fit=crop",
+  },
+  furniture: {
+    icon: Sofa,
+    image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600&q=80&fit=crop",
+  },
+  collectibles: {
     icon: Archive,
     image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/2e269e108_Screenshot2026-04-30at11320PM.jpg",
   },
-];
+};
+
+const categories = MAIN_CATEGORIES
+  .filter(c => CATEGORY_CARDS[c.value])
+  .map(c => ({ key: c.value, label: c.label, ...CATEGORY_CARDS[c.value] }));
 
 function FollowButton({ cat, user, follows }) {
   const queryClient = useQueryClient();
@@ -130,6 +113,21 @@ export default function CategoryCircles() {
     staleTime: 60000,
   });
 
+  // Same query as the Browse page, so the counts here match what Browse shows
+  const { data: liveItems = [], isLoading: countsLoading } = useQuery({
+    queryKey: ["items-browse"],
+    queryFn: () => base44.entities.Item.filter(
+      { status: ["first_bids", "buy_now", "prisometer"] },
+      "-created_date",
+      200
+    ),
+    staleTime: 60000,
+  });
+  const counts = liveItems.reduce((acc, item) => {
+    acc[item.category] = (acc[item.category] || 0) + 1;
+    return acc;
+  }, {});
+
   return (
     <section className="pt-8 md:pt-10 pb-0 bg-background">
       <div className="max-w-screen-2xl mx-auto px-4 md:px-6">
@@ -180,7 +178,9 @@ export default function CategoryCircles() {
                   {/* Content area */}
                    <div className="pt-2 pb-3.5 px-3.5">
                      <p className="font-semibold text-[13px] text-neutral-900 leading-tight">{cat.label}</p>
-                     <p className="text-[11px] text-neutral-400 mt-0.5 mb-2.5">{cat.count} items</p>
+                     <p className="text-[11px] text-neutral-400 mt-0.5 mb-2.5">
+                       {countsLoading ? "\u00a0" : `${counts[cat.key] || 0} ${(counts[cat.key] || 0) === 1 ? "item" : "items"}`}
+                     </p>
                    </div>
                 </Link>
               </motion.div>
