@@ -3,7 +3,6 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import HeroSection from "../components/home/HeroSection";
 import FeaturedItems from "../components/home/FeaturedItems";
-import CategoryCircles from "../components/home/CategoryCircles";
 import OurApproach from "../components/home/OurApproach";
 import HowItWorksPreview from "../components/home/HowItWorksPreview";
 import RecentlyViewed from "../components/home/RecentlyViewed";
@@ -37,7 +36,6 @@ export default function Home() {
   return (
     <div>
       <HeroSection />
-      <CategoryCircles />
       <RecentlyViewed />
 
       {/* Featured items */}
