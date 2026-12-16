@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, Link2, FileSpreadsheet, Loader2, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SUBCATEGORIES } from "@/lib/categoryConfig";
 
 // Bring a past sale over: paste a LiveAuctioneers catalog link (or drop a spreadsheet),
 // pick the lots, set prices and timing, and approve. Nothing goes live until you press approve.
@@ -137,6 +138,7 @@ export default function ImportCatalog() {
   const [rules, setRules] = useState({ startPct: 100, reservePct: 70 });
   const [timing, setTiming] = useState({ p1: 72, p2: 72, p3: 72, below: 10, startMode: "now", startAt: "" });
   const [progress, setProgress] = useState("");
+  const [sorting, setSorting] = useState("");
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -161,15 +163,42 @@ export default function ImportCatalog() {
     return { ...l, start, reserve: roundPrice(num(start) * rules.reservePct / 100) };
   }));
 
+  // Category, subcategory, period and maker for each lot, 10 at a time, 3 requests in parallel
+  const classifyAll = async (list) => {
+    const todo = list.filter((l) => !l.sold).concat(list.filter((l) => l.sold));
+    let done = 0;
+    setSorting(`Sorting lots into categories… 0 of ${todo.length}`);
+    const batches = [];
+    for (let k = 0; k < todo.length; k += 10) batches.push(todo.slice(k, k + 10));
+    const run = async () => {
+      while (batches.length) {
+        const b = batches.shift();
+        try {
+          const res = await ev.request("POST", "/import/classify", { lots: b.map((l) => ({ id: l.source_id, title: l.title, text: l.short_description || l.description || "", source: l.source })) });
+          setLots((ls) => ls.map((l) => {
+            const r = res[l.source_id];
+            return r ? { ...l, category: r.category, subcategory: r.subcategory, period: r.period, style: r.style, maker: l.maker || r.maker, sorted_by: r.source } : l;
+          }));
+        } catch { /* keep the quick guess for this batch */ }
+        done += b.length;
+        setSorting(`Sorting lots into categories… ${Math.min(done, todo.length)} of ${todo.length}`);
+      }
+    };
+    await Promise.all([run(), run(), run()]);
+    setSorting("");
+  };
+
   const findLots = async (e) => {
     e?.preventDefault();
     setError(""); setResult(null); setLoading(true);
     try {
       const data = await ev.request("POST", "/import/liveauctioneers", { url });
       setCatalog({ ...data.catalog, source: "liveauctioneers" });
-      setLots(withDefaults(data.lots, rules));
+      const fresh = withDefaults(data.lots, rules);
+      setLots(fresh);
       setConfirmOwn(data.catalog.matches_account);
       setShow("unsold");
+      classifyAll(fresh);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -186,9 +215,11 @@ export default function ImportCatalog() {
     const parsed = rowsToLots(rows, file.name.replace(/\.csv$/i, ""));
     if (!parsed.length) { setError("No titles found. The file needs a column named Title (or Abstract, Name or Item)."); return; }
     setCatalog({ source: "sheet", title: file.name, house: profile?.display_name || "", total: parsed.length, sold: parsed.filter((l) => l.sold).length, unsold: parsed.filter((l) => !l.sold).length, matches_account: true });
-    setLots(withDefaults(parsed, rules));
+    const fresh = withDefaults(parsed, rules);
+    setLots(fresh);
     setConfirmOwn(true);
     setShow("unsold");
+    classifyAll(fresh);
   };
 
   const approve = async (asDraft) => {
@@ -209,7 +240,7 @@ export default function ImportCatalog() {
         return {
           source: l.source, source_id: l.source_id, lot_number: l.lot_number, title: l.title, category: l.category,
           description, keywords: d.keywords || "", dimensions: d.dimensions || l.dimensions || "", condition_notes: d.condition_notes || "", provenance: d.provenance || "",
-          maker: l.maker || "", images: l.images, estimated_low: l.estimated_low, estimated_high: l.estimated_high,
+          maker: l.maker || "", subcategory: l.subcategory || null, period: l.period || null, style: l.style || null, images: l.images, estimated_low: l.estimated_low, estimated_high: l.estimated_high,
           prisometer_start_price: num(l.start), reserve_price: num(l.reserve), below_reserve_percent: Number(timing.below),
           first_bids_duration_hours: Number(timing.p1), phase_2_duration_hours: Number(timing.p2), prisometer_duration_hours: Number(timing.p3),
           start_at: startAt,
@@ -369,14 +400,14 @@ export default function ImportCatalog() {
                 </div>
               </div>
 
-              <div className="hidden md:grid grid-cols-[28px_72px_minmax(0,1fr)_150px_120px_110px_110px] gap-4 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="hidden md:grid grid-cols-[28px_72px_minmax(0,1fr)_180px_120px_110px_110px] gap-4 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <span /><span /><span>Lot</span><span>Category</span><span>Estimate</span><span>Start price</span><span>Reserve</span>
               </div>
               <ul className="border-t border-border">
                 {visible.map((l) => {
                   const bad = l.selected && (!num(l.start) || !num(l.reserve) || num(l.reserve) > num(l.start));
                   return (
-                    <li key={l.source_id} className={cn("grid grid-cols-[28px_72px_minmax(0,1fr)] md:grid-cols-[28px_72px_minmax(0,1fr)_150px_120px_110px_110px] gap-x-4 gap-y-2 items-center px-3 py-3 border-b border-border", l.selected && "bg-secondary/40", l.done && "opacity-50")}>
+                    <li key={l.source_id} className={cn("grid grid-cols-[28px_72px_minmax(0,1fr)] md:grid-cols-[28px_72px_minmax(0,1fr)_180px_120px_110px_110px] gap-x-4 gap-y-2 items-center px-3 py-3 border-b border-border", l.selected && "bg-secondary/40", l.done && "opacity-50")}>
                       <input type="checkbox" aria-label={`Select ${l.title}`} checked={!!l.selected} disabled={l.done} onChange={(e) => setLot(l.i, { selected: e.target.checked })} />
                       <div className="w-[72px] h-[72px] bg-white border border-border flex items-center justify-center overflow-hidden">
                         {l.images?.[0] ? <img src={l.images[0].replace("width=1600", "width=200")} alt="" loading="lazy" className="max-w-full max-h-full object-contain" /> : <span className="text-[10px] text-muted-foreground">No photo</span>}
@@ -391,9 +422,16 @@ export default function ImportCatalog() {
                           {l.link && <a href={l.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground">Original <ExternalLink className="w-3 h-3" /></a>}
                         </p>
                       </div>
-                      <select aria-label="Category" className={cn(field, "col-start-3 md:col-start-auto")} value={l.category} onChange={(e) => setLot(l.i, { category: e.target.value })}>
-                        {CATEGORIES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-                      </select>
+                      <div className="col-start-3 md:col-start-auto space-y-1">
+                        <select aria-label="Category" className={field} value={l.category} onChange={(e) => setLot(l.i, { category: e.target.value, subcategory: null })}>
+                          {CATEGORIES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                        </select>
+                        <select aria-label="Subcategory" className={cn(field, "h-8 text-xs")} value={l.subcategory || ""} onChange={(e) => setLot(l.i, { subcategory: e.target.value || null })}>
+                          <option value="">Subcategory…</option>
+                          {(SUBCATEGORIES[l.category] || []).map((s) => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                        {l.period && <p className="text-[11px] text-muted-foreground">{l.period}{l.style ? ` · ${l.style}` : ""}</p>}
+                      </div>
                       <p className="col-start-3 md:col-start-auto text-sm text-muted-foreground tabular-nums">{money(l.estimated_low)}{l.estimated_high ? ` – ${money(l.estimated_high)}` : ""}</p>
                       <input aria-label="Start price" inputMode="numeric" className={cn(field, "col-start-3 md:col-start-auto tabular-nums", bad && "border-destructive")} value={l.start} onChange={(e) => setLot(l.i, { start: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="$" />
                       <input aria-label="Reserve" inputMode="numeric" className={cn(field, "col-start-3 md:col-start-auto tabular-nums", bad && "border-destructive")} value={l.reserve} onChange={(e) => setLot(l.i, { reserve: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="$" />
@@ -432,7 +470,7 @@ export default function ImportCatalog() {
         <div className="fixed bottom-0 inset-x-0 z-30 border-t border-border bg-background/95 backdrop-blur">
           <div className="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center gap-4">
             <p className="text-sm flex-1 min-w-[200px]">
-              {progress || (
+              {progress || sorting || (
                 <>
                   <b>{selected.length}</b> selected
                   {problems.length > 0 && <span className="text-destructive"> · {problems.length} need a start price and a reserve no higher than it</span>}

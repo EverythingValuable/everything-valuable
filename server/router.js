@@ -6,6 +6,7 @@ import { canRead, canCreate, canWrite, canDelete, sanitize, stampOwnership } fro
 import { FUNCTIONS } from './fns/index.js';
 import { fetchCatalog, fetchDetails, approveLots, refreshImported } from './importer.js';
 import { runTimers } from './timers.js';
+import { classifyLots, fetchFacets } from './classify.js';
 
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
@@ -173,6 +174,31 @@ export async function handle(request, env, ctx) {
       if (parts[1] === 'liveauctioneers' && parts[2] === 'details' && method === 'POST') {
         const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^\d+$/.test(x)).slice(0, 40);
         return json(await fetchDetails(ids));
+      }
+      // Sort lots into categories, subcategories and periods (Workers AI, with rules as the fallback)
+      if (parts[1] === 'classify' && method === 'POST') {
+        const lots = (Array.isArray(body.lots) ? body.lots : []).slice(0, 40).map((l) => ({ id: String(l.id), title: String(l.title || ''), text: String(l.text || ''), la: l.source === 'liveauctioneers' }));
+        const facets = await fetchFacets(lots.filter((l) => l.la).map((l) => l.id));
+        for (const l of lots) Object.assign(l, facets[l.id] || {});
+        return json(await classifyLots(env, lots));
+      }
+      // Re-sorts listings already on the site, a batch at a time
+      if (parts[1] === 'reclassify' && method === 'POST') {
+        const offset = Math.max(0, Number(body.offset) || 0);
+        const limit = Math.min(40, Math.max(1, Number(body.limit) || 20));
+        const all = (await s.filter('Item', { seller_email: user.email }, 'created_date'));
+        const batch = all.slice(offset, offset + limit);
+        const lots = batch.map((i) => ({ id: i.id, title: i.title || '', text: i.description || '', ref: String(i.source_ref || '') }));
+        const laIds = lots.filter((l) => l.ref.startsWith('liveauctioneers:')).map((l) => l.ref.split(':')[1]);
+        const facets = await fetchFacets(laIds);
+        for (const l of lots) if (l.ref.startsWith('liveauctioneers:')) Object.assign(l, facets[l.ref.split(':')[1]] || {});
+        const res = await classifyLots(env, lots);
+        for (const i of batch) {
+          const r = res[i.id];
+          if (!r) continue;
+          await s.update('Item', i.id, { category: r.category, subcategory: r.subcategory, period: r.period || i.period || null, style: r.style || i.style || null, maker: i.maker || r.maker || '' });
+        }
+        return json({ done: offset + batch.length, total: all.length, next: offset + batch.length < all.length ? offset + batch.length : null, sample: batch.slice(0, 3).map((i) => ({ title: i.title, ...res[i.id] })) });
       }
       if (parts[1] === 'refresh' && method === 'POST') {
         return json(await refreshImported(db, user));
