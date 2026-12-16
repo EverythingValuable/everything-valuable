@@ -47,10 +47,26 @@ export function floorPrice(item) {
   return Math.round(reserve * (1 - below / 100) * 100) / 100;
 }
 
+// "Kingston, NY" from a seller profile: city and state only
+export function placeOf(profile) {
+  if (!profile) return null;
+  const city = String(profile.city || '').trim();
+  const state = String(profile.state || '').trim();
+  if (city && state) return `${city}, ${state}`;
+  const loc = String(profile.location || '').trim();
+  if (loc && !/\d/.test(loc)) return loc; // a "City, State" line, not a street address
+  return city || state || null;
+}
+
+function itemView(doc, ctx) {
+  const place = ctx.sellerPlaces?.[String(doc.seller_email || '').toLowerCase()] || null;
+  return { ...doc, prisometer_floor_price: floorPrice(doc), display_location: place };
+}
+
 export function sanitize(entity, user, doc, ctx = {}) {
-  if (isAdmin(user)) return entity === 'Item' ? { ...doc, prisometer_floor_price: floorPrice(doc) } : doc;
+  if (isAdmin(user)) return entity === 'Item' ? itemView(doc, ctx) : doc;
   if (entity === 'Item') {
-    const out = { ...doc, prisometer_floor_price: floorPrice(doc) };
+    const out = itemView(doc, ctx);
     if (user && doc.seller_email === user.email) return out;
     for (const f of ITEM_PRIVATE) delete out[f];
     for (const f of ITEM_EMAILS) {

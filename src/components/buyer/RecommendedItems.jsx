@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Sparkles, Clock, Gavel } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import ItemCard from "@/components/shared/ItemCard";
 
 const categoryLabels = {
   fine_art: "Fine Art", jewelry: "Jewelry", watches: "Watches", furniture: "Furniture",
@@ -157,9 +158,9 @@ export default function RecommendedItems({ watchlist, bids, userEmail }) {
           Browse all →
         </Link>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 md:gap-5">
-        {recommendedItems.map(item => (
-          <RecommendedCard key={item.id} item={item} />
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
+        {recommendedItems.map((item, i) => (
+          <ItemCard key={item.id} item={item} index={i} />
         ))}
       </div>
     </div>

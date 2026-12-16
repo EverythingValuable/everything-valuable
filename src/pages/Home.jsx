@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import HeroSection from "../components/home/HeroSection";
-import FeaturedItems from "../components/home/FeaturedItems";
+import DiscoverGrid from "../components/home/DiscoverGrid";
 import OurApproach from "../components/home/OurApproach";
 import HowItWorksPreview from "../components/home/HowItWorksPreview";
 import RecentlyViewed from "../components/home/RecentlyViewed";
@@ -16,35 +16,16 @@ import { motion } from "framer-motion";
 export default function Home() {
   const navigate = useNavigate();
 
-  const { data: liveItems = [], isLoading: loadingLive } = useQuery({
-    queryKey: ["items-live"],
-    queryFn: () => base44.entities.Item.filter({ status: "prisometer" }, "-created_date", 10),
-    refetchInterval: 60000,
-    staleTime: 30000,
-  });
-
-  const { data: previewItems = [], isLoading: loadingPreview } = useQuery({
-    queryKey: ["items-preview"],
-    queryFn: () => base44.entities.Item.filter({ status: "first_bids" }, "-created_date", 10),
-    refetchInterval: 60000,
-    staleTime: 30000,
-  });
-
-  const allFeatured = [...(liveItems || []), ...(previewItems || [])].slice(0, 10);
-  const featuredLoading = loadingLive || loadingPreview;
 
   return (
     <div>
-      <HeroSection />
-      <RecentlyViewed />
+      {/* Banner and lots share one soft gray canvas so the white cards stand out */}
+      <div className="bg-[#f5f5f4]">
+        <HeroSection />
+        <DiscoverGrid />
+      </div>
 
-      {/* Featured items */}
-      <FeaturedItems
-        liveItems={liveItems}
-        previewItems={previewItems}
-        title="Featured Live Sales"
-        isLoading={featuredLoading}
-      />
+      <RecentlyViewed />
 
       {/* Our Approach */}
       <OurApproach />
@@ -54,8 +35,6 @@ export default function Home() {
 
       {/* Sellers Section */}
       <SellersSection />
-
-
     </div>
   );
 }

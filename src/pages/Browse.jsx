@@ -120,9 +120,9 @@ export default function Browse() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#f5f5f4]">
       {/* Header */}
-      <div className="border-b border-border bg-card/50">
+      <div className="border-b border-border bg-white">
         <div className="max-w-screen-2xl mx-auto px-4 md:px-6 py-8 md:py-10">
           <h1 className="font-serif text-3xl md:text-4xl font-semibold text-foreground">
             {activeLabel ? activeLabel : "Browse the Marketplace"}
@@ -244,13 +244,13 @@ export default function Browse() {
           {/* Grid */}
           <div className="flex-1 min-w-0">
             {isLoading ? (
-              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5">
                 {Array(8).fill(0).map((_, i) => (
-                  <div key={i} className="space-y-3 animate-pulse">
-                    <div className="aspect-[4/5] rounded-lg bg-muted" />
-                    <div className="h-3 w-16 bg-muted rounded" />
+                  <div key={i} className="rounded-xl border border-neutral-200/80 bg-white p-3 space-y-3 animate-pulse">
+                    <div className="aspect-square rounded-lg bg-muted" />
                     <div className="h-4 w-3/4 bg-muted rounded" />
-                    <div className="h-4 w-1/3 bg-muted rounded" />
+                    <div className="h-3 w-1/2 bg-muted rounded" />
+                    <div className="h-6 w-1/3 bg-muted rounded" />
                   </div>
                 ))}
               </div>
@@ -261,7 +261,7 @@ export default function Browse() {
                 <button onClick={clearAll} className="mt-4 text-sm text-primary hover:underline">Clear all filters</button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5">
                 {filtered.map((item, i) => (
                   <ItemCard key={item.id} item={item} index={i} />
                 ))}

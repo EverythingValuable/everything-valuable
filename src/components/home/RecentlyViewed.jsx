@@ -1,4 +1,5 @@
 import { thumb } from "@/lib/utils";
+import ItemCard from "@/components/shared/ItemCard";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -186,7 +187,6 @@ function RecentCard({ item, index, onOpen }) {
 
 // ── Main component ──────────────────────────────────────────────
 export default function RecentlyViewed() {
-  const [openItemId, setOpenItemId] = useState(null);
 
   const recentIds = useMemo(() => {
     try {
@@ -209,15 +209,13 @@ export default function RecentlyViewed() {
     staleTime: 1000 * 30,
   });
 
-  const displayItems = items.slice(0, 4);
+  const displayItems = items.filter(i => ["first_bids", "buy_now", "prisometer"].includes(i.status)).slice(0, 4);
 
   if (!displayItems.length) return null;
 
   return (
     <>
-      {openItemId && <ProductDrawer itemId={openItemId} onClose={() => setOpenItemId(null)} />}
-
-      <section className="py-14 px-6 md:px-12 max-w-screen-2xl mx-auto">
+      <section className="py-10 md:py-12 px-4 md:px-6 max-w-screen-2xl mx-auto">
         {/* Header */}
         <div className="flex items-end justify-between mb-8">
           <div>
@@ -228,25 +226,12 @@ export default function RecentlyViewed() {
               Pick up where you left off — prices may have moved since your last visit.
             </p>
           </div>
-          {items.length > 4 && (
-            <button
-              className="text-xs font-semibold text-neutral-500 hover:text-neutral-900 flex items-center gap-1 transition-colors shrink-0 pb-0.5"
-              onClick={() => {/* could expand or navigate */}}
-            >
-              View all recently viewed <ArrowRight className="w-3 h-3" />
-            </button>
-          )}
         </div>
 
         {/* Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
           {displayItems.map((item, i) => (
-            <RecentCard
-              key={item.id}
-              item={item}
-              index={i}
-              onOpen={setOpenItemId}
-            />
+            <ItemCard key={item.id} item={item} index={i} />
           ))}
         </div>
       </section>

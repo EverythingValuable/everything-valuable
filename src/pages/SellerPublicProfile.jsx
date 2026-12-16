@@ -218,9 +218,9 @@ export default function SellerPublicProfile() {
             No active listings at this time.
           </p>
         ) : (
-          <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
             {filtered.map((item, i) => (
-              <ItemCard key={item.id} item={item} index={i} sellerProfileOverride={profile} />
+              <ItemCard key={item.id} item={item} index={i} />
             ))}
           </div>
         )}

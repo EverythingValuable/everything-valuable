@@ -2,7 +2,7 @@
 
 import { ensureSchema, store } from './store.js';
 import { currentUser, checkPassword, setPassword, createSession, destroySession, sessionCookie, normEmail, isAdmin, isSeller } from './auth.js';
-import { canRead, canCreate, canWrite, canDelete, sanitize, stampOwnership } from './permissions.js';
+import { canRead, canCreate, canWrite, canDelete, sanitize, stampOwnership, placeOf } from './permissions.js';
 import { FUNCTIONS } from './fns/index.js';
 import { fetchCatalog, fetchDetails, approveLots, refreshImported } from './importer.js';
 import { runTimers } from './timers.js';
@@ -110,7 +110,12 @@ export async function handle(request, env, ctx) {
       if (entity === 'Bid' && user && isSeller(user)) {
         for (const it of await s.filter('Item', { seller_email: user.email })) ctxBids[it.id] = it.seller_email;
       }
-      const view = (d) => sanitize(entity, user, d, { itemSellers: ctxBids });
+      // Lots show the seller's city and state (never the street address or the lot's private location)
+      const sellerPlaces = {};
+      if (entity === 'Item' && method === 'GET') {
+        for (const p of await s.filter('SellerProfile', {})) sellerPlaces[String(p.user_email || '').toLowerCase()] = placeOf(p);
+      }
+      const view = (d) => sanitize(entity, user, d, { itemSellers: ctxBids, sellerPlaces });
 
       if (method === 'GET' && !id) {
         let query = {};

@@ -11,6 +11,7 @@ import { format } from "date-fns";
 import BuyerProfileForm from "@/components/buyer/BuyerProfileForm";
 import ActiveBidRow from "@/components/buyer/ActiveBidRow";
 import RecommendedItems from "@/components/buyer/RecommendedItems";
+import ItemCard from "@/components/shared/ItemCard";
 import PurchaseCard from "@/components/buyer/PurchaseCard";
 import PriceAlertsTab from "@/components/buyer/PriceAlertsTab";
 import ContactSupportModal from "@/components/shared/ContactSupportModal";
@@ -29,8 +30,7 @@ const savedStatusConfig = {
   sold:        { label: "Sold", color: "bg-muted text-muted-foreground border-border" },
 };
 
-function SavedItemCard({ itemId, watchlistId }) {
-  const [removing, setRemoving] = useState(false);
+function SavedItemCard({ itemId }) {
 
   const { data: item } = useQuery({
     queryKey: ["item-mini", itemId],
@@ -39,73 +39,12 @@ function SavedItemCard({ itemId, watchlistId }) {
     staleTime: 60000,
   });
 
-  const { data: sellerProfile } = useQuery({
-    queryKey: ["seller-profile-card", item?.seller_email],
-    queryFn: () => base44.entities.SellerProfile.filter({ user_email: item.seller_email }).then(r => r[0]),
-    enabled: !!item?.seller_email,
-    staleTime: 300000,
-  });
-
-  const { refetch: refetchWatchlist } = useQuery({ queryKey: ["buyer-watchlist"] });
-
-  const handleRemove = async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setRemoving(true);
-    await base44.entities.WatchlistItem.delete(watchlistId);
-    refetchWatchlist();
-  };
 
   // Hide inactive listings
   if (item && ["sold", "unsold", "declined", "draft"].includes(item.status)) return null;
 
-  const status = savedStatusConfig[item?.status];
-  const displayPrice = item?.status === "prisometer" && item?.current_price
-    ? item.current_price
-    : item?.prisometer_start_price;
-
-  return (
-    <Link to={`/item/${itemId}`} className="group block relative">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-muted">
-        {item?.images?.[0] ? (
-          <img src={thumb(item.images[0])} alt={item.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
-            <span className="font-serif text-4xl">EV</span>
-          </div>
-        )}
-        
-        {/* Status badge — top left */}
-        {status && (
-          <div className="absolute top-2.5 left-2.5">
-            <Badge variant="outline" className={`${status.color} text-xs font-medium`}>{status.label}</Badge>
-          </div>
-        )}
-        
-        {/* Remove from watchlist button — top right */}
-        <button
-          onClick={handleRemove}
-          disabled={removing}
-          className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-background/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background"
-        >
-          <Heart className="w-3.5 h-3.5 fill-red-500 text-red-500" />
-        </button>
-        
-        {/* Bottom overlay with info */}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent pt-12 px-3 pb-3 rounded-b-2xl">
-          <p className="text-[10px] text-white/80 uppercase tracking-wider mb-1">{categoryLabels[item?.category] || item?.category || ""}</p>
-          <h3 className="font-serif text-xs font-medium leading-tight text-white line-clamp-2 mb-1">
-            {item?.title || "Loading…"}
-          </h3>
-          {displayPrice && (
-            <span className="font-sans text-sm font-bold text-white">
-              ${displayPrice.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </span>
-          )}
-        </div>
-      </div>
-    </Link>
-  );
+  if (!item) return <div className="aspect-[3/4] rounded-xl bg-muted animate-pulse" />;
+  return <ItemCard item={item} />;
 }
 
 const STAT_CARDS = (watchlist, activeBids, outbidCount, needsActionCount) => [
@@ -300,7 +239,7 @@ export default function BuyerDashboard() {
                 <Link to="/browse" className="text-sm text-primary font-medium hover:underline">Browse the marketplace →</Link>
               </CardContent></Card>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
                 {watchlist.map(w => (
                   <SavedItemCard key={w.id} itemId={w.item_id} watchlistId={w.id} />
                 ))}
