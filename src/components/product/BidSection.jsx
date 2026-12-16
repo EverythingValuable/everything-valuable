@@ -19,6 +19,12 @@ import { callFunction } from "@/lib/callFunction";
 
 const CONFIRM_SECONDS = 120;
 
+// The lowest first bid: the low estimate, but never above the price the PRI$OMETER starts at
+function openingBid(item) {
+  const vals = [item.estimated_low, item.prisometer_start_price].filter(v => v > 0);
+  return vals.length ? Math.min(...vals) : 0;
+}
+
 export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   const [bidAmount, setBidAmount] = useState("");
 
@@ -256,7 +262,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
     const increment = getTierIncrement(currentHighest);
     const rawStart = currentHighest > 0
       ? currentHighest + increment
-      : Math.max(item.estimated_low ? item.estimated_low : 0, 100);
+      : (openingBid(item) || increment);
     let start = snapToValidBid(rawStart);
 
     // For prisometer phase, cap options at (or below) the live current price
@@ -280,7 +286,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   const currentHighestBid = item.highest_bid || 0;
   const sellerTiers = sellerProfile?.bid_increment_tiers || item.seller_bid_increment_tiers;
   const increment = getMinBidIncrement(currentHighestBid, sellerTiers);
-  const startingBid = item.estimated_low ? item.estimated_low : 0;
+  const startingBid = openingBid(item);
   const minBid = currentHighestBid > 0 ? currentHighestBid + increment : startingBid;
 
   const price = lockedPrice || currentPrice;

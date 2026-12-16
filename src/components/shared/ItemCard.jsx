@@ -142,10 +142,10 @@ export default function ItemCard({ item, index = 0 }) {
     label = "Buy now"; amount = item.prisometer_start_price;
   } else if (hasBid) {
     label = "High bid"; amount = item.highest_bid;
-  } else if (item.estimated_low > 0) {
-    label = "Opening bid"; amount = item.estimated_low;
-  } else if (item.prisometer_start_price) {
-    label = "Starting price"; amount = item.prisometer_start_price;
+  } else {
+    // Same number the lot page shows before any bids: the lower of the low estimate and the start price
+    const opening = [item.estimated_low, item.prisometer_start_price].filter(v => v > 0);
+    if (opening.length) { label = "Opening bid"; amount = Math.min(...opening); }
   }
 
   const photo = item.images?.[0];

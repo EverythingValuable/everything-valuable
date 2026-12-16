@@ -35,7 +35,8 @@ export function guessCategory(text) {
   return "decorative_art";
 }
 
-const STEPS = [[1000, 50], [5000, 100], [Infinity, 250]];
+// Round to tidy numbers without moving far from the estimate ($70 stays $70, $1,180 becomes $1,175)
+const STEPS = [[100, 5], [1000, 25], [5000, 50], [25000, 100], [Infinity, 250]];
 const roundPrice = (v) => {
   if (!v || v <= 0) return "";
   const step = STEPS.find(([max]) => v <= max)[1];
