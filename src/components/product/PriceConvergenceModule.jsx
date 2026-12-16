@@ -119,7 +119,7 @@ function PhaseTracker({ item }) {
         return (
           <li key={s.name} className="relative flex gap-3 pb-3 last:pb-0" aria-current={isNow ? "step" : undefined}>
             {!last && (
-              <span className={`absolute left-[7px] top-4 bottom-0 w-px ${done ? "bg-neutral-900" : "bg-neutral-200"}`} aria-hidden />
+              <span className={`absolute left-[7px] top-4 bottom-0 w-px ${done ? "bg-neutral-900" : "bg-neutral-300"}`} aria-hidden />
             )}
             <span className="relative mt-0.5 flex h-[15px] w-[15px] shrink-0 items-center justify-center" aria-hidden>
               {done ? (
@@ -131,7 +131,7 @@ function PhaseTracker({ item }) {
                   <span className={`h-[5px] w-[5px] rounded-full ${i === 0 ? "bg-neutral-900" : "bg-primary"}`} />
                 </span>
               ) : (
-                <span className="h-[15px] w-[15px] rounded-full border-2 border-neutral-200 bg-white" />
+                <span className="h-[15px] w-[15px] rounded-full border-2 border-neutral-300 bg-white" />
               )}
             </span>
             <div className="min-w-0 flex-1 flex flex-wrap items-baseline justify-between gap-x-3">
