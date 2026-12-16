@@ -321,6 +321,18 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
     );
   }
 
+  if (isOwnListing) {
+    return (
+      <div className="rounded-xl bg-neutral-50 p-4 flex items-start gap-3">
+        <Store className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
+        <div>
+          <p className="font-semibold text-sm text-foreground">This is your listing</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Sellers cannot bid on or purchase their own items. Manage this listing from your <Link to="/seller" className="text-primary underline">Seller Dashboard</Link>.</p>
+        </div>
+      </div>
+    );
+  }
+
   // Signed in but no card on file — require payment method before bidding
   const hasPaymentMethod = !!buyerProfile?.payment_method_label;
   if (!demo && currentUser && !hasPaymentMethod && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
@@ -348,17 +360,6 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
     );
   }
 
-  if (isOwnListing) {
-    return (
-      <div className="rounded-xl bg-neutral-50 p-4 flex items-start gap-3">
-        <Store className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
-        <div>
-          <p className="font-semibold text-sm text-foreground">This is your listing</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Sellers cannot bid on or purchase their own items. Manage this listing from your <Link to="/seller" className="text-primary underline">Seller Dashboard</Link>.</p>
-        </div>
-      </div>
-    );
-  }
 
   if (item.status === "sold") {
     return (

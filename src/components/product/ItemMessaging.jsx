@@ -95,14 +95,14 @@ export default function ItemMessaging({ item, user }) {
   // Sellers see a read-only inbox for their listing
   if (isSeller) {
     return (
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <div>
         <button
           onClick={() => setOpen((o) => !o)}
           className="w-full flex items-center justify-between text-left group"
         >
           <div className="flex items-center gap-2">
-            <MessageCircle className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium">Buyer Messages</span>
+            <MessageCircle className="w-4 h-4 text-neutral-700" />
+            <span className="text-[15px] font-semibold text-neutral-900">Questions from buyers</span>
             {unreadCount > 0 && (
               <span className="bg-primary text-primary-foreground text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
                 {unreadCount}
@@ -112,7 +112,7 @@ export default function ItemMessaging({ item, user }) {
           {open ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
         </button>
         {open && (
-          <div className="border-t border-border px-4 py-3">
+          <div className="pt-3">
             {messages.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-4">No buyer messages yet for this item.</p>
             ) : (
