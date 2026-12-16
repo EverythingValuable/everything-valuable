@@ -42,7 +42,7 @@ export function periodFromText(text) {
     const century = Number(c[2]);
     const part = c[1] || '';
     const start = (century - 1) * 100;
-    const year = part === 'early' ? start + 15 : part === 'late' ? start + 85 : part === 'mid' ? start + 50 : start + 50;
+    const year = part === 'early' ? start + 15 : part === 'late' ? start + 85 : part === 'mid' ? start + 50 : start + 30;
     return periodForYear(year);
   }
   if (has(/art deco/i, t)) return '1900–1950';
@@ -148,16 +148,22 @@ export async function classifyLots(env, lots) {
     try {
       const res = await env.AI.run(MODEL, { messages: prompt(batch), max_tokens: 1500, temperature: 0, response_format: { type: 'json_object' } });
       parsed = parseJson(res?.response ?? res);
+      if (!parsed) lastError = `Unreadable AI answer: ${JSON.stringify(res).slice(0, 300)}`;
     } catch (e) {
       console.error('classify', e?.message);
       lastError = String(e?.message || e);
     }
     if (!parsed && !lastError) lastError = 'AI answer was not readable JSON';
-    const list = Array.isArray(parsed?.lots) ? parsed.lots : [];
-    for (const l of batch) {
-      const ai = list.find((x) => String(x.id) === String(l.id)) || null;
+    // Models word their JSON differently: accept {lots:[...]}, a bare array, or any array inside
+    const list = Array.isArray(parsed) ? parsed
+      : Array.isArray(parsed?.lots) ? parsed.lots
+      : (Object.values(parsed || {}).find(Array.isArray) || []);
+    if (parsed && !list.length) lastError = `Unexpected AI answer: ${JSON.stringify(parsed).slice(0, 300)}`;
+    batch.forEach((l, i) => {
+      const byId = list.find((x) => x && String(x.id) === String(l.id));
+      const ai = byId || (list.length === batch.length ? list[i] : null);
       results[l.id] = validate(ai, fallback[l.id]);
-    }
+    });
   }
   return results;
 }
