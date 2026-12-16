@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { CreditCard, X, Lock, CheckCircle2 } from "lucide-react";
@@ -30,7 +31,7 @@ export default function AddCardModal({ onClose, onSuccess }) {
     mutationFn: async () => {
       // Simulate card save — store label only (last 4 digits)
       const last4 = cardNumber.replace(/\s/g, "").slice(-4);
-      const label = `Visa ending ${last4}`;
+      const label = `Card ending ${last4}`;
       const payload = {
         user_email: user.email,
         payment_method_label: label,
@@ -70,14 +71,15 @@ export default function AddCardModal({ onClose, onSuccess }) {
 
   const isValid = cardNumber.replace(/\s/g, "").length === 16 && expiry.length === 5 && cvv.length >= 3 && name.trim().length > 0;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-      <div className="w-full max-w-sm bg-card rounded-2xl shadow-2xl border border-border overflow-hidden">
+  // Rendered into <body> so the pinned bid panel can't trap it under the photo
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-primary" />
-            <h3 className="font-serif text-base font-semibold">Add Payment Method</h3>
+            <CreditCard className="w-4 h-4 text-neutral-700" />
+            <h3 className="text-base font-semibold">Add a card</h3>
           </div>
           <button onClick={onClose} className="p-1 rounded-full hover:bg-muted transition-colors">
             <X className="w-4 h-4 text-muted-foreground" />
@@ -126,9 +128,9 @@ export default function AddCardModal({ onClose, onSuccess }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground pt-1">
-            <Lock className="w-3 h-3" />
-            <span>Your card details are encrypted and stored securely. You won't be charged unless you win.</span>
+          <div className="flex items-start gap-1.5 text-xs text-muted-foreground pt-1 leading-relaxed">
+            <Lock className="w-3 h-3 shrink-0" />
+            <span>Demo: no payments are connected yet, so nothing is charged. Only the last 4 digits are saved. Use a test number like 4242 4242 4242 4242.</span>
           </div>
         </div>
 
@@ -145,5 +147,5 @@ export default function AddCardModal({ onClose, onSuccess }) {
         </div>
       </div>
     </div>
-  );
+  , document.body);
 }

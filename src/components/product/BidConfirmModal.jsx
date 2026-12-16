@@ -1,10 +1,12 @@
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import FeeBreakdownDisplay from "./FeeBreakdownDisplay";
 
 export default function BidConfirmModal({ amount, onConfirm, onCancel, isPending }) {
-  return (
+  // Rendered into <body> so the pinned bid panel can't trap it under the photo
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm"
       onClick={onCancel}
     >
       {/* Modal panel — sits above mobile nav (56px) + safe area */}
@@ -49,5 +51,5 @@ export default function BidConfirmModal({ amount, onConfirm, onCancel, isPending
         </div>
       </div>
     </div>
-  );
+  , document.body);
 }
