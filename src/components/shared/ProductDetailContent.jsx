@@ -4,10 +4,9 @@ import { callFunction } from "@/lib/callFunction";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { Heart, Share2, ChevronDown, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Heart, Share2, ChevronDown, Bell, MapPin } from "lucide-react";
+import { StatusChip } from "@/components/shared/ItemCard";
+import { CATEGORY_LABELS } from "@/lib/categoryConfig";
 import { useToast } from "@/components/ui/use-toast";
 import ProductGallery from "@/components/product/ProductGallery";
 import PriceConvergenceModule from "@/components/product/PriceConvergenceModule";
@@ -18,8 +17,6 @@ import TermsAndConditions from "@/components/product/TermsAndConditions";
 import SimilarLots from "@/components/product/SimilarLots";
 import SetPriceAlertModal from "@/components/product/SetPriceAlertModal";
 import ContactSupportModal from "@/components/shared/ContactSupportModal";
-import LocationFlag from "@/components/shared/LocationFlag";
-import SellerStorefront from "@/components/product/SellerStorefront";
 import { useIsMobile } from "@/hooks/use-mobile";
 import WinCelebration from "@/components/product/WinCelebration";
 import { formatDimensions } from "@/lib/dimensionsParser";
@@ -75,27 +72,20 @@ function MobileStickyPrice({ item, demoPrice }) {
   );
 }
 
-const categoryLabels = {
-  fine_art: "Fine Art", jewelry: "Jewelry", watches: "Watches", furniture: "Furniture",
-  decorative_arts: "Decorative Arts", design: "Design", antiques: "Antiques",
-  collectibles: "Collectibles", luxury_goods: "Luxury Goods", other: "Other",
-};
 const conditionLabels = {
   excellent: "Excellent", very_good: "Very Good", good: "Good", fair: "Fair", as_is: "As Is",
 };
 
-function CollapsibleSection({ title, defaultOpen = true, children }) {
+function CollapsibleSection({ title, defaultOpen = true, first = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border-t border-border">
+    <div className={first ? "" : "border-t border-neutral-100"}>
       <button
         onClick={() => setOpen(o => !o)}
         className="w-full flex items-center justify-between py-4 text-left group"
       >
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground group-hover:text-foreground transition-colors">
-          {title}
-        </span>
-        <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+        <span className="text-[15px] font-semibold text-neutral-900">{title}</span>
+        <ChevronDown className={`w-4 h-4 text-neutral-400 group-hover:text-neutral-700 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && <div className="pb-5">{children}</div>}
     </div>
@@ -264,14 +254,24 @@ export default function ProductDetailContent({ itemId }) {
     },
   });
 
+  const shareLot = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) { await navigator.share({ title: item?.title, url }); return; }
+      await navigator.clipboard.writeText(url);
+      toast({ title: "Link copied" });
+    } catch { /* closed the share sheet */ }
+  };
+
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-6 py-12 animate-pulse">
-        <div className="grid md:grid-cols-2 gap-8">
-          <div className="aspect-[4/5] bg-muted rounded-xl" />
-          <div className="space-y-4">
-            <div className="h-4 w-20 bg-muted rounded" />
-            <div className="h-8 w-3/4 bg-muted rounded" />
+      <div className="max-w-7xl mx-auto px-4 md:px-6 pb-12 animate-pulse">
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 lg:p-8 grid lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-7 aspect-square bg-neutral-100 rounded-xl" />
+          <div className="lg:col-span-5 space-y-4">
+            <div className="h-4 w-20 bg-neutral-100 rounded" />
+            <div className="h-8 w-3/4 bg-neutral-100 rounded" />
+            <div className="h-24 w-full bg-neutral-100 rounded" />
           </div>
         </div>
       </div>
@@ -291,219 +291,172 @@ export default function ProductDetailContent({ itemId }) {
     p: ({ node, ...props }) => <p {...props} className="mb-3" />,
   };
 
+  const isOpen = ["first_bids", "buy_now", "prisometer"].includes(item.status);
+  const sellerName = sellerProfile?.display_name || item.seller_name;
+  const iconBtn = "flex-1 inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white text-sm font-medium text-neutral-800 hover:border-neutral-400 transition-colors";
+
+  const details = [
+    item.description && { key: "about", title: "About this lot", open: true, body: (
+      <div className="text-sm text-neutral-700 leading-relaxed prose prose-sm max-w-none break-words [overflow-wrap:anywhere]">
+        <ReactMarkdown skipHtml={false} components={mdComponents}>{item.description}</ReactMarkdown>
+      </div>
+    ) },
+    item.dimensions && { key: "dims", title: "Dimensions", open: true, body: (
+      <div className="text-sm text-neutral-700">{formatDimensions(item.dimensions)}</div>
+    ) },
+    (item.period || item.materials || item.origin || item.maker || item.style) && { key: "details", title: "Details", open: true, body: (
+      <dl className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
+        {[["Maker", item.maker], ["Period", item.period], ["Style", item.style], ["Materials", item.materials], ["Origin", item.origin]]
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k}><dt className="text-xs text-neutral-500 mb-0.5">{k}</dt><dd className="text-neutral-900">{v}</dd></div>
+          ))}
+      </dl>
+    ) },
+    item.condition && { key: "cond", title: "Condition", open: false, body: (
+      <div className="text-sm text-neutral-700">{conditionLabels[item.condition] || item.condition}</div>
+    ) },
+    item.condition_notes && { key: "report", title: "Condition report", open: false, body: (
+      <div className="text-sm text-neutral-700 leading-relaxed prose prose-sm max-w-none break-words [overflow-wrap:anywhere]">
+        <ReactMarkdown components={mdComponents}>{item.condition_notes}</ReactMarkdown>
+      </div>
+    ) },
+    item.provenance && { key: "prov", title: "Provenance", open: false, body: (
+      <div className="text-sm text-neutral-700 leading-relaxed prose prose-sm max-w-none break-words [overflow-wrap:anywhere]">
+        <ReactMarkdown components={mdComponents}>{item.provenance}</ReactMarkdown>
+      </div>
+    ) },
+  ].filter(Boolean);
+
   return (
-    <div className="w-full max-w-7xl mx-auto overflow-x-hidden">
-      {/* Sticky compact price bar for mobile during active phases */}
-      {isMobile && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && (
-        <div className="lg:hidden sticky top-0 z-20 bg-background border-b border-border px-4 py-2.5 shadow-sm flex items-center justify-between gap-3">
+    <div className="w-full overflow-x-hidden">
+      {/* Sticky compact price bar for phones during open phases */}
+      {isMobile && isOpen && (
+        <div className="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-neutral-200 px-4 py-2.5 flex items-center justify-between gap-3">
+          <StatusChip status={item.status} />
           {item.status === "first_bids" && (
-            <>
-              <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">1stBid$™ Preview</span>
-              <span className="font-price text-lg font-bold text-foreground">
-                {item.highest_bid > 0 ? `High: $${item.highest_bid.toLocaleString("en-US")}` : "No bids yet"}
-              </span>
-            </>
+            <span className="text-base font-semibold tabular-nums text-neutral-900">
+              {item.highest_bid > 0 ? `High bid $${item.highest_bid.toLocaleString("en-US")}` : "No bids yet"}
+            </span>
           )}
           {item.status === "buy_now" && (
-            <>
-              <span className="text-xs font-bold text-[#d43d2a] uppercase tracking-wider">Buy Now Active</span>
-              <span className="font-price text-lg font-bold text-[#d43d2a]">
-                ${item.prisometer_start_price?.toLocaleString("en-US")}
-              </span>
-            </>
+            <span className="text-lg font-semibold tabular-nums text-neutral-900">${item.prisometer_start_price?.toLocaleString("en-US")}</span>
           )}
-          {item.status === "prisometer" && (
-            <>
-              <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse inline-block" />
-                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">PRI$OMETER™</span>
-              </div>
-              <MobileStickyPrice item={item} demoPrice={demoOn ? demo.state.price : undefined} />
-            </>
-          )}
+          {item.status === "prisometer" && <MobileStickyPrice item={item} demoPrice={demoOn ? demo.state.price : undefined} />}
         </div>
       )}
 
-      <div className="w-full max-w-full px-4 md:px-6 py-6 pb-12 overflow-x-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8 w-full max-w-full overflow-x-hidden">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 pb-14 space-y-5 md:space-y-6">
 
-          {/* LEFT — Gallery + Info */}
-          <div className="lg:col-span-3 space-y-0 w-full min-w-0">
-            <ProductGallery images={item.images || []} />
-
-            {/* Mobile bid panel */}
-            <div className="lg:hidden mt-6 space-y-5 w-full">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="outline" className="text-xs">{categoryLabels[item.category] || item.category}</Badge>
-              {item.status === "first_bids" && <Badge className="bg-primary/10 text-primary border-primary/20 text-xs font-display">1stBid$™ Preview</Badge>}
-              {item.status === "buy_now" && <Badge className="bg-[#fef2f0] text-[#d43d2a] border-[#d43d2a]/30 text-xs font-display">Buy Now Active</Badge>}
-              {item.status === "prisometer" && <Badge className="bg-emerald-50 text-emerald-600 border-emerald-200 text-xs font-display">PRI$OMETER™ Live</Badge>}
-            </div>
-            <div className="w-full max-w-full min-w-0">
-              <h1 className="font-display text-2xl font-bold leading-tight text-foreground break-words whitespace-normal w-full max-w-full overflow-hidden [overflow-wrap:anywhere]">
-                {item.title}
-              </h1>
-              {(sellerProfile?.display_name || item.seller_name) && (
-                <p className="text-sm text-muted-foreground mt-1.5">
-                  Offered by{" "}
-                  <Link to={`/seller/profile?seller=${item.seller_email}`} className="font-medium text-foreground hover:text-primary transition-colors">
-                    {sellerProfile?.display_name || item.seller_name}
-                  </Link>
-                </p>
-              )}
-            </div>
-            {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && !demoOutcome && (
-              <PriceConvergenceModuleWrapper item={item} demoPrice={demoOn ? demo.state.price : undefined} demoMode={demoOn} />
-            )}
-            {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && !demoOutcome && (
-              <BidSection item={item} demo={demoOn ? demo : null} />
-            )}
-            {demoOutcome && <DemoConvergenceMoment outcome={demoOutcome} price={demo.state.price} highest={demo.state.highest} />}
-
-            <div className="flex gap-3">
-              <Button variant="outline" className={`flex-1 gap-2 h-10 ${isSaved ? "text-red-500 border-red-200 bg-red-50 hover:bg-red-100" : ""}`} onClick={() => user ? saveMutation.mutate() : base44.auth.redirectToLogin()} disabled={saveMutation.isPending}>
-                <Heart className={`w-4 h-4 ${isSaved ? "fill-red-500" : ""}`} /> {isSaved ? "Saved" : "Save"}
-              </Button>
-              <Button variant="outline" className="flex-1 gap-2 h-10"><Share2 className="w-4 h-4" /> Share</Button>
-            </div>
-            <Button onClick={() => user ? setPriceAlertOpen(true) : base44.auth.redirectToLogin()} variant="outline" className="w-full gap-2 h-10">
-              🔔 Price Alert
-            </Button>
-            <DeliveryOptions item={item} />
-            <ItemMessaging item={item} user={user} />
-            <button onClick={() => setSupportOpen(true)} className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors py-1 text-center underline underline-offset-2">
-              Contact Support about this lot
-            </button>
-              <Separator />
+        {/* ── The lot: photos, price and bidding in one card ───────────── */}
+        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 md:p-6 lg:p-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+            <div className="lg:col-span-7 min-w-0">
+              <ProductGallery images={item.images || []} />
             </div>
 
-            {/* Collapsible sections */}
-            <div className="mt-8 w-full">
-              {item.description && (
-                <CollapsibleSection title="About This Lot" defaultOpen={true}>
-                  <div className="text-sm text-foreground leading-relaxed prose prose-sm w-full max-w-full overflow-hidden break-words [overflow-wrap:anywhere]">
-                    <ReactMarkdown skipHtml={false} components={mdComponents}>{item.description}</ReactMarkdown>
+            <div className="lg:col-span-5 min-w-0">
+              <div className="lg:sticky lg:top-24 space-y-5">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link to={`/browse?category=${item.category}`} className="inline-flex rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:border-neutral-400">
+                      {CATEGORY_LABELS[item.category] || "Other"}
+                    </Link>
+                    <StatusChip status={item.status} />
                   </div>
-                </CollapsibleSection>
-              )}
-              {item.dimensions && (
-                <CollapsibleSection title="Dimensions" defaultOpen={true}>
-                  <div className="text-sm text-muted-foreground">{formatDimensions(item.dimensions)}</div>
-                </CollapsibleSection>
-              )}
-              {item.condition && (
-                <CollapsibleSection title="Condition" defaultOpen={false}>
-                  <div className="text-sm text-muted-foreground">{conditionLabels[item.condition] || item.condition}</div>
-                </CollapsibleSection>
-              )}
-              {(item.period || item.materials || item.origin) && (
-                <CollapsibleSection title="Details" defaultOpen={true}>
-                  <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm w-full">
-                    {item.period && <div><span className="text-foreground text-xs font-semibold block mb-0.5">Period</span><span className="text-muted-foreground">{item.period}</span></div>}
-                    {item.materials && <div><span className="text-foreground text-xs font-semibold block mb-0.5">Materials</span><span className="text-muted-foreground">{item.materials}</span></div>}
-                    {item.origin && <div><span className="text-foreground text-xs font-semibold block mb-0.5">Origin</span><span className="text-muted-foreground">{item.origin}</span></div>}
+                  <h1 className="mt-3 text-2xl md:text-[28px] font-semibold leading-tight tracking-tight text-neutral-900 [overflow-wrap:anywhere]">
+                    {item.title}
+                  </h1>
+                  {item.display_location && (
+                    <p className="mt-2 flex items-center gap-1.5 text-sm text-neutral-500">
+                      <MapPin className="w-4 h-4" /> {item.display_location}
+                    </p>
+                  )}
+                </div>
+
+                {isOpen && !demoOutcome && (
+                  <div className="border-t border-neutral-100 pt-5">
+                    <PriceConvergenceModuleWrapper item={item} demoPrice={demoOn ? demo.state.price : undefined} demoMode={demoOn} />
                   </div>
-                </CollapsibleSection>
-              )}
-              {item.provenance && (
-                <CollapsibleSection title="Provenance" defaultOpen={false}>
-                  <div className="text-sm text-muted-foreground leading-relaxed prose prose-sm w-full max-w-full overflow-hidden break-words [overflow-wrap:anywhere]">
-                    <ReactMarkdown components={mdComponents}>{item.provenance}</ReactMarkdown>
-                  </div>
-                </CollapsibleSection>
-              )}
-              {item.condition_notes && (
-                <CollapsibleSection title="Condition Report" defaultOpen={false}>
-                  <div className="text-sm text-muted-foreground leading-relaxed prose prose-sm w-full max-w-full overflow-hidden break-words [overflow-wrap:anywhere]">
-                    <ReactMarkdown components={mdComponents}>{item.condition_notes}</ReactMarkdown>
-                  </div>
-                </CollapsibleSection>
-              )}
-              {item.shipping_notes && (
-                <CollapsibleSection title="Shipping" defaultOpen={false}>
-                  <div className="text-sm text-muted-foreground leading-relaxed prose prose-sm w-full max-w-full overflow-hidden break-words [overflow-wrap:anywhere]">
-                    <ReactMarkdown components={mdComponents}>{item.shipping_notes}</ReactMarkdown>
-                  </div>
-                </CollapsibleSection>
-              )}
+                )}
+                {isOpen && !demoOutcome && <BidSection item={item} demo={demoOn ? demo : null} />}
+                {demoOutcome && <DemoConvergenceMoment outcome={demoOutcome} price={demo.state.price} highest={demo.state.highest} />}
+
+                <div className="flex gap-2">
+                  <button type="button" className={`${iconBtn} ${isSaved ? "border-primary/40 text-primary" : ""}`} onClick={() => user ? saveMutation.mutate() : base44.auth.redirectToLogin()} disabled={saveMutation.isPending}>
+                    <Heart className={`w-4 h-4 ${isSaved ? "fill-primary" : ""}`} /> {isSaved ? "Saved" : "Save"}
+                  </button>
+                  <button type="button" className={iconBtn} onClick={shareLot}>
+                    <Share2 className="w-4 h-4" /> Share
+                  </button>
+                  <button type="button" className={iconBtn} onClick={() => user ? setPriceAlertOpen(true) : base44.auth.redirectToLogin()}>
+                    <Bell className="w-4 h-4" /> Alert
+                  </button>
+                </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Everything else about the lot ────────────────────────────── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-6">
+          <div className="lg:col-span-7 rounded-2xl border border-neutral-200/80 bg-white px-5 md:px-8 py-2">
+            {details.length ? details.map((d, i) => (
+              <CollapsibleSection key={d.key} title={d.title} defaultOpen={d.open} first={i === 0}>{d.body}</CollapsibleSection>
+            )) : (
+              <p className="py-6 text-sm text-neutral-500">The seller hasn't added a description yet.</p>
+            )}
           </div>
 
-          {/* RIGHT — Sticky Bid Panel (desktop only) */}
-          <div className="hidden lg:block lg:col-span-2">
-            <div className="lg:sticky lg:top-6 space-y-5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge variant="outline" className="text-xs">{categoryLabels[item.category] || item.category}</Badge>
-                {item.status === "first_bids" && <Badge className="bg-primary/10 text-primary border-primary/20 text-xs font-display">1stBid$™ Active</Badge>}
-                {item.status === "prisometer" && <Badge className="bg-red-50 text-red-600 border-red-200 text-xs font-display">PRI$OMETER™ Live</Badge>}
-              </div>
-              <div className="w-full max-w-full min-w-0">
-                <h1 className="font-display text-2xl md:text-3xl font-bold leading-tight text-foreground break-words whitespace-normal w-full max-w-full overflow-hidden [overflow-wrap:anywhere]">
-                  {item.title}
-                </h1>
-                {(sellerProfile?.display_name || item.seller_name) && (
-                  <p className="text-sm text-muted-foreground mt-1.5">
-                    Offered by{" "}
-                    <Link to={`/seller/profile?seller=${item.seller_email}`} className="font-medium text-foreground hover:text-primary transition-colors">
-                      {sellerProfile?.display_name || item.seller_name}
-                    </Link>
-                  </p>
+          <div className="lg:col-span-5 space-y-5 md:space-y-6">
+            {sellerName && (
+              <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 md:p-6 flex items-center gap-4">
+                {sellerProfile?.logo_url ? (
+                  <img src={sellerProfile.logo_url} alt="" className="w-12 h-12 rounded-full object-cover border border-neutral-200" />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-neutral-100 flex items-center justify-center text-sm font-semibold text-neutral-600">
+                    {sellerName.slice(0, 1)}
+                  </div>
                 )}
-              </div>
-              {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && !demoOutcome && (
-                <PriceConvergenceModuleWrapper item={item} demoPrice={demoOn ? demo.state.price : undefined} demoMode={demoOn} />
-              )}
-              {(item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer") && !demoOutcome && (
-                <BidSection item={item} demo={demoOn ? demo : null} />
-              )}
-              {demoOutcome && <DemoConvergenceMoment outcome={demoOutcome} price={demo.state.price} highest={demo.state.highest} />}
-              <Separator />
-              {(item.customer_location || item.location) && (
-                <div className="bg-secondary/40 rounded-lg p-4 space-y-2">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Location</p>
-                  <p className="text-sm font-medium text-foreground">
-                    <LocationFlag location={item.customer_location || item.location} />
-                  </p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-neutral-500">Sold by</p>
+                  <p className="font-semibold text-neutral-900 truncate">{sellerName}</p>
+                  {item.display_location && <p className="text-xs text-neutral-500">{item.display_location}</p>}
                 </div>
-              )}
-              <div className="flex gap-3">
-                <Button variant="outline" className={`flex-1 gap-2 h-10 ${isSaved ? "text-red-500 border-red-200 bg-red-50 hover:bg-red-100" : ""}`} onClick={() => user ? saveMutation.mutate() : base44.auth.redirectToLogin()} disabled={saveMutation.isPending}>
-                  <Heart className={`w-4 h-4 ${isSaved ? "fill-red-500" : ""}`} /> {isSaved ? "Saved" : "Save"}
-                </Button>
-                <Button variant="outline" className="flex-1 gap-2 h-10"><Share2 className="w-4 h-4" /> Share</Button>
+                <Link to={`/seller/profile?seller=${item.seller_email}`} className="shrink-0 text-sm font-medium text-neutral-900 underline underline-offset-4 decoration-neutral-300 hover:decoration-neutral-900">
+                  Storefront
+                </Link>
               </div>
-              <Button onClick={() => user ? setPriceAlertOpen(true) : base44.auth.redirectToLogin()} variant="outline" className="w-full gap-2 h-10">
-                🔔 Price Alert
-              </Button>
-              <DeliveryOptions item={item} />
+            )}
+
+            <DeliveryOptions item={item} />
+
+            <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 md:p-6 space-y-4">
               <ItemMessaging item={item} user={user} />
               {sellerProfile?.terms_and_conditions && (
                 <TermsAndConditions terms={sellerProfile.terms_and_conditions} defaultOpen={false} />
               )}
-              <button onClick={() => setSupportOpen(true)} className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors py-1 text-center underline underline-offset-2">
-                Contact Support about this lot
+              <button onClick={() => setSupportOpen(true)} className="text-xs text-neutral-500 hover:text-neutral-900 underline underline-offset-2">
+                Contact support about this lot
               </button>
-              </div>
-              </div>
-              </div>
+            </div>
+          </div>
+        </div>
 
-              <div className="px-0">
-              <SellerStorefront item={item} sellerProfile={sellerProfile} />
-              <SimilarLots item={item} />
-              </div>
+        <SimilarLots item={item} />
+      </div>
 
-              {showWinCelebration && (
-                <WinCelebration item={item} onDismiss={() => setShowWinCelebration(false)} />
-              )}
-              {demoOn && loadedItem && <DemoControls listing={loadedItem} demo={demo} />}
-              <ContactSupportModal open={supportOpen} onClose={() => setSupportOpen(false)} user={user} item={item} />
-              <SetPriceAlertModal
-              isOpen={priceAlertOpen}
-              onClose={() => setPriceAlertOpen(false)}
-              item={item}
-              user={user}
-              />
-              </div>
-              </div>
-              );
-              }
+      {showWinCelebration && (
+        <WinCelebration item={item} onDismiss={() => setShowWinCelebration(false)} />
+      )}
+      {demoOn && loadedItem && <DemoControls listing={loadedItem} demo={demo} />}
+      <ContactSupportModal open={supportOpen} onClose={() => setSupportOpen(false)} user={user} item={item} />
+      <SetPriceAlertModal
+        isOpen={priceAlertOpen}
+        onClose={() => setPriceAlertOpen(false)}
+        item={item}
+        user={user}
+      />
+    </div>
+  );
+}

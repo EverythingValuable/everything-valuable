@@ -83,7 +83,7 @@ export default function ItemMessaging({ item, user }) {
     return (
       <div className="rounded-xl border border-border bg-card p-4">
         <div className="flex items-center gap-2 mb-2">
-          <MessageCircle className="w-4 h-4 text-primary" />
+          <MessageCircle className="w-4 h-4 text-neutral-700" />
           <span className="text-sm font-medium">Message Seller</span>
         </div>
         <p className="text-xs text-muted-foreground mb-3">Sign in to send a message about this item.</p>
@@ -98,7 +98,7 @@ export default function ItemMessaging({ item, user }) {
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <button
           onClick={() => setOpen((o) => !o)}
-          className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/40 transition-colors"
+          className="w-full flex items-center justify-between text-left group"
         >
           <div className="flex items-center gap-2">
             <MessageCircle className="w-4 h-4 text-primary" />
@@ -137,7 +137,7 @@ export default function ItemMessaging({ item, user }) {
     : !!otherEmail;
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden space-y-3">
+    <div className="space-y-3">
       {/* Header toggle */}
       <button
         onClick={() => setOpen((o) => !o)}
@@ -145,8 +145,8 @@ export default function ItemMessaging({ item, user }) {
       >
         <div className="flex items-center gap-2">
           <MessageCircle className="w-4 h-4 text-primary" />
-          <span className="text-sm font-medium">
-            {isSeller ? "Messages" : "Message Seller"}
+          <span className="text-[15px] font-semibold text-neutral-900">
+            {isSeller ? "Messages" : "Ask the seller a question"}
           </span>
           {unreadCount > 0 && (
             <span className="bg-primary text-primary-foreground text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">

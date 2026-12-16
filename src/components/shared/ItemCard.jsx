@@ -37,13 +37,11 @@ function useLivePrice(item) {
   return livePrice;
 }
 
-// When the current phase ends
+// When the current phase ends. The PRI$OMETER phase has no public end time on purpose:
+// buyers must never know when it stops, so it never gets a countdown.
 export function phaseEndsAt(item) {
   if (item.status === "first_bids") return item.first_bids_end || null;
   if (item.status === "buy_now") return item.phase_2_end || null;
-  if (item.status === "prisometer" && item.prisometer_activated_at && item.prisometer_duration_hours) {
-    return new Date(new Date(item.prisometer_activated_at).getTime() + item.prisometer_duration_hours * 3600000).toISOString();
-  }
   return null;
 }
 
@@ -89,7 +87,7 @@ function useSaves() {
 
 const money = (n) => `$${Math.floor(n || 0).toLocaleString("en-US")}`;
 
-function StatusChip({ status }) {
+export function StatusChip({ status }) {
   if (status === "prisometer" || status === "buy_now") {
     return (
       <span className="inline-flex items-center gap-1.5 shrink-0 rounded-md bg-neutral-100 px-2 py-1 text-[11px] font-medium text-neutral-800">

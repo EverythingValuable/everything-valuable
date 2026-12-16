@@ -21,11 +21,18 @@ const PHASES = {
 };
 
 const SORTS = {
-  ending: { label: "Ending soon", fn: (a, b) => (new Date(phaseEndsAt(a) || 8.64e15) - new Date(phaseEndsAt(b) || 8.64e15)) },
+  // Live PRI$OMETER lots first (their end is never shown), then by when the current phase ends
+  ending: { label: "Ending soon", fn: (a, b) => endRank(a) - endRank(b) },
   newest: { label: "Newest", fn: (a, b) => new Date(b.created_date || 0) - new Date(a.created_date || 0) },
   price_low: { label: "Price: low to high", fn: (a, b) => priceOf(a) - priceOf(b) },
   price_high: { label: "Price: high to low", fn: (a, b) => priceOf(b) - priceOf(a) },
 };
+
+function endRank(i) {
+  if (i.status === "prisometer") return 0;
+  const end = phaseEndsAt(i);
+  return end ? new Date(end).getTime() : 8.64e15;
+}
 
 function priceOf(i) {
   if (i.status === "prisometer") return i.current_price || i.prisometer_start_price || 0;

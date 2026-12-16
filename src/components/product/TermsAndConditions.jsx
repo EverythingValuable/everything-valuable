@@ -7,20 +7,20 @@ export default function TermsAndConditions({ terms, isExpanded = false, onAgree 
   if (!terms) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
+    <div className="border-t border-neutral-100 pt-4">
       <button
         onClick={() => setExpanded(e => !e)}
-        className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/30 transition-colors"
+        className="w-full flex items-center justify-between text-left"
       >
         <div className="flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-primary" />
-          <span className="text-sm font-semibold text-foreground">Terms & Conditions</span>
+          <AlertCircle className="w-4 h-4 text-neutral-700" />
+          <span className="text-[15px] font-semibold text-neutral-900">Seller terms</span>
         </div>
         {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
       </button>
 
       {expanded && (
-        <div className="border-t border-border px-4 py-4">
+        <div className="pt-3">
           <div className="prose prose-sm max-w-none text-sm text-foreground leading-relaxed">
             <div className="whitespace-pre-wrap text-muted-foreground">{terms}</div>
           </div>

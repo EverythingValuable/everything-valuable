@@ -305,33 +305,18 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   // Not signed in — show branded sign-in gate instead of bidding UI
   if (!demo && !currentUser && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
     return (
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        <div className="px-6 py-8 text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-            <Gavel className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h3 className="font-serif text-lg font-semibold text-foreground">Sign in to place a bid</h3>
-            <p className="text-sm text-muted-foreground mt-1.5 max-w-xs mx-auto leading-relaxed">
-              Create a free account or sign in. A payment method on file is required to bid.
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-            <button
-              onClick={() => base44.auth.redirectToLogin(window.location.href)}
-              className="flex-1 h-11 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl font-semibold text-sm transition-colors"
-            >
-              Sign In
-            </button>
-            <button
-              onClick={() => base44.auth.redirectToLogin(window.location.href)}
-              className="flex-1 h-11 bg-transparent border border-border text-foreground hover:bg-secondary rounded-xl font-semibold text-sm transition-colors"
-            >
-              Create Account
-            </button>
-          </div>
-          <p className="text-xs text-muted-foreground">Free to join · Card required to bid</p>
-        </div>
+      <div className="space-y-2.5">
+        <button
+          onClick={() => base44.auth.redirectToLogin(window.location.href)}
+          className="w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-[15px] transition-colors"
+        >
+          Sign in to bid
+        </button>
+        <p className="text-xs text-neutral-500 text-center">
+          New here?{" "}
+          <button onClick={() => base44.auth.redirectToLogin(window.location.href)} className="text-neutral-900 underline underline-offset-2">Create a free account</button>
+          . A card on file is needed to bid.
+        </p>
       </div>
     );
   }
@@ -350,25 +335,14 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
             }}
           />
         )}
-        <div className="rounded-2xl border border-border bg-card overflow-hidden">
-          <div className="px-6 py-8 text-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-              <CreditCard className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h3 className="font-serif text-lg font-semibold text-foreground">Add a card to bid</h3>
-              <p className="text-sm text-muted-foreground mt-1.5 max-w-xs mx-auto leading-relaxed">
-                A payment method on file is required before you can place bids. Your card won't be charged unless you win.
-              </p>
-            </div>
-            <button
-              onClick={() => setShowAddCard(true)}
-              className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl font-semibold text-sm transition-colors"
-            >
-              Add Payment Method
-            </button>
-            <p className="text-xs text-muted-foreground">Your card is not charged until a sale is confirmed</p>
-          </div>
+        <div className="space-y-2.5">
+          <button
+            onClick={() => setShowAddCard(true)}
+            className="w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-[15px] transition-colors inline-flex items-center justify-center gap-2"
+          >
+            <CreditCard className="w-4 h-4" /> Add a card to bid
+          </button>
+          <p className="text-xs text-neutral-500 text-center">Your card isn't charged unless you win.</p>
         </div>
       </>
     );
@@ -376,7 +350,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
 
   if (isOwnListing) {
     return (
-      <div className="rounded-xl border border-border bg-secondary/30 p-5 flex items-start gap-3">
+      <div className="rounded-xl bg-neutral-50 p-4 flex items-start gap-3">
         <Store className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
         <div>
           <p className="font-semibold text-sm text-foreground">This is your listing</p>
@@ -426,7 +400,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
       )}
 
       {/* Phase 1: Buy Now visibly disabled */}
-      {buyNowDisabledPhase1 && !showConfirm && !bidSuccess && (
+      {false && buyNowDisabledPhase1 && !showConfirm && !bidSuccess && (
         <Button
           disabled
           className="w-full h-14 bg-muted text-muted-foreground rounded-xl text-base font-semibold gap-2 cursor-not-allowed"
@@ -442,11 +416,8 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
         const quickPicks = allOptions.slice(0, 3);
         const dropdownOptions = allOptions.slice(3);
         return (
-          <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-4 w-full min-w-0 overflow-hidden">
-            <div className="flex items-center gap-2">
-              <Gavel className="w-4 h-4 text-primary" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Place a Bid</span>
-            </div>
+          <div className="space-y-3 w-full min-w-0">
+            <p className="text-sm font-semibold text-neutral-900">Place a bid</p>
 
             {/* Quick-pick buttons */}
             <div className="grid grid-cols-3 gap-2">
@@ -458,8 +429,8 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
                     onClick={() => setBidAmount(option.toString())}
                     className={`flex flex-col items-center justify-center border rounded-xl py-3 px-2 transition-colors text-center
                       ${bidAmount === option.toString()
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-muted/30"}`}
+                        ? "border-neutral-900 bg-neutral-900 text-white"
+                        : "border-neutral-200 bg-white text-neutral-900 hover:border-neutral-400"}`}
                   >
                     <span className="font-semibold text-sm">${option.toLocaleString("en-US")}</span>
                   </button>
@@ -490,7 +461,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
             <Button
               onClick={() => placeBidMutation.mutate()}
               disabled={!bidAmount || placeBidMutation.isPending}
-              className="w-full h-12 bg-foreground text-background hover:bg-foreground/90 font-semibold text-sm rounded-xl tracking-wide"
+              className={`w-full h-12 font-semibold text-[15px] rounded-xl ${canMakeItMine ? "bg-neutral-900 text-white hover:bg-neutral-800" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
             >
               {placeBidMutation.isPending ? "Placing..." : "Place Bid"}
             </Button>
@@ -509,16 +480,16 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
 
           {/* Bid Increments */}
       {canBid && !showConfirm && !bidSuccess && sellerProfile?.bid_increment_tiers?.length > 0 && (
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <div>
           <button
             onClick={() => setShowTiers(t => !t)}
-            className="w-full flex items-center justify-between px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors"
+            className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-900 transition-colors"
           >
-            <span>Bid Increment Schedule</span>
+            <span>Bid steps</span>
             {showTiers ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
           {showTiers && (
-            <div className="border-t border-border px-5 py-3">
+            <div className="mt-2 rounded-lg bg-neutral-50 px-4 py-2">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="text-muted-foreground">

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { thumb } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -8,7 +9,7 @@ export default function ProductGallery({ images = [] }) {
 
   if (!images.length) {
     return (
-      <div className="aspect-[4/5] max-h-[60vh] md:max-h-none bg-muted rounded-xl flex items-center justify-center">
+      <div className="aspect-square bg-[#f3f3f1] rounded-xl flex items-center justify-center">
         <span className="font-serif text-6xl text-muted-foreground/20">EV</span>
       </div>
     );
@@ -22,7 +23,7 @@ export default function ProductGallery({ images = [] }) {
     <>
       <div className="space-y-3">
         {/* Main image */}
-        <div className="relative aspect-[4/5] max-h-[60vh] md:max-h-none overflow-hidden rounded-xl bg-muted group">
+        <div className="relative aspect-square max-h-[70vh] w-full overflow-hidden rounded-xl bg-[#f3f3f1] group">
           <AnimatePresence mode="wait">
             <motion.img
               key={activeIndex}
@@ -32,7 +33,7 @@ export default function ProductGallery({ images = [] }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="w-full h-full object-contain cursor-zoom-in"
+              className="w-full h-full object-contain p-4 md:p-8 mix-blend-multiply cursor-zoom-in"
               draggable="false"
               onContextMenu={e => e.preventDefault()}
             />
@@ -78,11 +79,12 @@ export default function ProductGallery({ images = [] }) {
               <button
                 key={i}
                 onClick={() => setActiveIndex(i)}
-                className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-colors ${
-                  i === activeIndex ? "border-primary" : "border-transparent hover:border-border"
+                aria-label={`Photo ${i + 1}`}
+                className={`flex-shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden bg-[#f3f3f1] border-2 transition-colors ${
+                  i === activeIndex ? "border-neutral-900" : "border-transparent hover:border-neutral-300"
                 }`}
               >
-                <img src={img} alt="" className="w-full h-full object-cover" draggable="false" onContextMenu={e => e.preventDefault()} />
+                <img src={thumb(img, 200)} alt="" loading="lazy" className="w-full h-full object-contain p-1 mix-blend-multiply" draggable="false" onContextMenu={e => e.preventDefault()} />
               </button>
             ))}
           </div>

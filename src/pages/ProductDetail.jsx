@@ -4,6 +4,7 @@ import { ChevronRight, ArrowLeft } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import ProductDetailContent from "@/components/shared/ProductDetailContent";
+import { CATEGORY_LABELS } from "@/lib/categoryConfig";
 
 export default function ProductDetail() {
   const navigate = useNavigate();
@@ -37,39 +38,29 @@ export default function ProductDetail() {
     }
   }, [itemId]);
 
-  const categoryLabels = {
-    fine_art: "Fine Art", jewelry: "Jewelry", watches: "Watches", furniture: "Furniture",
-    decorative_arts: "Decorative Arts", design: "Design", antiques: "Antiques",
-    collectibles: "Collectibles", luxury_goods: "Luxury Goods", other: "Other",
-  };
-
   return (
-    <div className="w-full">
-      {/* Back Button */}
-      <div className="w-full px-4 md:px-4 py-3 border-b border-border">
+    <div className="w-full bg-[#f5f5f4] min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex items-center gap-4 min-w-0">
         <button
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Back
         </button>
-      </div>
-
-      {/* Breadcrumb */}
-      <div className="w-full px-4 md:px-4 py-3">
-        <nav className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Link to="/" className="hover:text-foreground">Home</Link>
-          <ChevronRight className="w-3 h-3" />
-          <Link to="/browse" className="hover:text-foreground">Browse</Link>
+        <span className="h-4 w-px bg-neutral-300 shrink-0" aria-hidden />
+        <nav className="flex items-center gap-1.5 text-xs text-neutral-500 min-w-0">
+          <Link to="/" className="hover:text-neutral-900 shrink-0">Home</Link>
+          <ChevronRight className="w-3 h-3 shrink-0" />
+          <Link to="/browse" className="hover:text-neutral-900 shrink-0">Browse</Link>
           {item && (
             <>
-              <ChevronRight className="w-3 h-3" />
-              <Link to={`/browse?category=${item.category}`} className="hover:text-foreground">
-                {categoryLabels[item.category] || item.category}
+              <ChevronRight className="w-3 h-3 shrink-0" />
+              <Link to={`/browse?category=${item.category}`} className="hover:text-neutral-900 shrink-0">
+                {CATEGORY_LABELS[item.category] || "Other"}
               </Link>
-              <ChevronRight className="w-3 h-3" />
-              <span className="text-foreground truncate max-w-[200px]">{item.title}</span>
+              <ChevronRight className="w-3 h-3 shrink-0 hidden sm:block" />
+              <span className="text-neutral-800 truncate hidden sm:block">{item.title}</span>
             </>
           )}
         </nav>

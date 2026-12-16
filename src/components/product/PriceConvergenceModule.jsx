@@ -48,14 +48,14 @@ function ExpandableInfoBox({ explanation }) {
     <div className="w-full overflow-hidden">
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors mt-1"
+        className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-900 transition-colors mt-2"
       >
         <Info className="w-3 h-3" />
-        <span>{open ? "Hide" : "What is this?"}</span>
+        <span>{open ? "Hide" : "How this works"}</span>
         <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <p className="mt-2 text-xs text-black leading-relaxed bg-secondary rounded-lg px-3 py-2 break-words w-full">
+        <p className="mt-2 text-xs text-neutral-700 leading-relaxed bg-neutral-50 rounded-lg px-3 py-2 break-words w-full">
           {explanation}
         </p>
       )}
@@ -63,195 +63,135 @@ function ExpandableInfoBox({ explanation }) {
   );
 }
 
-function HighestOfferPanel({ item, gap }) {
-  return (
-    <div className="rounded-xl border border-border bg-card px-5 py-4 shadow-sm w-full overflow-hidden">
-      <p className="text-xs font-bold text-foreground/70 uppercase tracking-widest">Highest Offer</p>
-      {item.highest_bid > 0 ? (
-        <>
-          <p className="font-sans text-2xl md:text-3xl font-bold text-primary mt-1">
-            ${item.highest_bid.toLocaleString("en-US")}
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5">{item.bid_count} bid{item.bid_count !== 1 ? "s" : ""} placed</p>
-        </>
-      ) : (
-        <p className="text-sm text-muted-foreground mt-1 italic">No bids yet — be the first</p>
-      )}
-      {gap != null && gap > 0 && (
-        <p className="text-xs text-muted-foreground mt-2">
-          Gap to highest offer <span className="font-semibold text-foreground">${gap.toLocaleString("en-US")}</span>
-        </p>
-      )}
-      <ExpandableInfoBox explanation="The Highest Offer panel tracks the leading bid live across all three phases. In Phase 3, the declining PRI$OMETER™ price converges with this offer to conclude the sale." />
-    </div>
-  );
+function formatShort(cd) {
+  if (!cd) return "Ending";
+  if (cd.days > 0) return `${cd.days}d ${cd.hours}h ${cd.minutes.toString().padStart(2, "0")}m`;
+  return `${cd.hours}h ${cd.minutes.toString().padStart(2, "0")}m ${cd.seconds.toString().padStart(2, "0")}s`;
 }
 
-function PriusometerPriceBox({ item, color, displayPrice, cents, formatPrice, isActive, isPaused, pauseTimeLeft, subtitle, explanation, demoMode = false, closingIn = false, gap = 0 }) {
+// One block: phase and time left, the price, the high bid, a line on how it works.
+// No boxes inside boxes; the lot card around it is the container.
+function PriceBlock({ item, dotClass, phaseLabel, live = false, cd = null, priceLabel, displayPrice, cents, formatPrice, ticking,
+  isPaused, pauseTimeLeft, explanation, note = null, closingIn = false, gap = 0, showGap = false }) {
   const nowMs = Date.now();
   const expiresMs = item.make_it_mine_expires ? new Date(item.make_it_mine_expires).getTime() : 0;
   const hasLock = item.make_it_mine_active === true && expiresMs > nowMs;
-  // How far the price has travelled since entering the closing-in band (0 → 1).
-  const proximity = closingIn && displayPrice > 0
-    ? Math.min(1, Math.max(0, 1 - gap / (displayPrice * 0.02)))
-    : 0;
+  const proximity = closingIn && displayPrice > 0 ? Math.min(1, Math.max(0, 1 - gap / (displayPrice * 0.02))) : 0;
+  const offerGap = Math.max(0, displayPrice - (item.highest_bid || 0));
 
   return (
-    <div className={`rounded-xl border ${color.border} ${color.bg} px-5 py-4 shadow-sm w-full overflow-hidden`}>
-      <div className="flex items-center justify-between mb-2">
-        {closingIn ? (
-          <motion.div animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 1.4, repeat: Infinity }} className="flex items-center gap-1.5 text-left">
-            <div className={`w-2 h-2 rounded-full shrink-0 ${color.dot}`} />
-            <span className={`text-[11px] leading-tight font-bold uppercase tracking-wider ${color.label}`}>
-              Closing in — the price is approaching the highest offer
-            </span>
-          </motion.div>
-        ) : isActive ? (
-          <motion.div animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.5, repeat: Infinity }} className="flex items-center gap-1.5">
-            <div className={`w-2 h-2 rounded-full ${color.dot}`} />
-            <span className={`text-xs font-bold uppercase tracking-wider ${color.label}`}>PRI$OMETER™ Live</span>
-          </motion.div>
-        ) : (
-          <div className="flex items-center gap-1.5">
-            <div className={`w-2 h-2 rounded-full ${color.dot}`} />
-            <span className={`text-xs font-bold uppercase tracking-wider ${color.label}`}>{subtitle}</span>
-          </div>
+    <div className="w-full">
+      {/* Phase + time left */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          {live ? (
+            <motion.span animate={{ opacity: [0.35, 1, 0.35] }} transition={{ duration: 1.5, repeat: Infinity }} className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
+          ) : (
+            <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
+          )}
+          <span className="text-sm font-semibold text-neutral-900 truncate">{closingIn ? "Closing in on the high bid" : phaseLabel}</span>
+        </div>
+        {cd !== null && (
+          <span className="flex items-center gap-1.5 text-sm tabular-nums text-neutral-600 shrink-0">
+            <Clock className="w-4 h-4" /> {formatShort(cd)}
+          </span>
         )}
         {hasLock && (
-          <div className="flex items-center gap-1.5 text-amber-600">
-            <Pause className="w-3.5 h-3.5" />
-            <span className="text-xs font-bold uppercase tracking-wider">Reserved</span>
-          </div>
+          <span className="flex items-center gap-1 text-xs font-semibold text-amber-700 shrink-0">
+            <Pause className="w-3.5 h-3.5" /> Reserved
+          </span>
         )}
       </div>
 
       {hasLock && (
-        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-          className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 space-y-2 mb-3">
+        <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-4 py-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-amber-700">Purchase in progress</span>
-            <span className="font-mono text-sm font-bold text-amber-700">
+            <span className="text-xs font-semibold text-amber-800">Purchase in progress</span>
+            <span className="font-mono text-sm font-bold text-amber-800">
               {Math.floor(pauseTimeLeft / 60)}:{(pauseTimeLeft % 60).toString().padStart(2, "0")}
             </span>
           </div>
-          <p className="text-xs text-amber-600 leading-relaxed">
-            A buyer has started a Make It Mine purchase. If they do not complete checkout before the timer expires, the sale resumes.
+          <p className="mt-1 text-xs text-amber-700 leading-relaxed">
+            Another buyer started Make It Mine. If they don't finish before the timer runs out, the sale picks up again.
           </p>
-        </motion.div>
+        </div>
       )}
 
-      <p className="text-xs font-bold text-foreground/60 uppercase tracking-widest">{isActive && demoMode ? "Live price" : "PRI$OMETER™ Price"}</p>
-      <motion.div
+      {/* The price */}
+      <p className="mt-4 text-xs text-neutral-500">{priceLabel}</p>
+      <motion.p
         key={Math.floor(displayPrice)}
-        initial={{ scale: 1.02, opacity: 0.8 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.4 }}
-        className={`font-sans text-4xl md:text-5xl lg:text-6xl font-bold ${color.price} mt-1 tabular-nums`}
+        initial={{ opacity: 0.75 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+        className="mt-0.5 text-4xl md:text-5xl font-semibold tracking-tight tabular-nums text-neutral-900"
       >
         ${formatPrice(displayPrice)}
-        {isActive && (
-          <span className={`font-sans text-xl ${color.price}`}>
+        {ticking && (
+          <span className="text-xl md:text-2xl text-neutral-900">
             .{cents.toString().padStart(4, "0").slice(0, 2)}
-            <span className="text-red-500">{cents.toString().padStart(4, "0").slice(2)}</span>
+            <span className="text-primary">{cents.toString().padStart(4, "0").slice(2)}</span>
           </span>
         )}
-      </motion.div>
+      </motion.p>
+
       {closingIn && (
-        <div className="mt-3">
-          <div className="h-[3px] w-full bg-primary/15 overflow-hidden">
-            <motion.div
-              animate={{ width: `${Math.round(proximity * 100)}%` }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-              className="h-full bg-primary"
-            />
-          </div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary mt-1.5">Approaching the highest offer</p>
+        <div className="mt-3 h-[3px] w-full bg-primary/15 overflow-hidden rounded-full">
+          <motion.div animate={{ width: `${Math.round(proximity * 100)}%` }} transition={{ duration: 0.6, ease: "easeOut" }} className="h-full bg-primary" />
         </div>
       )}
-      <ExpandableInfoBox explanation={explanation} />
-    </div>
-  );
-}
 
-function PhaseTimerBox({ color, title, cd, body }) {
-  return (
-    <div className={`rounded-xl border ${color.border} ${color.bg} px-5 py-4 shadow-sm w-full overflow-hidden`}>
-      <div className="flex items-center gap-2 mb-3">
-        <Clock className={`w-4 h-4 ${color.text}`} />
-        <span className={`font-display text-sm font-bold uppercase tracking-wider ${color.label}`}>{title}</span>
-      </div>
-      <div className="text-left mb-1">
-        <div className="font-price text-2xl md:text-3xl font-bold tabular-nums text-foreground">
-          {formatCountdown(cd)}
-        </div>
-      </div>
-      <p className="text-xs text-muted-foreground mt-2">{body}</p>
+      {/* High bid */}
+      <p className="mt-3 text-sm text-neutral-600">
+        {item.highest_bid > 0 ? (
+          <>High bid <span className="font-semibold text-neutral-900 tabular-nums">${item.highest_bid.toLocaleString("en-US")}</span>
+            <span className="text-neutral-400"> · {item.bid_count || 1} {(item.bid_count || 1) === 1 ? "bid" : "bids"}</span></>
+        ) : "No bids yet. Be the first."}
+        {showGap && offerGap > 0 && (
+          <span className="text-neutral-400"> · ${offerGap.toLocaleString("en-US", { maximumFractionDigits: 0 })} apart</span>
+        )}
+      </p>
+
+      {note && <p className="mt-1 text-xs text-neutral-500">{note}</p>}
+      <ExpandableInfoBox explanation={explanation} />
     </div>
   );
 }
 
 export default function PriceConvergenceModule({ item, isActive, isPaused, pauseTimeLeft, displayPrice, cents, formatPrice, demoMode = false }) {
   const offerGap = Math.max(0, displayPrice - (item.highest_bid || 0));
-  // Resolve the countdown target for the current phase (single unconditional hook call)
   let countdownTarget = null;
-  if (item.status === "first_bids") {
-    countdownTarget = item.first_bids_end;
-  } else if (item.status === "buy_now") {
-    countdownTarget = item.phase_2_end;
-  }
-  // Phase 3 (Pri$ometer) intentionally has no countdown — buyers must never know when it ends.
+  if (item.status === "first_bids") countdownTarget = item.first_bids_end;
+  else if (item.status === "buy_now") countdownTarget = item.phase_2_end;
+  // Phase 3 (PRI$OMETER) intentionally has no countdown: buyers must never know when it ends.
   const cd = useCountdown(countdownTarget);
+  const common = { item, displayPrice, cents, formatPrice, isPaused, pauseTimeLeft };
 
-  // Phase 1 — Preview (stagnant, gray)
   if (item.status === "first_bids") {
-    const color = phaseColor(item, 0);
     return (
-      <div className="space-y-1.5">
-        <PhaseTimerBox color={color} title="1stBid$™ Preview" cd={cd}
-          body="Place your highest bid — if it exceeds the displayed price when the preview ends, you can win before live pricing begins." />
-        <PriusometerPriceBox item={item} color={color} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice}
-          isActive={false} isPaused={false} pauseTimeLeft={0}
-          subtitle="Preview Price"
-          explanation="This is the publicly displayed price. During Phase 1 it stays fixed. Bids placed here help discover whether the seller underpriced the asset." />
-        <HighestOfferPanel item={item} />
-        <div className="rounded-xl border border-dashed border-border px-5 py-3 text-center">
-          <p className="text-xs text-muted-foreground">Make It Mine unlocks in <span className="font-semibold text-foreground">Phase 2</span></p>
-        </div>
-      </div>
+      <PriceBlock {...common} dotClass="bg-neutral-400" phaseLabel="1stBid$ Preview" cd={cd}
+        priceLabel="Preview price" ticking={false}
+        note="Make It Mine opens when the preview ends."
+        explanation="During the preview the price stays fixed. Place your best bid now: if it's above the displayed price when the preview ends, you can win before live pricing begins." />
     );
   }
 
-  // Phase 2 — Stagnant + Buy Now (red/amber)
   if (item.status === "buy_now") {
-    const color = phaseColor(item, 1);
     return (
-      <div className="space-y-1.5">
-        <PhaseTimerBox color={color} title="Buy Now Phase" cd={cd}
-          body="The price is fixed and Make It Mine is active. Last call at the full price. Bidding continues into Phase 3." />
-        <PriusometerPriceBox item={item} color={color} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice}
-          isActive={false} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft}
-          subtitle="Buy Now Price"
-          explanation="During Phase 2 the PRI$OMETER™ price is fixed and always at or above the hidden reserve. Use Make It Mine to buy instantly, or place a bid to compete." />
-        <HighestOfferPanel item={item} />
-      </div>
+      <PriceBlock {...common} dotClass="bg-primary" phaseLabel="Buy Now" live cd={cd}
+        priceLabel="Buy now price" ticking={false}
+        explanation="The price is fixed and Make It Mine is open: buy now at this price, or place a bid. Bidding carries on into the PRI$OMETER phase." />
     );
   }
 
-  // Phase 3 — Declining (green)
   if (item.status === "prisometer") {
-    // Within 2% of the price, the listing is closing in on the highest offer.
     const closingIn = (item.highest_bid || 0) > 0 && displayPrice > 0 && offerGap <= displayPrice * 0.02;
     const gapStep = Math.max(0, Math.round(offerGap / 1000) * 1000);
-    const color = closingIn ? CLOSING_COLOR : phaseColor(item, 2);
     return (
-      <div className="space-y-1.5">
-        <PriusometerPriceBox item={item} color={color} displayPrice={displayPrice} cents={cents} formatPrice={formatPrice}
-          isActive={isActive} isPaused={isPaused} pauseTimeLeft={pauseTimeLeft} demoMode={demoMode}
-          closingIn={closingIn} gap={gapStep}
-          subtitle="PRI$OMETER™ Price"
-          explanation="The PRI$OMETER™ price declines until it converges with the highest offer. If that offer is at or above the hidden reserve, the sale completes automatically; if below, the seller decides whether to accept." />
-        <HighestOfferPanel item={item} gap={demoMode ? offerGap : null} />
-      </div>
+      <PriceBlock {...common} dotClass="bg-primary" phaseLabel="PRI$OMETER Live" live
+        priceLabel="Current price" ticking={isActive}
+        closingIn={closingIn} gap={gapStep} showGap={demoMode}
+        explanation="The price moves until it meets the highest bid. If that bid is at or above the seller's reserve, the sale completes automatically; if it's below, the seller decides." />
     );
   }
 
