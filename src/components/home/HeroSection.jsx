@@ -34,7 +34,7 @@ export default function HeroSection() {
           <h1 className="max-w-3xl mx-auto font-serif text-4xl md:text-5xl lg:text-[56px] font-semibold leading-[1.08] tracking-tight text-neutral-900">
             Art, antiques and jewelry, priced in the open.
           </h1>
-          <p className="mt-4 text-[15px] md:text-base text-neutral-600 leading-relaxed max-w-xl mx-auto">
+          <p className="mt-4 text-[15px] md:text-base text-neutral-600 leading-relaxed max-w-2xl mx-auto">
             Bid during the preview, then watch the price fall. Buy the moment it's right for you.
           </p>
 
