@@ -45,3 +45,17 @@ export function statusChangeError(cur, patch, now = Date.now()) {
   if (['first_bids', 'buy_now', 'prisometer'].includes(cur.status)) return 'This lot already has bids, so it stays live. Contact Everything Valuable to withdraw it.';
   return 'Sold lots and lots waiting on your decision can’t go back to a draft.';
 }
+
+// The PRI$OMETER's real length for one lot. The seller picks a length (say 3 days); when the
+// PRI$OMETER starts, the lot quietly gets its own length near it, up to half a day either way
+// (a quarter of the length at most, so a 1-day PRI$OMETER moves by 6 hours). Buyers see how fast
+// the price moves but never the length, so they can't work the floor (and the reserve) out from the speed.
+export function pickRunHours(chosenHours, rand = Math.random) {
+  const chosen = Number(chosenHours) || 72;
+  const spread = Math.min(12, chosen * 0.25);
+  const hours = chosen + (rand() * 2 - 1) * spread;
+  return Math.round(hours * 4) / 4; // to the quarter hour
+}
+
+// The length the price math uses: the lot's own length once its PRI$OMETER has started
+export const runHours = (item) => Number(item.prisometer_run_hours) || Number(item.prisometer_duration_hours) || 0;

@@ -383,8 +383,9 @@ export default function ItemEditor() {
             <div className="flex flex-wrap gap-2 text-xs text-[#525252]">
               <span className="rounded-md bg-[#f5f5f4] px-2.5 py-1.5">Preview · {dur(form.first_bids_duration_hours)}</span>
               <span className="rounded-md bg-[#f5f5f4] px-2.5 py-1.5">Make It Mine · {dur(form.phase_2_duration_hours)}</span>
-              <span className="rounded-md bg-[#f5f5f4] px-2.5 py-1.5">PRI$OMETER · {dur(form.prisometer_duration_hours)}, end hidden from buyers</span>
+              <span className="rounded-md bg-[#f5f5f4] px-2.5 py-1.5">PRI$OMETER · about {dur(form.prisometer_duration_hours)}, end hidden from buyers</span>
             </div>
+            <p className="m-0 text-xs text-[#6b6b6b]">Each lot’s PRI$OMETER runs a little shorter or longer than you pick, by up to half a day, so buyers can’t work out your reserve from how fast the price moves.</p>
           </Card>
 
           {/* Shipping */}

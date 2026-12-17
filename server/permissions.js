@@ -1,3 +1,4 @@
+import { runHours } from './pricing.js';
 // Who can read and write what. Base44 had no rules set, so anyone could change anything from the browser.
 
 import { isAdmin, isSeller } from './auth.js';
@@ -62,7 +63,7 @@ export function placeOf(profile) {
 // floor and the length, either of which would give away the reserve or the end time.
 export function dropPerHour(item) {
   const start = item.prisometer_start_price || 0;
-  const hours = item.prisometer_duration_hours || 0;
+  const hours = runHours(item);
   if (!start || !hours) return null;
   return Math.round(((start - floorPrice(item)) / hours) * 10000) / 10000;
 }
@@ -88,7 +89,7 @@ function itemView(doc, ctx) {
 }
 
 // Kept from buyers: the floor and the PRI$OMETER length would reveal the reserve and the end time
-const ITEM_SELLER_ONLY = ['prisometer_floor_price', 'prisometer_duration_hours'];
+const ITEM_SELLER_ONLY = ['prisometer_floor_price', 'prisometer_duration_hours', 'prisometer_run_hours'];
 
 export function sanitize(entity, user, doc, ctx = {}) {
   if (isAdmin(user)) return entity === 'Item' ? itemView(doc, ctx) : doc;

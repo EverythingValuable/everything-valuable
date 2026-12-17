@@ -1,5 +1,6 @@
 // Ported from base44/functions/placeBid/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
+import { runHours } from '../pricing.js';
 import { openingBid } from '../permissions.js';
 
 
@@ -12,13 +13,13 @@ const OPEN = ['first_bids', 'buy_now', 'prisometer'];
 
 function livePrice(item, now) {
   const start = item.prisometer_start_price || 0;
-  if (item.status !== 'prisometer' || !item.prisometer_activated_at || !item.prisometer_duration_hours) {
+  if (item.status !== 'prisometer' || !item.prisometer_activated_at || !runHours(item)) {
     return item.current_price || start;
   }
   const reserve = item.reserve_price || start * 0.5;
   const below = item.below_reserve_percent || 10;
   const floor = reserve * (1 - below / 100);
-  const duration = item.prisometer_duration_hours * 3600000;
+  const duration = runHours(item) * 3600000;
   const progress = Math.min((now - new Date(item.prisometer_activated_at).getTime()) / duration, 1);
   const calc = start - (start - floor) * progress;
   return Math.max(calc, floor, item.highest_bid || 0);

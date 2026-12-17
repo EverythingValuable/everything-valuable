@@ -152,6 +152,18 @@ test('full flow', async () => {
   await runTimers(env.DB, { force: true });
   expect((await s.get('Item', laterId)).status).toBe('first_bids');
 
+  // Make It Mine ends -> the PRI$OMETER starts with its own hidden length near the seller's 3 days
+  r = await call('ch', 'POST', 'import/approve', { lots: [{ title: 'Clock', prisometer_start_price: 600, reserve_price: 500, opening_bid: 200, prisometer_duration_hours: 72 }] });
+  const clockId = r.data.items[0].id;
+  await s.update('Item', clockId, { status: 'buy_now', phase_2_end: new Date(Date.now() - 1000).toISOString() });
+  await runTimers(env.DB, { force: true });
+  const clock = await s.get('Item', clockId);
+  expect(clock.status).toBe('prisometer');
+  expect(clock.prisometer_run_hours).toBeGreaterThanOrEqual(60); expect(clock.prisometer_run_hours).toBeLessThanOrEqual(84);
+  r = await call('buyer', 'GET', 'entities/Item/' + clockId);
+  expect(r.data.prisometer_run_hours).toBeUndefined();
+  expect(r.data.prisometer_drop_per_hour).toBeCloseTo(150 / clock.prisometer_run_hours, 3);
+
   // phase 3 below reserve -> pending_review, no invoice, offer recorded
   r = await call('ch', 'POST', 'import/approve', { lots: [{ title: 'Bronze', prisometer_start_price: 1000, reserve_price: 800, opening_bid: 500, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 1 }] });
   const bId = r.data.items[0].id;

@@ -1,5 +1,6 @@
 // Ported from base44/functions/checkPrisometerConvergence/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
+import { pickRunHours, runHours } from '../pricing.js';
 import { checkoutHeld } from '../permissions.js';
 
 
@@ -57,6 +58,7 @@ export default async function handler(req) {
         await base44.asServiceRole.entities.Item.update(item.id, {
           status: 'prisometer',
           prisometer_activated_at: nowISO,
+          prisometer_run_hours: pickRunHours(item.prisometer_duration_hours),
           current_price: prisometerStart,
           make_it_mine_active: false,
           make_it_mine_expires: null,
@@ -74,14 +76,14 @@ export default async function handler(req) {
 
       const highestBid = item.highest_bid || 0;
 
-      if (!item.prisometer_activated_at || !item.prisometer_duration_hours || !item.prisometer_start_price) continue;
+      if (!item.prisometer_activated_at || !runHours(item) || !item.prisometer_start_price) continue;
 
       const startTime = new Date(item.prisometer_activated_at).getTime();
       const startPrice = item.prisometer_start_price;
       const reservePrice = item.reserve_price || startPrice * 0.5;
       const belowPercent = item.below_reserve_percent || 10;
       const floorPrice = reservePrice * (1 - belowPercent / 100);
-      const durationMs = item.prisometer_duration_hours * 3600000;
+      const durationMs = runHours(item) * 3600000;
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / durationMs, 1);
       const calculatedPrice = startPrice - (startPrice - floorPrice) * progress;

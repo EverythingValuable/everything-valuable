@@ -30,7 +30,7 @@ export default async function handler(req) {
         status: goesLive ? 'first_bids' : 'scheduled',
         first_bids_start: new Date(begin).toISOString(),
         first_bids_end: new Date(begin + p1 * 3600000).toISOString(),
-        phase_2_start: null, phase_2_end: null, prisometer_activated_at: null,
+        phase_2_start: null, phase_2_end: null, prisometer_activated_at: null, prisometer_run_hours: null,
         highest_bid: 0, highest_bidder_email: null, bid_count: 0,
         sold_price: null, sold_to_email: null, sold_via: null,
         pending_offer_amount: null, pending_offer_email: null, pending_offer_via: null,

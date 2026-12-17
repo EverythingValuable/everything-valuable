@@ -44,3 +44,23 @@ test("only the seller edits an invoice", async () => {
   expect(canWrite("Invoice", seller, inv, { status: "paid" })).toBe(true);
   expect(canWrite("Invoice", { email: "buyer@example.com", role: "buyer" }, inv, { status: "paid" })).toBe(false);
 });
+
+test("each lot's PRI$OMETER runs its own hidden length near the seller's choice", async () => {
+  const { pickRunHours, runHours } = await import("../../server/pricing.js");
+  const { sanitize, dropPerHour } = await import("../../server/permissions.js");
+  expect(pickRunHours(72, () => 0)).toBe(60);
+  expect(pickRunHours(72, () => 0.999999)).toBe(84);
+  expect(pickRunHours(24, () => 0)).toBe(18); // a quarter of a short PRI$OMETER at most
+  const seen = new Set(Array.from({ length: 50 }, () => pickRunHours(72)));
+  expect(seen.size).toBeGreaterThan(5);
+  for (const h of seen) { expect(h).toBeGreaterThanOrEqual(60); expect(h).toBeLessThanOrEqual(84); }
+  // the speed follows the lot's own length, and buyers never get the length
+  const item = lot({ status: "prisometer", prisometer_start_price: 600, reserve_price: 500, below_reserve_percent: 10, prisometer_duration_hours: 72, prisometer_run_hours: 61 });
+  expect(runHours(item)).toBe(61);
+  expect(dropPerHour(item)).toBeCloseTo(150 / 61, 3);
+  const buyerView = sanitize("Item", { email: "b@x.com", role: "buyer" }, item);
+  expect(buyerView.prisometer_run_hours).toBeUndefined();
+  expect(buyerView.prisometer_duration_hours).toBeUndefined();
+  expect(buyerView.prisometer_floor_price).toBeUndefined();
+  expect(buyerView.prisometer_drop_per_hour).toBeCloseTo(150 / 61, 3);
+});

@@ -404,7 +404,7 @@ export default function SaleImport() {
           <Field label="How far under the reserve the price can go" hint="Offers down there come to you to accept or decline." className="max-w-sm">
             <select className={INPUT} value={timing.below} onChange={(e) => setTiming({ ...timing, below: Number(e.target.value) })}>{[10, 15, 20].map((p) => <option key={p} value={p}>{p}%</option>)}</select>
           </Field>
-          <p className="m-0 text-xs text-[#6b6b6b]">The PRI$OMETER’s end is never shown to buyers.</p>
+          <p className="m-0 text-xs text-[#6b6b6b]">The PRI$OMETER’s end is never shown to buyers. Each lot runs a little shorter or longer than you pick, by up to half a day, so buyers can’t work out your reserves from how fast prices move.</p>
           <div className="flex justify-end gap-2"><Btn onClick={() => go(2)}>Back</Btn><Btn variant="dark" onClick={() => go(4)}>Next: review</Btn></div>
         </Card>
       )}

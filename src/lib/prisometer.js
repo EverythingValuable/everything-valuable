@@ -10,11 +10,12 @@ function model(item) {
   if (item.prisometer_drop_per_hour != null) {
     return { start, ratePerMs: item.prisometer_drop_per_hour / 3600000, floor: item.prisometer_floor_price ?? null };
   }
-  if (item.prisometer_duration_hours) {
+  const hours = Number(item.prisometer_run_hours) || Number(item.prisometer_duration_hours);
+  if (hours) {
     const reserve = item.reserve_price || start * 0.5;
     const below = item.below_reserve_percent || 10;
     const floor = reserve * (1 - below / 100);
-    return { start, ratePerMs: (start - floor) / (item.prisometer_duration_hours * 3600000), floor };
+    return { start, ratePerMs: (start - floor) / (hours * 3600000), floor };
   }
   return null;
 }
