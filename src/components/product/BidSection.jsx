@@ -37,7 +37,6 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   const [lockedPrice, setLockedPrice] = useState(null);
   const [confirmResult, setConfirmResult] = useState(null); // null | 'above' | 'below'
   const [timeLeft, setTimeLeft] = useState(CONFIRM_SECONDS);
-  const [showTiers, setShowTiers] = useState(false);
   const [showAddCard, setShowAddCard] = useState(false);
   const [livePriceTick, setLivePriceTick] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -496,43 +495,6 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
           </div>
         );
       })()}
-
-          {/* Bid Increments */}
-      {canBid && !showConfirm && !bidSuccess && sellerProfile?.bid_increment_tiers?.length > 0 && (
-        <div>
-          <button
-            onClick={() => setShowTiers(t => !t)}
-            className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-900 transition-colors"
-          >
-            <span>Bid steps</span>
-            {showTiers ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </button>
-          {showTiers && (
-            <div className="mt-2 rounded-lg bg-neutral-50 px-4 py-2">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-muted-foreground">
-                    <th className="text-left py-1.5 font-medium">Price Range</th>
-                    <th className="text-right py-1.5 font-medium">Increment</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sellerProfile.bid_increment_tiers.map((tier, i) => (
-                    <tr key={i} className="border-t border-border/50">
-                      <td className="py-1.5 text-foreground">
-                        ${tier.min.toLocaleString()} – {tier.max >= 999999999 ? "+" : `$${tier.max.toLocaleString()}`}
-                      </td>
-                      <td className="py-1.5 text-right font-medium text-foreground">
-                        ${tier.increment.toLocaleString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Bid Success Screen */}
       {bidSuccess && (

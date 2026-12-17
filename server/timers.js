@@ -6,6 +6,7 @@ import activatePrisometer from './fns/activatePrisometer.js';
 import checkPrisometerConvergence from './fns/checkPrisometerConvergence.js';
 import { createClientFromRequest } from './shim.js';
 import { expireFees } from './fees.js';
+import { applyCollectiveHudsonSetup } from './setup/collectiveHudson.js';
 
 const EVERY_MS = 60000;
 
@@ -15,11 +16,13 @@ function serviceRequest(db) {
   return req;
 }
 
-export async function runTimers(db, { force = false } = {}) {
+export async function runTimers(db, { force = false, setups = !force } = {}) {
   const s = store(db);
   const last = Number(await s.getMeta('last_tick')) || 0;
   if (!force && Date.now() - last < EVERY_MS) return { skipped: true };
   await s.setMeta('last_tick', Date.now());
+  // One-time profile setups (see server/setup/)
+  if (setups) await applyCollectiveHudsonSetup(s).catch((e) => console.error('setup', e));
 
   // Scheduled listings whose start time has come open their 1stBid$ preview
   let opened = 0;

@@ -6,6 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { callFunction } from "@/lib/callFunction";
 import { linesOf } from "@/lib/invoiceMath";
 import InvoiceDocument, { invoiceView } from "@/components/invoice/InvoiceDocument";
+import RichText from "@/components/invoice/RichText";
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
@@ -111,7 +112,7 @@ export default function InvoicePage() {
                   {inv.payment_instructions && (
                     <div>
                       <p className="text-[13px] font-medium text-neutral-900">{link ? "Other ways to pay" : `How to pay ${fmt(inv.total_amount)}`}</p>
-                      <p className="mt-0.5 whitespace-pre-wrap text-sm text-neutral-600">{inv.payment_instructions}</p>
+                      <RichText text={inv.payment_instructions} className="mt-0.5 text-sm text-neutral-600" />
                     </div>
                   )}
                   {!link && !inv.payment_instructions && <p className="text-sm text-neutral-600">{seller} will tell you how to pay. Reply to their invoice email with any questions.</p>}

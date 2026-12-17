@@ -15,7 +15,8 @@ function contactLink(v) {
 }
 
 export function sellerPlace(profile) {
-  return [profile?.city, profile?.state].filter(Boolean).join(", ");
+  const cs = [profile?.city, profile?.state].filter(Boolean).join(", ");
+  return [cs, profile?.zip].filter(Boolean).join(" ");
 }
 
 // How the buyer gets the item: from the seller's Account settings, plus any note on this lot

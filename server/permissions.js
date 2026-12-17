@@ -29,7 +29,7 @@ const ITEM_EMAILS = ['highest_bidder_email', 'sold_to_email', 'make_it_mine_buye
 
 // Seller profile fields only the seller sees. Buyers get payment details on their invoice instead.
 const PROFILE_PRIVATE = ['payment_instructions', 'payment_link', 'invoice_prefix', 'invoice_seq', 'default_due_days',
-  'default_tax_rate', 'address_line1', 'address_line2', 'zip', 'phone', 'contact_email', 'stripe_account_id'];
+  'default_tax_rate', 'address_line1', 'address_line2', 'phone', 'contact_email', 'stripe_account_id'];
 const PROFILE_PRIVATE_PREFIX = ['default_', 'notify_'];
 
 export function ownsRecord(user, doc) {
@@ -57,12 +57,13 @@ export function floorPrice(item) {
   return Math.round(reserve * (1 - below / 100) * 100) / 100;
 }
 
-// "Kingston, NY" from a seller profile: city and state only
+// "Kingston, NY 12401" from a seller profile: city, state and ZIP, never the street
 export function placeOf(profile) {
   if (!profile) return null;
   const city = String(profile.city || '').trim();
   const state = String(profile.state || '').trim();
-  if (city && state) return `${city}, ${state}`;
+  const zip = String(profile.zip || '').trim().slice(0, 10);
+  if (city && state) return `${city}, ${state}${zip ? ` ${zip}` : ''}`;
   const loc = String(profile.location || '').trim();
   if (loc && !/\d/.test(loc)) return loc; // a "City, State" line, not a street address
   return city || state || null;

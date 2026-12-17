@@ -171,7 +171,7 @@ export default function InvoiceEditor() {
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="iv-paid">
             <h2 id="iv-paid" className="m-0 text-base font-semibold">Getting paid</h2>
             <Field label="Payment link" optional hint="Your own Stripe, PayPal or Square link. The buyer gets a Pay button that opens it."><input className={INPUT} value={f.payment_link} disabled={!open} placeholder="https://" onChange={(e) => set("payment_link", e.target.value.trim())} /></Field>
-            <Field label="Payment instructions"><textarea className={TEXTAREA} rows={3} value={f.payment_instructions} disabled={!open} onChange={(e) => set("payment_instructions", e.target.value)} /></Field>
+            <Field label="Payment instructions" hint="Simple HTML works: <p>, <strong>, <ul><li>, <a href>, <br>."><textarea className={TEXTAREA + " font-mono text-[13px]"} rows={5} value={f.payment_instructions} disabled={!open} onChange={(e) => set("payment_instructions", e.target.value)} /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Due">
                 <select className={INPUT} value={f.due_days} disabled={!open} onChange={(e) => set("due_days", Number(e.target.value))}>{DUE_OPTIONS.map(([d, l]) => <option key={d} value={d}>{l}</option>)}</select>

@@ -1,6 +1,7 @@
 import React from "react";
 import { thumb } from "@/lib/utils";
 import { linesOf, invoiceTotals } from "@/lib/invoiceMath";
+import RichText from "./RichText";
 
 // The invoice as the buyer receives it and as it prints. It comes from the seller: their name,
 // address, payment details and terms. Everything Valuable appears only on the fee credit line.
@@ -144,7 +145,7 @@ export default function InvoiceDocument({ view: v, compact = false }) {
 
       {(v.payment_instructions || safeLink) && (
         <Block label="How to pay" className="mt-8">
-          {v.payment_instructions && <p className="m-0 whitespace-pre-wrap text-[#404040]">{v.payment_instructions}</p>}
+          {v.payment_instructions && <RichText text={v.payment_instructions} className="text-[#404040]" />}
           {safeLink && <p className="m-0 mt-1 text-[#404040]">Pay online: <a href={safeLink} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2 break-all">{safeLink.replace(/^https:\/\//, "")}</a></p>}
         </Block>
       )}

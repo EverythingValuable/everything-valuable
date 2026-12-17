@@ -14,6 +14,7 @@ import PriceConvergenceModule from "@/components/product/PriceConvergenceModule"
 import BidSection from "@/components/product/BidSection";
 import ItemMessaging from "@/components/product/ItemMessaging";
 import { PickupShipping, TermsOfSale } from "@/components/product/SellerTerms";
+import BidIncrements from "@/components/product/BidIncrements";
 import SimilarLots from "@/components/product/SimilarLots";
 import SetPriceAlertModal from "@/components/product/SetPriceAlertModal";
 import ContactSupportModal from "@/components/shared/ContactSupportModal";
@@ -355,6 +356,7 @@ export default function ProductDetailContent({ itemId }) {
                   </div>
                 )}
                 {isOpen && !demoOutcome && <BidSection item={item} demo={demoOn ? demo : null} />}
+                {isOpen && !demoOutcome && <BidIncrements tiers={sellerProfile?.bid_increment_tiers} />}
                 {demoOutcome && <DemoConvergenceMoment outcome={demoOutcome} price={demo.state.price} highest={demo.state.highest} />}
 
                 <div className="flex gap-2">

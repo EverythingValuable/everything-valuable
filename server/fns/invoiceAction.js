@@ -7,6 +7,7 @@
 //   unmark_paid  seller: undo a mistaken "paid"
 import { createClientFromRequest } from '../shim.js';
 import { addSaleToInvoice, freezeDetails, linesOf, INVOICE_OPEN } from '../invoices.js';
+import { safeHtml } from '../../src/lib/safeHtml.js';
 
 const SITE = 'https://everythingvaluable.com';
 const json = (body, status = 200) => Response.json(body, { status });
@@ -28,6 +29,7 @@ function invoiceEmail(inv, link) {
 <tr><td style="padding-top:20px;font-size:14px;color:#404040;line-height:1.6">Hello${inv.bill_to?.name ? ` ${esc(inv.bill_to.name.split(' ')[0])}` : ''}, here is your invoice from ${esc(s.name)}.</td></tr>
 <tr><td style="padding-top:16px"><table width="100%" cellpadding="0" cellspacing="0">${rows}
 <tr><td style="padding:12px 0 0;border-top:1px solid #171717;font-size:15px;font-weight:600">Total due</td><td style="padding:12px 0 0;border-top:1px solid #171717;font-size:15px;font-weight:600;text-align:right">${money(inv.total_amount)}</td></tr></table></td></tr>
+${inv.payment_instructions ? `<tr><td style="padding-top:20px"><p style="margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6b6b6b">How to pay</p><div style="font-size:14px;line-height:1.6;color:#404040">${safeHtml(inv.payment_instructions)}</div></td></tr>` : ''}
 <tr><td style="padding-top:24px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#171717;color:#fff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 24px;border-radius:9px">View and pay your invoice</a></td></tr>
 <tr><td style="padding-top:20px;font-size:12px;color:#6b6b6b;line-height:1.6">You can download a PDF from the invoice page. Reply to this email with any questions for ${esc(s.name)}.</td></tr>
 </table></td></tr></table></body></html>`;

@@ -2,13 +2,25 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Btn, Card, Field, INPUT, TEXTAREA, PageHeader, Spinner } from "../ui";
 import { useMe, useProfile } from "../data";
-import { money } from "../lib";
 import { END_TIMES, PHASE_DAYS, PREVIEW_DAYS, daysLabel, timeLabel } from "@/lib/timing";
 import { useQueryClient } from "@tanstack/react-query";
+import RichText from "@/components/invoice/RichText";
 
 const SECTIONS = [["profile", "Profile"], ["defaults", "Selling defaults"], ["shipping", "Shipping and terms"], ["invoices", "Invoices"], ["fees", "Fees and payouts"], ["team", "Team"], ["alerts", "Notifications"]];
 const blankShipper = { name: "", phone: "", email: "" };
 const NOTIFY = [["notify_offer", "An offer comes in under my reserve", true], ["notify_sold", "A lot sells", true], ["notify_question", "A buyer asks a question", true], ["notify_daily", "Daily summary", false]];
+
+// LiveAuctioneers' usual steps, used until a seller sets their own
+const DEFAULT_STEPS = [[0, 5], [50, 10], [100, 25], [500, 50], [1000, 100], [2000, 250], [5000, 500], [10000, 1000], [50000, 2500], [100000, 5000]].map(([min, increment]) => ({ min, increment }));
+
+// Rows of "from / increment" into the stored tiers (min, max, increment), or a message to show
+function stepsFromRows(rows) {
+  const list = rows.map((r) => ({ min: Number(r.from) || 0, increment: Number(r.increment) || 0 }));
+  if (list.some((t) => t.increment <= 0)) return "Every bid step needs an amount above $0.";
+  list[0].min = 0;
+  for (let k = 1; k < list.length; k++) if (!(list[k].min > list[k - 1].min)) return "Bid steps need to go up: each “from” amount must be higher than the one above it.";
+  return list.map((t, k) => ({ ...t, max: k < list.length - 1 ? Math.round((list[k + 1].min - 0.01) * 100) / 100 : 999999999 }));
+}
 
 export default function Account() {
   const { data: me } = useMe();
@@ -33,6 +45,7 @@ export default function Account() {
       shippers: Array.isArray(p.shippers) && p.shippers.length ? p.shippers : [], terms_and_conditions: p.terms_and_conditions || "",
       invoice_prefix: p.invoice_prefix || (p.display_name || me?.full_name || "EV").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase(),
       default_due_days: p.default_due_days ?? 7, address_line1: p.address_line1 || "", zip: p.zip || "", phone: p.phone || "", contact_email: p.contact_email || "", default_tax_rate: p.default_tax_rate ?? "", payment_link: p.payment_link || "",
+      tiers: (p.bid_increment_tiers?.length ? p.bid_increment_tiers : DEFAULT_STEPS).map((t) => ({ from: String(t.min), increment: String(t.increment) })),
       ...Object.fromEntries(NOTIFY.map(([k, , d]) => [k, p[k] ?? d])),
     });
   }, [profile, isLoading, me, f]);
@@ -42,9 +55,13 @@ export default function Account() {
 
   const save = async () => {
     setBusy(true); setMsg(null);
+    const steps = stepsFromRows(f.tiers);
+    if (typeof steps === "string") { setMsg({ tone: "red", text: steps }); setBusy(false); return; }
     try {
+      const { tiers: _rows, ...rest } = f;
       const body = {
-        ...f, city: f.city.trim(), state: f.state.trim(), location: [f.city.trim(), f.state.trim()].filter(Boolean).join(", "),
+        ...rest, bid_increment_tiers: steps,
+        city: f.city.trim(), state: f.state.trim(), location: [f.city.trim(), f.state.trim()].filter(Boolean).join(", "),
         shippers: f.shippers.map((x) => ({ name: (x.name || "").trim(), phone: (x.phone || "").trim(), email: (x.email || "").trim() })).filter((x) => x.name),
         payment_link: /^https:\/\//i.test(f.payment_link) ? f.payment_link : "",
       };
@@ -64,8 +81,7 @@ export default function Account() {
     catch (e) { setMsg({ tone: "red", text: e.message }); }
   };
 
-  const tiers = profile?.bid_increment_tiers || [];
-  const place = [f.city, f.state].filter(Boolean).join(", ");
+  const place = [[f.city, f.state].filter(Boolean).join(", "), f.zip].filter(Boolean).join(" ");
 
   return (
     <>
@@ -93,9 +109,12 @@ export default function Account() {
               <Field label="Gallery or seller name"><input className={INPUT} value={f.display_name} onChange={(e) => set("display_name", e.target.value)} /></Field>
               <Field label="Website" optional><input className={INPUT} value={f.website} onChange={(e) => set("website", e.target.value)} /></Field>
               <Field label="City"><input className={INPUT} value={f.city} onChange={(e) => set("city", e.target.value)} /></Field>
-              <Field label="State"><input className={INPUT} value={f.state} onChange={(e) => set("state", e.target.value)} maxLength={20} /></Field>
+              <div className="grid grid-cols-2 gap-4">
+                <Field label="State"><input className={INPUT} value={f.state} onChange={(e) => set("state", e.target.value)} maxLength={20} /></Field>
+                <Field label="ZIP"><input className={INPUT} value={f.zip} onChange={(e) => set("zip", e.target.value)} autoComplete="postal-code" maxLength={10} /></Field>
+              </div>
             </div>
-            <p className="-mt-1 m-0 text-xs text-[#6b6b6b]">City and state appear on every lot{place ? ` as “${place}”` : ""}. Your street address only appears on your invoices.</p>
+            <p className="-mt-1 m-0 text-xs text-[#6b6b6b]">City, state and ZIP appear on every lot{place ? ` as “${place}”` : ""}. Your street address only appears on your invoices.</p>
             <Field label="About"><textarea className={TEXTAREA} rows={3} value={f.about} onChange={(e) => set("about", e.target.value)} /></Field>
           </Card>
 
@@ -120,16 +139,23 @@ export default function Account() {
             <Field label="How far under the reserve the price can go" className="max-w-sm">
               <select className={INPUT} value={f.default_below_reserve_percent} onChange={(e) => set("default_below_reserve_percent", Number(e.target.value))}>{[10, 15, 20].map((p) => <option key={p} value={p}>{p}%</option>)}</select>
             </Field>
-            {tiers.length > 0 && (
+            <div className="flex flex-col gap-2">
               <div>
-                <p className="m-0 mb-2 text-[13px] font-medium text-[#404040]">Bid steps</p>
-                <div className="grid grid-cols-2 gap-2 text-[13px] sm:grid-cols-4">
-                  {tiers.map((t, k) => (
-                    <span key={k} className="rounded-lg bg-[#fafaf9] px-3 py-2.5">{k === tiers.length - 1 ? "Above" : `To ${money(t.max)}`} · <strong>{money(t.increment)}</strong></span>
-                  ))}
-                </div>
+                <p className="m-0 text-[13px] font-medium text-[#404040]">Bid steps</p>
+                <p className="m-0 mt-0.5 text-xs text-[#6b6b6b]">How much each next bid goes up, based on the current bid. Buyers see this table under the bid buttons. Changes apply to your live lots right away.</p>
               </div>
-            )}
+              <div className="grid max-w-md grid-cols-[1fr_1fr_auto] items-center gap-x-2 gap-y-2 text-[13px]">
+                <span className="text-xs font-medium text-[#6b6b6b]">Current bid from</span><span className="text-xs font-medium text-[#6b6b6b]">Next bid goes up by</span><span />
+                {f.tiers.map((t, k) => (
+                  <React.Fragment key={k}>
+                    <input aria-label={`Step ${k + 1}: current bid from`} className={INPUT} inputMode="decimal" value={t.from} disabled={k === 0} onChange={(e) => set("tiers", f.tiers.map((x, j) => (j === k ? { ...x, from: e.target.value.replace(/[^0-9.]/g, "") } : x)))} />
+                    <input aria-label={`Step ${k + 1}: increment`} className={INPUT} inputMode="decimal" value={t.increment} onChange={(e) => set("tiers", f.tiers.map((x, j) => (j === k ? { ...x, increment: e.target.value.replace(/[^0-9.]/g, "") } : x)))} />
+                    {k === 0 ? <span className="w-[68px]" /> : <button type="button" onClick={() => set("tiers", f.tiers.filter((_, j) => j !== k))} className="h-10 w-[68px] rounded-[10px] text-[13px] text-[#b4091a] hover:bg-[#fdecee]">Remove</button>}
+                  </React.Fragment>
+                ))}
+              </div>
+              <button type="button" onClick={() => set("tiers", [...f.tiers, { from: "", increment: "" }])} className="h-9 w-fit rounded-[9px] border border-dashed border-[#d4d4d4] px-3 text-[13px] text-[#525252] hover:border-[#a3a3a3]">+ Add a step</button>
+            </div>
           </Card>
 
           <Card id="shipping" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-shipping">
@@ -164,9 +190,8 @@ export default function Account() {
               <h2 id="h-invoices" className="m-0 text-base font-semibold">Invoices</h2>
               <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Filled in on every new invoice. You can change them on each one.</p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Street address" optional hint="Printed on your invoices only."><input className={INPUT} value={f.address_line1} onChange={(e) => set("address_line1", e.target.value)} autoComplete="street-address" /></Field>
-              <Field label="ZIP" optional><input className={INPUT} value={f.zip} onChange={(e) => set("zip", e.target.value)} autoComplete="postal-code" maxLength={10} /></Field>
               <Field label="Phone" optional><input className={INPUT} value={f.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" /></Field>
               <Field label="Email for buyers" optional hint={`Buyers' replies go here. Leave empty to use ${me?.email || "your sign-in email"}.`}><input className={INPUT} type="email" value={f.contact_email} onChange={(e) => set("contact_email", e.target.value.trim())} /></Field>
             </div>
@@ -180,19 +205,22 @@ export default function Account() {
               <Field label="Sales tax rate" optional hint="Your call as the seller."><input className={INPUT} inputMode="decimal" value={f.default_tax_rate} onChange={(e) => set("default_tax_rate", e.target.value.replace(/[^0-9.]/g, ""))} placeholder="%" /></Field>
             </div>
             <Field label="Payment link" optional hint="Your own Stripe, PayPal or Square link. Buyers get a Pay button that opens it."><input className={INPUT} value={f.payment_link} onChange={(e) => set("payment_link", e.target.value.trim())} placeholder="https://" /></Field>
-            <Field label="Payment instructions" hint="Wire details, check address, or other ways to pay you.">
-              <textarea className={TEXTAREA} rows={3} value={f.payment_instructions} onChange={(e) => set("payment_instructions", e.target.value)} />
+            <Field label="Payment instructions" hint="Wire details, check address, or other ways to pay you. Simple HTML works: <p>, <strong>, <ul><li>, <a href>, <br>.">
+              <textarea className={TEXTAREA + " font-mono text-[13px]"} rows={8} value={f.payment_instructions} onChange={(e) => set("payment_instructions", e.target.value)} />
             </Field>
+            {f.payment_instructions && (
+              <div>
+                <p className="m-0 mb-1.5 text-xs font-medium text-[#6b6b6b]">How it looks on your invoices</p>
+                <RichText text={f.payment_instructions} className="rounded-[10px] border border-[#f0efed] bg-[#fafaf9] px-4 py-3 text-sm text-[#404040]" />
+              </div>
+            )}
           </Card>
 
           <Card id="fees" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-fees">
             <h2 id="h-fees" className="m-0 text-base font-semibold">Fees and payouts</h2>
             <p className="m-0 text-sm text-[#404040]">The buyer pays Everything Valuable a service fee of <strong>10% + $30</strong> up front. Half of it is credited to them against the price they owe you.</p>
             <p className="m-0 rounded-[10px] bg-[#fafaf9] px-4 py-3 text-sm text-[#404040]">On a $1,000 sale: the buyer pays a $130 fee, $65 is credited, and you invoice them $935.</p>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#e7e5e4] px-4 py-3">
-              <span className="text-sm"><strong className="font-semibold">Payout account</strong> <span className="text-[#6b6b6b]">Not connected yet. For now, buyers pay you directly from your invoice.</span></span>
-              <Btn size="sm" disabled>Connect payouts (coming soon)</Btn>
-            </div>
+            <p className="m-0 text-sm text-[#404040]">There are no payouts from Everything Valuable. Buyers pay you directly for the item, using the payment link and instructions on your invoice. We never hold the money for your items.</p>
           </Card>
 
           <Card id="team" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-team">
