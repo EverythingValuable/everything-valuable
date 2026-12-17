@@ -33,7 +33,9 @@ export default function PriceEditor({ items, onClose }) {
   const [edits, setEdits] = useState({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(null);
-  const [onlyIssues, setOnlyIssues] = useState(false);
+  // The ids picked when "only lots that need attention" was ticked. Fixed while typing, so a row
+  // doesn't vanish the moment its numbers become valid.
+  const [issueIds, setIssueIds] = useState(null);
 
   const rows = useMemo(() => [...items].sort((a, b) => (parseInt(a.lot_number, 10) || 1e9) - (parseInt(b.lot_number, 10) || 1e9)), [items]);
   const valueOf = (item) => ({
@@ -48,7 +50,8 @@ export default function PriceEditor({ items, onClose }) {
     return COLS.some(([k]) => toNum(v[k]) !== toNum(item[k]));
   });
   const issues = rows.filter((i) => EDITABLE.includes(i.status) && problemOf(valueOf(i)));
-  const shown = onlyIssues ? issues : rows;
+  const shown = issueIds ? rows.filter((i) => issueIds.includes(i.id)) : rows;
+  const toggleIssues = (on) => setIssueIds(on ? issues.map((i) => i.id) : null);
 
   const set = (id, k, v) => { setSaved(null); setEdits((e) => ({ ...e, [id]: { ...e[id], [k]: v.replace(/[^0-9.]/g, "") } })); };
 
@@ -81,9 +84,9 @@ export default function PriceEditor({ items, onClose }) {
           <p className="text-xs text-muted-foreground">Type like a spreadsheet: Tab moves across, Enter moves down. Prices lock once Make It Mine opens.</p>
         </div>
         <div className="flex items-center gap-3">
-          {issues.length > 0 && (
+          {(issues.length > 0 || issueIds) && (
             <label className="flex items-center gap-1.5 text-xs">
-              <input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} />
+              <input type="checkbox" checked={!!issueIds} onChange={(e) => toggleIssues(e.target.checked)} />
               Only lots that need attention ({issues.length})
             </label>
           )}
