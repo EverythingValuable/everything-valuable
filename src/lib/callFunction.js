@@ -5,10 +5,11 @@ export async function callFunction(name, args = {}) {
   try {
     const res = await base44.functions.invoke(name, args);
     const data = res?.data ?? res;
-    if (data && data.error) throw new Error(data.error);
+    if (data && data.error) throw Object.assign(new Error(data.error), { data });
     return data;
   } catch (err) {
-    const msg = err?.response?.data?.error || err?.data?.error || err?.message || "Something went wrong. Please try again.";
-    throw new Error(msg);
+    const data = err?.response?.data || err?.data || null;
+    const msg = data?.error || err?.message || "Something went wrong. Please try again.";
+    throw Object.assign(new Error(msg), { data });
   }
 }

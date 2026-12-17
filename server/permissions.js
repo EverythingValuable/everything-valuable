@@ -11,7 +11,7 @@ const OWNER_FIELDS = ['created_by', 'user_email', 'seller_email', 'buyer_email',
   'recipient_email', 'email', 'agent_email', 'owner_email'];
 
 // Records only admins may touch directly (the server functions still can)
-const ADMIN_ONLY_WRITE = new Set(['AdminLog', 'User', 'Bid', 'FeeCharge']);
+const ADMIN_ONLY_WRITE = new Set(['AdminLog', 'User', 'Bid', 'FeeCharge', 'TermsAgreement']);
 
 // Anyone may send these without an account
 const ANON_CREATE = new Set(['SellerInquiry']);
@@ -23,8 +23,14 @@ const PUBLIC_ITEM_FIELDS = new Set(['view_count', 'watcher_count']);
 const ITEM_PRIVATE = ['reserve_price', 'below_reserve_percent', 'internal_notes', 'location', 'consignor_name',
   'consignor_email', 'consignor_phone', 'consignor_address', 'consignor_commission_percent', 'consignor_payout_amount',
   'consignor_notes', 'pending_offer_amount', 'pending_offer_email', 'pending_offer_via',
-  'fee_status', 'fee_due_by', 'sale_cancelled_at', 'sale_cancelled_reason', 'consignor_id', 'consignor_paid_at'];
+  'fee_status', 'fee_due_by', 'sale_cancelled_at', 'sale_cancelled_reason', 'consignor_id', 'consignor_paid_at',
+  'lot_number', 'inventory_number', 'source_ref', 'sale_ref', 'sale_title'];
 const ITEM_EMAILS = ['highest_bidder_email', 'sold_to_email', 'make_it_mine_buyer'];
+
+// Seller profile fields only the seller sees. Buyers get payment details on their invoice instead.
+const PROFILE_PRIVATE = ['payment_instructions', 'payment_link', 'invoice_prefix', 'invoice_seq', 'default_due_days',
+  'default_tax_rate', 'address_line1', 'address_line2', 'zip', 'phone', 'stripe_account_id'];
+const PROFILE_PRIVATE_PREFIX = ['default_', 'notify_'];
 
 export function ownsRecord(user, doc) {
   if (!user || !doc) return false;
@@ -112,6 +118,12 @@ export function sanitize(entity, user, doc, ctx = {}) {
     const { bidder_email, ...rest } = doc;
     return { ...rest, bidder_email: 'another-buyer', bidder_name: doc.bidder_name ? doc.bidder_name.split(' ')[0] : 'Bidder' };
   }
+  if (entity === 'SellerProfile' && !(user && doc.user_email === user.email)) {
+    const out = { ...doc };
+    for (const f of PROFILE_PRIVATE) delete out[f];
+    for (const k of Object.keys(out)) if (PROFILE_PRIVATE_PREFIX.some((p) => k.startsWith(p))) delete out[k];
+    return out;
+  }
   return doc;
 }
 
@@ -136,6 +148,7 @@ export function checkoutHeld(doc, now = Date.now()) {
 export function cleanItemWrite(user, data) {
   if (!data || isAdmin(user)) return data;
   const d = { ...data };
+  delete d.ev_id; // the Everything Valuable ID is assigned by the server and never changes
   if (d.make_it_mine_active) delete d.make_it_mine_active;
   for (const k of ['make_it_mine_buyer', 'make_it_mine_expires']) if (d[k]) delete d[k];
   return d;

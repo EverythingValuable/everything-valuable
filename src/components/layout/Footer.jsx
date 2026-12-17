@@ -78,7 +78,7 @@ export default function Footer() {
           </p>
           <div className="flex gap-6">
             <span className="text-xs text-background/40">Privacy Policy</span>
-            <span className="text-xs text-background/40">Terms of Service</span>
+            <Link to="/terms" className="text-xs text-background/60 hover:text-background">Buying rules</Link>
           </div>
         </div>
       </div>

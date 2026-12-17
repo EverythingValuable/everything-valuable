@@ -2,6 +2,7 @@
 import { createClientFromRequest } from '../shim.js';
 import { chargeBuyerFee } from '../fees.js';
 import { runHours } from '../pricing.js';
+import { requireTerms } from '../terms.js';
 
 
 // Make It Mine, run on the server.
@@ -46,7 +47,7 @@ function json(body, status = 200) {
 export default async function handler(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const { itemId, action } = await req.json();
+    const { itemId, action, agreeTerms } = await req.json();
     if (!itemId || !action) return json({ error: 'itemId and action required' }, 400);
 
     const item = await base44.asServiceRole.entities.Item.get(itemId);
@@ -100,6 +101,9 @@ export default async function handler(req) {
       }
       const price = item.current_price;
       if (!price || price <= 0) return json({ error: 'No locked price found.' }, 409);
+      // Make It Mine is a purchase: the buyer ticks the terms every time
+      const termsError = await requireTerms(base44, item, user, { agreed: agreeTerms === true, via: 'make_it_mine', always: true });
+      if (termsError) return json({ error: termsError, needsTerms: true }, 428);
 
       const aboveReserve = price >= (item.reserve_price || 0);
       await base44.asServiceRole.entities.Item.update(itemId, aboveReserve ? {

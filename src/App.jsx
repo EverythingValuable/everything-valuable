@@ -16,6 +16,7 @@ import BuyerDashboard from './pages/BuyerDashboard';
 import HowItWorks from './pages/HowItWorks';
 import Pricing from './pages/Pricing';
 import About from './pages/About';
+import Terms from './pages/Terms';
 import SellerOnboarding from './pages/SellerOnboarding';
 import SellWithUs from './pages/SellWithUs';
 import SellerPublicProfile from './pages/SellerPublicProfile';
@@ -99,6 +100,7 @@ const AuthenticatedApp = () => {
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/about" element={<About />} />
+        <Route path="/terms" element={<Terms />} />
         <Route path="/sell" element={<SellWithUs />} />
         {/* Real estate is parked for now: its pages are kept in the code but not reachable.
             To bring it back, restore these routes and the nav links in Navbar.jsx.

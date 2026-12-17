@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { livePriceAt } from "@/lib/prisometer";
 import { Btn, Card, CardHead, PageHeader, Stat, StatusChip, Spinner } from "../ui";
 import { useInvoices, useItems, useMe, useMessages, useProfile, threadsOf } from "../data";
-import { LIVE, dueLabel, endsLabel, feeHeld, money, priceProblem, publishProblems, saleCancelled, lotNo } from "../lib";
+import { LIVE, dueLabel, endsLabel, feeHeld, money, priceProblem, publishProblems, saleCancelled, itemNo } from "../lib";
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -109,7 +109,7 @@ export default function Today() {
                     {moving.map((i) => (
                       <tr key={i.id} className="border-t border-[#f0efed]">
                         <th scope="row" className="px-4 py-3 text-left font-medium">
-                          <Link to={`/seller/item/${i.id}`} className="hover:underline">{i.title}</Link> <span className="font-normal text-[#6b6b6b]">{lotNo(i)}</span>
+                          <Link to={`/seller/item/${i.id}`} className="hover:underline">{i.title}</Link> <span className="font-normal text-[#6b6b6b]">{itemNo(i)}</span>
                         </th>
                         <td className="px-4 py-3"><StatusChip status={i.status} /></td>
                         <td className={`px-4 py-3 text-right tabular-nums ${i.status === "first_bids" ? "text-[#767676]" : ""}`}>{money(i.status === "prisometer" ? livePriceAt(i) : i.prisometer_start_price)}</td>

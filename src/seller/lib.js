@@ -85,7 +85,9 @@ export const howSold = (item) => ({
   seller_accepted: "Accepted offer",
 }[item.sold_via] || "—");
 
-export const lotNo = (item) => item.lot_number ? `#${item.lot_number}` : "";
+// The Everything Valuable item ID (EV-100001). LiveAuctioneers lot numbers and the seller's own
+// inventory numbers stay on the item for reference only.
+export const itemNo = (item) => item?.ev_id || "";
 
 // Calls a server function in batches (each request has a cap on database work) and adds up the results
 export async function inBatches(invoke, name, ids, extra = {}, size = 20, onProgress) {

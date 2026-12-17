@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Btn, Card, Empty, Field, INPUT, Notice, PageHeader, Spinner, StatusChip } from "../ui";
 import { useConsignors, useInvoices, useItems, useRefresh } from "../data";
-import { LIVE, money, num, lotNo } from "../lib";
+import { LIVE, money, num, itemNo } from "../lib";
 
 const initials = (name) => String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 
@@ -128,7 +128,7 @@ export default function Consignment() {
                         <tbody>
                           {due.map((i) => (
                             <tr key={i.id} className="border-t border-[#f0efed]">
-                              <th scope="row" className="px-4 py-2.5 text-left font-medium">{i.title} <span className="font-normal text-[#6b6b6b]">{lotNo(i)}</span></th>
+                              <th scope="row" className="px-4 py-2.5 text-left font-medium">{i.title} <span className="font-normal text-[#6b6b6b]">{itemNo(i)}</span></th>
                               <td className="px-3 py-2.5 text-right tabular-nums">{money(i.sold_price)}</td>
                               <td className="px-3 py-2.5 text-right tabular-nums">{money((i.sold_price || 0) * rate(current, i))}</td>
                               <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{money((i.sold_price || 0) * (1 - rate(current, i)))}</td>

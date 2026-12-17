@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MapPin, Globe, Instagram, ArrowLeft, Package, ChevronDown, X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PickupShipping, TermsOfSale } from "@/components/product/SellerTerms";
 import ItemCard from "../components/shared/ItemCard";
 
 const categoryLabels = {
@@ -162,6 +163,12 @@ export default function SellerPublicProfile() {
           </div>
         </div>
       )}
+
+      {/* How buyers get their items, and the seller's terms of sale */}
+      <div className="mb-10 grid gap-4 md:grid-cols-2 items-start">
+        <PickupShipping profile={profile} />
+        <TermsOfSale profile={profile} />
+      </div>
 
       {/* Active Listings */}
       <div>

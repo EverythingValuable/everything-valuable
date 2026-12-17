@@ -7,6 +7,7 @@ import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/components/ui/use-toast";
 import FeeBreakdownDisplay from "./FeeBreakdownDisplay";
 import BidConfirmModal from "./BidConfirmModal";
+import { TermsCheck, useTermsAgreed } from "./SellerTerms";
 import { Link } from "react-router-dom";
 import {
   Select,
@@ -40,6 +41,9 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   const [showAddCard, setShowAddCard] = useState(false);
   const [livePriceTick, setLivePriceTick] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [agreeBid, setAgreeBid] = useState(false);   // terms ticked for this lot's first bid
+  const [agreeMim, setAgreeMim] = useState(false);   // terms ticked for this Make It Mine
+  const [askTermsAgain, setAskTermsAgain] = useState(false); // the server asked (the seller changed their terms)
   const timerRef = useRef(null);
   const priceTickRef = useRef(null);
   const queryClient = useQueryClient();
@@ -74,6 +78,9 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
     queryFn: () => base44.entities.BuyerProfile.filter({ user_email: currentUser?.email }).then(r => r[0]),
     enabled: !!currentUser?.email,
   });
+
+  const termsAgreed = useTermsAgreed(item, currentUser, sellerProfile);
+  const needsBidTerms = !demo && (!termsAgreed || askTermsAgain);
 
   // Start countdown when confirm panel opens
   // Subscribe to live bid updates
@@ -151,18 +158,23 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
         return;
       }
 
-      // Checked and saved on the server (high bid, increments, price cap, simultaneous bids)
-      await callFunction("placeBid", { itemId: item.id, amount });
+      if (needsBidTerms && !agreeBid) throw new Error("Tick the box to agree to the terms first.");
+      // Checked and saved on the server (terms, high bid, increments, price cap, simultaneous bids)
+      await callFunction("placeBid", { itemId: item.id, amount, ...(needsBidTerms ? { agreeTerms: true } : {}) });
     },
     onSuccess: () => {
       setBidAmount("");
       if (demo) return;
+      setAgreeBid(false);
+      setAskTermsAgain(false);
+      queryClient.invalidateQueries({ queryKey: ["terms-agreement", item.id] });
       queryClient.invalidateQueries({ queryKey: ["item", item.id] });
       queryClient.invalidateQueries({ queryKey: ["bids", item.id] });
       setBidSuccess(true);
     },
     onError: (err) => {
-      toast({ title: "Bid failed", description: err.message, variant: "destructive" });
+      if (err.data?.needsTerms) { setAskTermsAgain(true); setAgreeBid(false); }
+      toast({ title: "Bid not placed", description: err.message, variant: "destructive" });
     },
   });
 
@@ -196,6 +208,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
     setLockedPrice(null);
     setConfirmResult(null);
     setIsPaused(false);
+    setAgreeMim(false);
     if (onCancel) onCancel();
     if (demo) return;
     try {
@@ -207,7 +220,10 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   };
 
   const confirmMutation = useMutation({
-    mutationFn: () => callFunction("makeItMine", { itemId: item.id, action: "confirm" }),
+    mutationFn: async () => {
+      if (!agreeMim) throw new Error("Tick the box to agree to the terms first.");
+      return callFunction("makeItMine", { itemId: item.id, action: "confirm", agreeTerms: true });
+    },
     onSuccess: ({ aboveReserve }) => {
       clearInterval(timerRef.current);
       queryClient.invalidateQueries({ queryKey: ["item", item.id] });
@@ -215,7 +231,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
     },
     onError: (err) => {
       toast({ title: "Purchase not completed", description: err.message, variant: "destructive" });
-      handleCancel();
+      if (!err.data?.needsTerms) handleCancel();
     },
   });
 
@@ -473,6 +489,8 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
                 onConfirm={() => placeBidMutation.mutate()}
                 onCancel={() => setBidAmount("")}
                 isPending={placeBidMutation.isPending}
+                canConfirm={!needsBidTerms || agreeBid}
+                terms={needsBidTerms ? <TermsCheck checked={agreeBid} onChange={setAgreeBid} profile={sellerProfile} sellerName={item.seller_name} /> : null}
               />
             )}
           </div>
@@ -605,12 +623,14 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
 
           <FeeBreakdownDisplay amount={price} showConfirmButton={false} />
 
+          {!demo && <TermsCheck checked={agreeMim} onChange={setAgreeMim} profile={sellerProfile} sellerName={item.seller_name} />}
+
           <p className="text-xs text-muted-foreground text-center">Press "Confirm" to place your offer</p>
 
           <div className="flex gap-3">
             <Button
               onClick={() => confirmMutation.mutate()}
-              disabled={confirmMutation.isPending}
+              disabled={confirmMutation.isPending || (!demo && !agreeMim)}
               className="flex-1 h-11 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold rounded-lg"
             >
               {confirmMutation.isPending ? "Processing..." : "Confirm"}

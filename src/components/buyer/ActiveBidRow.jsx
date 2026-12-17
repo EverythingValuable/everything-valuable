@@ -102,6 +102,11 @@ export default function ActiveBidRow({ bid, currentUser }) {
       toast({ title: "Bid placed!", description: `Your bid of $${parseFloat(bidAmount).toLocaleString()} has been placed.` });
     },
     onError: (err) => {
+      if (err.data?.needsTerms) {
+        toast({ title: "The seller updated their terms", description: "Agree to them on the lot page to keep bidding." });
+        navigate(`/item/${bid.item_id}`);
+        return;
+      }
       toast({ title: "Bid failed", description: err.message, variant: "destructive" });
     },
   });

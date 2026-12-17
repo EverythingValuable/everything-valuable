@@ -102,6 +102,8 @@ export function store(db) {
     },
     async create(entity, data, createdBy = null) {
       const id = data.id ? String(data.id) : newId();
+      // Every item gets its own Everything Valuable ID (EV-100001, EV-100002, …): the number buyers and invoices see
+      if (entity === 'Item' && !data.ev_id) data = { ...data, ev_id: await this.nextItemId() };
       const t = nowISO();
       const clean = { ...(DEFAULTS[entity] || {}), ...data };
       delete clean.id; delete clean.created_date; delete clean.updated_date; delete clean.created_by;
@@ -123,6 +125,10 @@ export function store(db) {
       await db.prepare('UPDATE docs SET data = ?, updated_date = ? WHERE entity = ? AND id = ?')
         .bind(JSON.stringify(data), t, entity, String(id)).run();
       return { ...data, id: String(id), created_date, updated_date: t, created_by };
+    },
+    async nextItemId() {
+      const r = await db.prepare("INSERT INTO meta (key, value) VALUES ('item_seq', '100001') ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1 RETURNING value").first();
+      return `EV-${r.value}`;
     },
     async remove(entity, id) {
       await db.prepare('DELETE FROM docs WHERE entity = ? AND id = ?').bind(entity, String(id)).run();

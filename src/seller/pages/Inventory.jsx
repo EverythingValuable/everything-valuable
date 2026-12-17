@@ -8,7 +8,7 @@ import { MAIN_CATEGORIES, CATEGORY_LABELS } from "@/lib/categoryConfig";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Btn, Card, Empty, Notice, PageHeader, Pills, PriceInput, Spinner, StatusChip, Thumb } from "../ui";
 import { useItems, useRefresh } from "../data";
-import { LIVE, STATUS_TABS, endsLabel, howSold, inBatches, money, num, openingLocked, priceProblem, pricesLocked, publishProblems, lotNo } from "../lib";
+import { LIVE, STATUS_TABS, endsLabel, howSold, inBatches, money, num, openingLocked, priceProblem, pricesLocked, publishProblems, itemNo } from "../lib";
 import BulkDialog from "../components/BulkDialog";
 import ReservesPanel from "../components/ReservesPanel";
 
@@ -80,7 +80,7 @@ export default function Inventory() {
   const rows = inSale
     .filter((i) => tab === "all" || (tab === "live" ? LIVE.includes(i.status) : i.status === tab))
     .filter((i) => !cat || i.category === cat)
-    .filter((i) => !needle || [i.title, i.maker, i.lot_number, i.inventory_number, i.consignor_name].some((v) => String(v || "").toLowerCase().includes(needle)))
+    .filter((i) => !needle || [i.title, i.maker, i.ev_id, i.lot_number, i.inventory_number, i.consignor_name].some((v) => String(v || "").toLowerCase().includes(needle)))
     .filter((i) => !attention || attentionIds.current?.has(i.id) || rowNote(merged(i))?.warn);
   const attentionCount = inSale.filter((i) => rowNote(i)?.warn).length;
   const visible = rows.slice(0, shown);
@@ -189,7 +189,7 @@ export default function Inventory() {
             <div className="flex flex-wrap items-center gap-2.5 px-5 py-3.5">
               <label className="flex h-[38px] min-w-0 flex-[1_1_260px] items-center gap-2 rounded-[10px] border border-[#e7e5e4] px-3 text-sm text-[#6b6b6b] focus-within:ring-2 focus-within:ring-[#171717]">
                 <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, maker, lot number, consignor" aria-label="Search inventory" className="min-w-0 flex-1 border-0 bg-transparent text-[#171717] outline-none" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, item ID, maker, your inventory number" aria-label="Search inventory" className="min-w-0 flex-1 border-0 bg-transparent text-[#171717] outline-none" />
               </label>
               <select aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value)} className="h-[38px] rounded-[10px] border border-[#e7e5e4] bg-white px-2.5 text-sm">
                 <option value="">All categories</option>
@@ -238,7 +238,7 @@ export default function Inventory() {
                     {visible.map((item) => {
                       const cur = merged(item);
                       const note = rowNote(cur);
-                      const sub = [lotNo(item), CATEGORY_LABELS[item.category], item.sale_title || (item.sale_ref ? null : "Single listing")].filter(Boolean).join(" · ");
+                      const sub = [itemNo(item), CATEGORY_LABELS[item.category], item.sale_title || (item.sale_ref ? null : "Single listing")].filter(Boolean).join(" · ");
                       const isEdited = !!edits[item.id];
                       return (
                         <tr key={item.id} className={cn("border-b border-[#f0efed]", selected.has(item.id) ? "bg-[#fafaf9]" : note?.warn ? "bg-[#fffcf7]" : "")}>
@@ -248,7 +248,7 @@ export default function Inventory() {
                               <Thumb item={item} />
                               <span className="min-w-0">
                                 <Link to={`/seller/item/${item.id}`} className="block truncate font-medium text-[#171717] hover:underline">{item.title || "Untitled"}</Link>
-                                <span className={cn("mt-0.5 block truncate text-xs", note?.warn ? "text-[#8a4207]" : "text-[#6b6b6b]")}>{note ? [lotNo(item), note.text].filter(Boolean).join(" · ") : sub}</span>
+                                <span className={cn("mt-0.5 block truncate text-xs", note?.warn ? "text-[#8a4207]" : "text-[#6b6b6b]")}>{note ? [itemNo(item), note.text].filter(Boolean).join(" · ") : sub}</span>
                               </span>
                             </div>
                           </th>

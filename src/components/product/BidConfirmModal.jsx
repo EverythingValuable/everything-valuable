@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import FeeBreakdownDisplay from "./FeeBreakdownDisplay";
 
-export default function BidConfirmModal({ amount, onConfirm, onCancel, isPending }) {
+export default function BidConfirmModal({ amount, onConfirm, onCancel, isPending, canConfirm = true, terms = null }) {
   // Rendered into <body> so the pinned bid panel can't trap it under the photo
   return createPortal(
     <div
@@ -26,17 +26,18 @@ export default function BidConfirmModal({ amount, onConfirm, onCancel, isPending
         {/* Scrollable fee breakdown */}
         <div className="overflow-y-auto flex-1 p-5">
           <FeeBreakdownDisplay amount={amount} showConfirmButton={false} />
+          {terms && <div className="mt-4">{terms}</div>}
         </div>
 
         {/* Sticky footer with buttons — always visible */}
         <div className="shrink-0 border-t border-border px-5 py-4 space-y-3 bg-card">
           <p className="text-xs text-muted-foreground">
-            Your credit card on file will be charged automatically if successful for service fee only.
+            If you win, your card on file is charged the service fee only. You pay the seller for the item on their invoice.
           </p>
           <div className="flex gap-3">
             <button
               onClick={onConfirm}
-              disabled={isPending}
+              disabled={isPending || !canConfirm}
               className="flex-1 h-12 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold rounded-md transition-colors disabled:opacity-50"
             >
               {isPending ? "Placing Bid..." : "Confirm Bid"}

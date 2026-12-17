@@ -6,7 +6,8 @@ import { money } from "../lib";
 import { END_TIMES, PHASE_DAYS, PREVIEW_DAYS, daysLabel, timeLabel } from "@/lib/timing";
 import { useQueryClient } from "@tanstack/react-query";
 
-const SECTIONS = [["profile", "Profile"], ["defaults", "Selling defaults"], ["fees", "Fees and payouts"], ["team", "Team"], ["alerts", "Notifications"]];
+const SECTIONS = [["profile", "Profile"], ["defaults", "Selling defaults"], ["shipping", "Shipping and terms"], ["invoices", "Invoices"], ["fees", "Fees and payouts"], ["team", "Team"], ["alerts", "Notifications"]];
+const blankShipper = { name: "", phone: "", email: "" };
 const NOTIFY = [["notify_offer", "An offer comes in under my reserve", true], ["notify_sold", "A lot sells", true], ["notify_question", "A buyer asks a question", true], ["notify_daily", "Daily summary", false]];
 
 export default function Account() {
@@ -28,6 +29,10 @@ export default function Account() {
       default_prisometer_hours: p.default_prisometer_hours || 72, default_below_reserve_percent: p.default_below_reserve_percent || 10,
       default_preview_end_time: p.default_preview_end_time || "",
       payment_instructions: p.payment_instructions || "", shipping_info: p.shipping_info || "",
+      pickup_available: p.pickup_available ?? true, pickup_details: p.pickup_details || "", seller_ships: p.seller_ships ?? false,
+      shippers: Array.isArray(p.shippers) && p.shippers.length ? p.shippers : [], terms_and_conditions: p.terms_and_conditions || "",
+      invoice_prefix: p.invoice_prefix || (p.display_name || me?.full_name || "EV").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase(),
+      default_due_days: p.default_due_days ?? 7, default_tax_rate: p.default_tax_rate ?? "", payment_link: p.payment_link || "",
       ...Object.fromEntries(NOTIFY.map(([k, , d]) => [k, p[k] ?? d])),
     });
   }, [profile, isLoading, me, f]);
@@ -38,7 +43,12 @@ export default function Account() {
   const save = async () => {
     setBusy(true); setMsg(null);
     try {
-      const body = { ...f, city: f.city.trim(), state: f.state.trim(), location: [f.city.trim(), f.state.trim()].filter(Boolean).join(", ") };
+      const body = {
+        ...f, city: f.city.trim(), state: f.state.trim(), location: [f.city.trim(), f.state.trim()].filter(Boolean).join(", "),
+        shippers: f.shippers.map((x) => ({ name: (x.name || "").trim(), phone: (x.phone || "").trim(), email: (x.email || "").trim() })).filter((x) => x.name),
+        payment_link: /^https:\/\//i.test(f.payment_link) ? f.payment_link : "",
+      };
+      if (f.payment_link && !body.payment_link) { setMsg({ tone: "red", text: "The payment link has to start with https://" }); setBusy(false); return; }
       if (profile?.id) await base44.entities.SellerProfile.update(profile.id, body);
       else await base44.entities.SellerProfile.create({ ...body, user_email: me.email });
       await qc.invalidateQueries({ queryKey: ["seller-profile"] });
@@ -110,7 +120,6 @@ export default function Account() {
             <Field label="How far under the reserve the price can go" className="max-w-sm">
               <select className={INPUT} value={f.default_below_reserve_percent} onChange={(e) => set("default_below_reserve_percent", Number(e.target.value))}>{[10, 15, 20].map((p) => <option key={p} value={p}>{p}%</option>)}</select>
             </Field>
-            <Field label="Shipping note for buyers" optional hint="Filled in on new items."><input className={INPUT} value={f.shipping_info} onChange={(e) => set("shipping_info", e.target.value)} placeholder="Ships within 5 business days, fully insured." /></Field>
             {tiers.length > 0 && (
               <div>
                 <p className="m-0 mb-2 text-[13px] font-medium text-[#404040]">Bid steps</p>
@@ -123,13 +132,57 @@ export default function Account() {
             )}
           </Card>
 
+          <Card id="shipping" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-shipping">
+            <div>
+              <h2 id="h-shipping" className="m-0 text-base font-semibold">Shipping and terms</h2>
+              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Shown on every lot page and printed on every invoice.</p>
+            </div>
+            <label className="flex items-start gap-2.5 text-sm"><input type="checkbox" className="mt-1" checked={!!f.pickup_available} onChange={(e) => set("pickup_available", e.target.checked)} /><span>Buyers can pick up{f.city ? ` in ${[f.city, f.state].filter(Boolean).join(", ")}` : ""}</span></label>
+            {f.pickup_available && <Field label="Pickup details" optional><input className={INPUT} value={f.pickup_details} onChange={(e) => set("pickup_details", e.target.value)} placeholder="By appointment, weekdays 10 to 4" /></Field>}
+            <label className="flex items-start gap-2.5 text-sm"><input type="checkbox" className="mt-1" checked={!!f.seller_ships} onChange={(e) => set("seller_ships", e.target.checked)} /><span>I ship items myself</span></label>
+            <div className="flex flex-col gap-2">
+              <p className="m-0 text-[13px] font-medium text-[#404040]">Shippers buyers can use {f.seller_ships ? <span className="font-normal text-[#6b6b6b]">optional</span> : null}</p>
+              {f.shippers.map((sh, k) => (
+                <div key={k} className="grid gap-2 rounded-[10px] border border-[#f0efed] p-3 sm:grid-cols-[1.4fr_1fr_1.2fr_auto]">
+                  {[["name", "Company"], ["phone", "Phone"], ["email", "Email or website"]].map(([key, label]) => (
+                    <input key={key} aria-label={`${label}, shipper ${k + 1}`} placeholder={label} className={INPUT} value={sh[key] || ""}
+                      onChange={(e) => set("shippers", f.shippers.map((x, j) => (j === k ? { ...x, [key]: e.target.value } : x)))} />
+                  ))}
+                  <button type="button" onClick={() => set("shippers", f.shippers.filter((_, j) => j !== k))} className="h-10 rounded-[10px] px-3 text-[13px] text-[#b4091a] hover:bg-[#fdecee]">Remove</button>
+                </div>
+              ))}
+              <button type="button" onClick={() => set("shippers", [...f.shippers, { ...blankShipper }])} className="h-9 w-fit rounded-[9px] border border-dashed border-[#d4d4d4] px-3 text-[13px] text-[#525252] hover:border-[#a3a3a3]">+ Add a shipper</button>
+            </div>
+            <Field label="Shipping note" optional hint="Anything else buyers should know about getting their item."><input className={INPUT} value={f.shipping_info} onChange={(e) => set("shipping_info", e.target.value)} placeholder="We pack and hold items for the shipper of your choice." /></Field>
+            <Field label="Terms of sale" hint="Buyers agree to these before they bid or use Make It Mine on your items.">
+              <textarea className={TEXTAREA} rows={6} value={f.terms_and_conditions} onChange={(e) => set("terms_and_conditions", e.target.value)} placeholder="All items are sold as is. Payment is due within 7 days of the invoice. Items must be collected within 30 days of payment." />
+            </Field>
+          </Card>
+
+          <Card id="invoices" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-invoices">
+            <div>
+              <h2 id="h-invoices" className="m-0 text-base font-semibold">Invoices</h2>
+              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Filled in on every new invoice. You can change them on each one.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Invoice numbers start with" hint={`Like ${f.invoice_prefix || "CH"}-0001`}><input className={INPUT} maxLength={6} value={f.invoice_prefix} onChange={(e) => set("invoice_prefix", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} /></Field>
+              <Field label="Payment due">
+                <select className={INPUT} value={f.default_due_days} onChange={(e) => set("default_due_days", Number(e.target.value))}>
+                  <option value={0}>On receipt</option><option value={3}>In 3 days</option><option value={7}>In 7 days</option><option value={14}>In 14 days</option><option value={30}>In 30 days</option>
+                </select>
+              </Field>
+              <Field label="Sales tax rate" optional hint="Your call as the seller."><input className={INPUT} inputMode="decimal" value={f.default_tax_rate} onChange={(e) => set("default_tax_rate", e.target.value.replace(/[^0-9.]/g, ""))} placeholder="%" /></Field>
+            </div>
+            <Field label="Payment link" optional hint="Your own Stripe, PayPal or Square link. Buyers get a Pay button that opens it."><input className={INPUT} value={f.payment_link} onChange={(e) => set("payment_link", e.target.value.trim())} placeholder="https://" /></Field>
+            <Field label="Payment instructions" hint="Wire details, check address, or other ways to pay you.">
+              <textarea className={TEXTAREA} rows={3} value={f.payment_instructions} onChange={(e) => set("payment_instructions", e.target.value)} />
+            </Field>
+          </Card>
+
           <Card id="fees" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-fees">
             <h2 id="h-fees" className="m-0 text-base font-semibold">Fees and payouts</h2>
             <p className="m-0 text-sm text-[#404040]">The buyer pays Everything Valuable a service fee of <strong>10% + $30</strong> up front. Half of it is credited to them against the price they owe you.</p>
             <p className="m-0 rounded-[10px] bg-[#fafaf9] px-4 py-3 text-sm text-[#404040]">On a $1,000 sale: the buyer pays a $130 fee, $65 is credited, and you invoice them $935.</p>
-            <Field label="Payment instructions on your invoices" hint="How buyers pay you: wire details, check address, or a payment link.">
-              <textarea className={TEXTAREA} rows={3} value={f.payment_instructions} onChange={(e) => set("payment_instructions", e.target.value)} />
-            </Field>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#e7e5e4] px-4 py-3">
               <span className="text-sm"><strong className="font-semibold">Payout account</strong> <span className="text-[#6b6b6b]">Not connected yet. For now, buyers pay you directly from your invoice.</span></span>
               <Btn size="sm" disabled>Connect payouts (coming soon)</Btn>

@@ -13,8 +13,7 @@ import ProductGallery from "@/components/product/ProductGallery";
 import PriceConvergenceModule from "@/components/product/PriceConvergenceModule";
 import BidSection from "@/components/product/BidSection";
 import ItemMessaging from "@/components/product/ItemMessaging";
-import DeliveryOptions from "@/components/product/DeliveryOptions";
-import TermsAndConditions from "@/components/product/TermsAndConditions";
+import { PickupShipping, TermsOfSale } from "@/components/product/SellerTerms";
 import SimilarLots from "@/components/product/SimilarLots";
 import SetPriceAlertModal from "@/components/product/SetPriceAlertModal";
 import ContactSupportModal from "@/components/shared/ContactSupportModal";
@@ -199,12 +198,6 @@ export default function ProductDetailContent({ itemId }) {
     }
     prevStatusRef.current = item.status;
   }, [item?.status, item?.sold_to_email, user?.email]);
-
-  const { data: existingAgreement } = useQuery({
-    queryKey: ["terms-agreement", itemId, user?.email],
-    queryFn: () => base44.entities.TermsAgreement.filter({ item_id: itemId, user_email: user?.email }).then(r => r[0] || null),
-    enabled: !!itemId && !!user?.email,
-  });
 
   const { data: sellerProfile } = useQuery({
     queryKey: ["seller-profile", item?.seller_email],
@@ -411,13 +404,11 @@ export default function ProductDetailContent({ itemId }) {
               </div>
             )}
 
-            <DeliveryOptions item={item} />
+            <PickupShipping profile={sellerProfile} item={item} />
+            <TermsOfSale profile={sellerProfile} />
 
             <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 md:p-6 space-y-4">
               <ItemMessaging item={item} user={user} />
-              {sellerProfile?.terms_and_conditions && (
-                <TermsAndConditions terms={sellerProfile.terms_and_conditions} defaultOpen={false} />
-              )}
               <button onClick={() => setSupportOpen(true)} className="text-xs text-neutral-500 hover:text-neutral-900 underline underline-offset-2">
                 Contact support about this lot
               </button>

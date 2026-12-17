@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
 import { Btn, Card, Empty, Notice, PageHeader, Spinner, StatusChip, Thumb, TEXTAREA } from "../ui";
 import { firstName, threadsOf, useItems, useMe, useMessages, useProfile, useRefresh } from "../data";
-import { money, lotNo } from "../lib";
+import { money, itemNo } from "../lib";
 
 const when = (d) => {
   const t = new Date(d), now = new Date();
@@ -100,7 +100,7 @@ export default function Messages() {
                 {item && <Thumb item={item} size={44} />}
                 <div className="min-w-0 flex-1">
                   <p className="m-0 truncate text-sm font-semibold">{item?.title || "General question"}</p>
-                  {item && <p className="m-0 mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#6b6b6b]">{lotNo(item)} <StatusChip status={item.status} /> {item.highest_bid > 0 ? `high bid ${money(item.highest_bid)}` : ""}</p>}
+                  {item && <p className="m-0 mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#6b6b6b]">{itemNo(item)} <StatusChip status={item.status} /> {item.highest_bid > 0 ? `high bid ${money(item.highest_bid)}` : ""}</p>}
                 </div>
                 {item && <Btn size="sm" to={`/seller/item/${item.id}`}>Open lot</Btn>}
               </div>

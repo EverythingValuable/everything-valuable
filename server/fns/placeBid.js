@@ -2,6 +2,7 @@
 import { createClientFromRequest } from '../shim.js';
 import { runHours } from '../pricing.js';
 import { openingBid } from '../permissions.js';
+import { requireTerms } from '../terms.js';
 
 
 // Places a bid on the server so the browser never writes Bid or Item records directly.
@@ -35,7 +36,7 @@ export default async function handler(req) {
     const user = await base44.auth.me();
     if (!user) return json({ error: 'Sign in to bid.' }, 401);
 
-    const { itemId, amount: rawAmount } = await req.json();
+    const { itemId, amount: rawAmount, agreeTerms } = await req.json();
     const amount = Number(rawAmount);
     if (!itemId) return json({ error: 'itemId required' }, 400);
     if (!Number.isFinite(amount) || amount <= 0) return json({ error: 'Enter a valid bid amount.' }, 400);
@@ -77,6 +78,10 @@ export default async function handler(req) {
         return json({ error: `Bids can't be above the current price of $${price.toLocaleString('en-US', { maximumFractionDigits: 2 })}.${item.status === 'buy_now' ? ' Use Make It Mine to buy at that price.' : ''}` }, 409);
       }
     }
+
+    // The buyer agrees to the seller's terms of sale and EV's buying rules before their first bid on a lot
+    const termsError = await requireTerms(base44, item, user, { agreed: agreeTerms === true, via: 'bid' });
+    if (termsError) return json({ error: termsError, needsTerms: true }, 428);
 
     const bid = await base44.asServiceRole.entities.Bid.create({
       item_id: item.id,

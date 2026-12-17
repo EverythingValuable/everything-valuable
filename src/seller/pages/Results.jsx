@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Btn, Card, Notice, PageHeader, Spinner, Thumb } from "../ui";
 import { useInvoices, useItems, useRefresh } from "../data";
-import { dueLabel, feeHeld, fees, howSold, money, saleCancelled, lotNo } from "../lib";
+import { dueLabel, feeHeld, fees, howSold, money, saleCancelled, itemNo } from "../lib";
 
 const INVOICE_TONE = {
   draft: "bg-[#f5f5f4] text-[#404040]",
@@ -111,7 +111,7 @@ export default function Results() {
                   <div className="flex items-center gap-3">
                     <Thumb item={item} size={52} />
                     <div className="min-w-0">
-                      <p className="m-0 text-xs text-[#6b6b6b]">{[lotNo(item), item.pending_offer_via === "make_it_mine" ? "Make It Mine" : "Best bid"].filter(Boolean).join(" · ")}</p>
+                      <p className="m-0 text-xs text-[#6b6b6b]">{[itemNo(item), item.pending_offer_via === "make_it_mine" ? "Make It Mine" : "Best bid"].filter(Boolean).join(" · ")}</p>
                       <Link to={`/seller/item/${item.id}`} className="m-0 line-clamp-2 text-[15px] font-semibold text-[#171717] hover:underline">{item.title}</Link>
                     </div>
                   </div>
@@ -163,7 +163,7 @@ export default function Results() {
                   const receive = inv?.total_amount ?? fees(item.sold_price || 0).receive;
                   return (
                     <tr key={item.id} className="border-b border-[#f0efed] last:border-0">
-                      <th scope="row" className="px-5 py-3 text-left font-medium">{item.title} <span className="font-normal text-[#6b6b6b]">{lotNo(item)}</span></th>
+                      <th scope="row" className="px-5 py-3 text-left font-medium">{item.title} <span className="font-normal text-[#6b6b6b]">{itemNo(item)}</span></th>
                       <td className="px-3 py-3 text-right tabular-nums">{money(item.sold_price)}</td>
                       <td className="px-3 py-3 text-[#525252]">{howSold(item)}</td>
                       <td className="px-3 py-3 text-right font-semibold tabular-nums">{money(receive)}</td>
@@ -197,7 +197,7 @@ export default function Results() {
             {unsold.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center gap-3 border-b border-[#f0efed] px-5 py-3 last:border-0">
                 <Thumb item={item} size={40} />
-                <span className="min-w-0 flex-1 text-sm font-medium">{item.title} <span className={`block text-xs font-normal ${saleCancelled(item) ? "text-[#8a4207]" : "text-[#6b6b6b]"}`}>{[lotNo(item), saleCancelled(item) ? "Sale cancelled: the buyer didn’t pay the fee within 48 hours" : item.prisometer_start_price ? `PRI$OMETER was ${money(item.prisometer_start_price)}` : null].filter(Boolean).join(" · ")}</span></span>
+                <span className="min-w-0 flex-1 text-sm font-medium">{item.title} <span className={`block text-xs font-normal ${saleCancelled(item) ? "text-[#8a4207]" : "text-[#6b6b6b]"}`}>{[itemNo(item), saleCancelled(item) ? "Sale cancelled: the buyer didn’t pay the fee within 48 hours" : item.prisometer_start_price ? `PRI$OMETER was ${money(item.prisometer_start_price)}` : null].filter(Boolean).join(" · ")}</span></span>
                 <Btn size="sm" variant="dark" to={`/seller/item/${item.id}?relist=1`}>Relist with new prices</Btn>
                 {item.consignor_name && <Btn size="sm" disabled={!!busy} onClick={() => returnLot(item)}>Return to consignor</Btn>}
               </li>

@@ -77,6 +77,16 @@ test('full flow', async () => {
   expect(r.data.live).toBe(1); expect(r.data.scheduled).toBe(1); expect(r.data.skipped.length).toBe(2);
   expect(r.data.skipped.find(x => x.title === 'Sold Vase').reason).toBe('Sold on LiveAuctioneers');
   const lampId = r.data.items[0].id, laterId = r.data.items[1].id;
+  // every item gets its own Everything Valuable ID; sellers can't change it, and buyers don't see the LiveAuctioneers lot number
+  {
+    const st = store(env.DB);
+    const a = await st.get('Item', lampId), b = await st.get('Item', laterId);
+    expect(a.ev_id).toMatch(/^EV-\d{6}$/); expect(b.ev_id).toMatch(/^EV-\d{6}$/); expect(a.ev_id).not.toBe(b.ev_id);
+    await call('ch', 'PATCH', 'entities/Item/' + lampId, { ev_id: 'EV-1' });
+    expect((await st.get('Item', lampId)).ev_id).toBe(a.ev_id);
+    const seen = await call('anon', 'GET', 'entities/Item/' + lampId);
+    expect(seen.data.ev_id).toBe(a.ev_id); expect(seen.data.lot_number).toBeUndefined();
+  }
   // re-import same lot is skipped
   r = await call('ch', 'POST', 'import/approve', { lots: [{ source: 'liveauctioneers', source_id: '1001', sale_ref: 'liveauctioneers:340063', title: 'Galle Cameo Lamp', prisometer_start_price: 11000, reserve_price: 7000 }] });
   expect(r.data.skipped[0].reason).toBe('Already listed');
@@ -106,8 +116,32 @@ test('full flow', async () => {
   expect(r.status).toBe(403); // seller on own item
   r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8550 });
   expect(r.status).toBe(400); // not on a $250 step from 5001
+  // terms of sale: agreed once per lot before the first bid, recorded on the server only
   r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8501 });
+  expect(r.status).toBe(428); expect(r.data.needsTerms).toBe(true);
+  r = await call('buyer', 'POST', 'entities/TermsAgreement', { item_id: lampId });
+  expect(r.status).toBe(403);
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8501, agreeTerms: true });
   expect(r.status).toBe(200);
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8751 });
+  expect(r.status).toBe(200);
+  {
+    const st = store(env.DB);
+    const [chProf] = await st.filter('SellerProfile', { user_email: 'info@collectivehudson.com' });
+    await st.update('SellerProfile', chProf.id, { terms_and_conditions: 'Sold as is.', payment_instructions: 'Wire to account 123' });
+    r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9001 });
+    expect(r.status).toBe(428); // the seller changed the terms, so the buyer is asked again
+    r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9001, agreeTerms: true });
+    expect(r.status).toBe(200);
+    const ag = await st.filter('TermsAgreement', { item_id: lampId });
+    expect(ag.length).toBe(2); expect(ag.some((x) => x.seller_terms === 'Sold as is.')).toBe(true);
+    // buyers see the seller's terms but not their payment details or defaults
+    r = await call('buyer', 'GET', 'entities/SellerProfile/' + chProf.id);
+    expect(r.data.terms_and_conditions).toBe('Sold as is.'); expect(r.data.payment_instructions).toBeUndefined();
+    expect(r.data.default_first_bids_hours).toBeUndefined();
+    r = await call('ch', 'GET', 'entities/SellerProfile/' + chProf.id);
+    expect(r.data.payment_instructions).toBe('Wire to account 123');
+  }
   r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8001 });
   expect(r.status).toBe(409);
   r = await call('buyer', 'GET', `entities/Bid?q=${encodeURIComponent(JSON.stringify({ item_id: lampId }))}`);
@@ -138,6 +172,8 @@ test('full flow', async () => {
   r = await call('b2', 'POST', 'functions/makeItMine', { itemId: lampId, action: 'confirm' });
   expect(r.status).toBe(409);
   r = await call('buyer', 'POST', 'functions/makeItMine', { itemId: lampId, action: 'confirm' });
+  expect(r.status).toBe(428); // Make It Mine asks for the terms every time
+  r = await call('buyer', 'POST', 'functions/makeItMine', { itemId: lampId, action: 'confirm', agreeTerms: true });
   expect(r.status).toBe(200); expect(r.data.aboveReserve).toBe(true);
   expect(r.data.serviceFee).toBe(1130); expect(r.data.feeCredit).toBe(565);
   it = await s.get('Item', lampId);
@@ -177,7 +213,7 @@ test('full flow', async () => {
   // the first bid can't go under the seller's opening bid
   r = await call('b2', 'POST', 'functions/placeBid', { itemId: bId, amount: 400 });
   expect(r.status).toBe(400); expect(r.data.error).toContain('$500');
-  r = await call('b2', 'POST', 'functions/placeBid', { itemId: bId, amount: 500 });
+  r = await call('b2', 'POST', 'functions/placeBid', { itemId: bId, amount: 500, agreeTerms: true });
   expect(r.status).toBe(200);
   await s.update('Item', bId, { status: 'prisometer', prisometer_activated_at: new Date(Date.now() - 2 * 3600e3).toISOString() });
   await runTimers(env.DB, { force: true });
@@ -226,7 +262,7 @@ test('full flow', async () => {
     const id = res.data.items[0].id;
     await s.update('Item', id, { status: 'buy_now', phase_2_end: new Date(Date.now() + 3600e3).toISOString() });
     await call('buyer', 'POST', 'functions/makeItMine', { itemId: id, action: 'lock' });
-    const c = await call('buyer', 'POST', 'functions/makeItMine', { itemId: id, action: 'confirm' });
+    const c = await call('buyer', 'POST', 'functions/makeItMine', { itemId: id, action: 'confirm', agreeTerms: true });
     expect(c.status).toBe(200);
     return id;
   };

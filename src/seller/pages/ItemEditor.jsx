@@ -21,9 +21,19 @@ const blank = (profile) => ({
   opening_bid: "", prisometer_start_price: "", reserve_price: "",
   below_reserve_percent: profile?.default_below_reserve_percent || 10,
   timing: timingFromItem({}, profile), liveEnd: "",
-  shipping_options: ["pickup", "ship"], shipping_notes: profile?.shipping_info || "",
-  consignor_id: "", consignor_commission_percent: "",
+  shipping_notes: "",
+  consignor_id: "", consignor_commission_percent: "", inventory_number: "",
 });
+
+// One line about how buyers get their items, from the seller's Account settings
+function shippingSummary(p, place) {
+  const ways = [];
+  if (p?.pickup_available !== false) ways.push(`pickup${place ? ` in ${place}` : ""}`);
+  if (p?.seller_ships) ways.push("you ship");
+  const n = (p?.shippers || []).length;
+  if (n) ways.push(`${n} shipper${n === 1 ? "" : "s"} listed`);
+  return ways.length ? `Buyers see: ${ways.join(", ")}.` : "You haven't set up shipping or pickup yet.";
+}
 
 const fromItem = (item, profile) => ({
   ...blank(profile),
@@ -32,7 +42,6 @@ const fromItem = (item, profile) => ({
   prisometer_start_price: item.prisometer_start_price ? String(item.prisometer_start_price) : "",
   reserve_price: item.reserve_price ? String(item.reserve_price) : "",
   consignor_commission_percent: item.consignor_commission_percent ?? "",
-  shipping_options: item.shipping_options || ["pickup", "ship"],
   timing: timingFromItem(item, profile), liveEnd: toLocalInput(item.first_bids_end),
 });
 
@@ -53,11 +62,12 @@ function payloadOf(form, consignors, status = "draft", item = null) {
     title: form.title.trim(), category: form.category || null, subcategory: form.subcategory || null,
     maker: form.maker || null, period: form.period || null, style: form.style || null,
     description: form.description || null, dimensions: form.dimensions || null, condition: form.condition || null,
+    inventory_number: form.inventory_number?.trim() || null,
     condition_notes: form.condition_notes || null, provenance: form.provenance || null, images: form.images,
     opening_bid: num(form.opening_bid) || null, prisometer_start_price: num(form.prisometer_start_price) || null,
     reserve_price: num(form.reserve_price) || null, below_reserve_percent: Number(form.below_reserve_percent) || 10,
     ...timingPayload(form, status, item),
-    shipping_options: form.shipping_options, shipping_notes: form.shipping_notes || null,
+    shipping_notes: form.shipping_notes || null,
     ownership_type: c ? "consignment" : "owned", consignor_id: c?.id || null, consignor_name: c?.name || null,
     consignor_email: c?.email || null, consignor_commission_percent: c ? num(form.consignor_commission_percent) || c.default_commission_percent || null : null,
   };
@@ -254,6 +264,7 @@ export default function ItemEditor() {
         <div className="min-w-0">
           <p className="m-0 text-[13px] text-[#6b6b6b]"><Link to="/seller/inventory" className="hover:underline">Inventory</Link> / {isNew && !itemId ? "New item" : relist ? "Relist" : "Edit item"}</p>
           <h1 className="m-0 mt-1 truncate text-[30px] font-semibold leading-tight tracking-[-0.02em]">{form.title || "New item"}</h1>
+          {item?.ev_id && <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Item ID <span className="font-medium text-[#404040]">{item.ev_id}</span>{item.lot_number ? ` · LiveAuctioneers lot ${item.lot_number}${item.sale_title ? ` (${item.sale_title})` : ""}` : ""}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {status !== "draft" && <StatusChip status={status} />}
@@ -338,6 +349,7 @@ export default function ItemEditor() {
             </div>
             <Field label="Condition report" optional><textarea className={TEXTAREA} rows={2} value={form.condition_notes} onChange={(e) => set("condition_notes", e.target.value)} placeholder="Wear, repairs, chips, losses" /></Field>
             <Field label="Provenance" optional><input className={INPUT} value={form.provenance} onChange={(e) => set("provenance", e.target.value)} placeholder="Where it came from" /></Field>
+            <Field label="Your inventory number" optional hint="For your own records. Buyers and invoices show only the Everything Valuable item ID."><input className={INPUT} value={form.inventory_number || ""} onChange={(e) => set("inventory_number", e.target.value)} placeholder="e.g. CH-2291" /></Field>
           </Card>
 
           {/* Prices */}
@@ -390,14 +402,8 @@ export default function ItemEditor() {
           {/* Shipping */}
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="s-ship">
             <h2 id="s-ship" className="m-0 text-base font-semibold">Shipping and pickup</h2>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              {[["pickup", `Local pickup${place ? ` in ${place}` : ""}`], ["ship", "I ship it"], ["buyer_shipper", "Buyer arranges a shipper"]].map(([k, l]) => (
-                <label key={k} className="flex items-center gap-2">
-                  <input type="checkbox" checked={form.shipping_options.includes(k)} onChange={(e) => set("shipping_options", e.target.checked ? [...form.shipping_options, k] : form.shipping_options.filter((x) => x !== k))} /> {l}
-                </label>
-              ))}
-            </div>
-            <Field label="Note for buyers" optional><input className={INPUT} value={form.shipping_notes} onChange={(e) => set("shipping_notes", e.target.value)} placeholder="Ships within 5 business days, fully insured." /></Field>
+            <p className="m-0 text-sm text-[#404040]">{shippingSummary(profile, place)} <Link to="/seller/account#shipping" className="text-[#171717] underline underline-offset-2">Change in Account</Link></p>
+            <Field label="Note about this item" optional hint="Shown with your shipping and pickup details on this lot only."><input className={INPUT} value={form.shipping_notes} onChange={(e) => set("shipping_notes", e.target.value)} placeholder="Heavy: needs two people or a crate." /></Field>
           </Card>
 
           {/* Consignment */}
