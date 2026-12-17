@@ -167,6 +167,23 @@ test('full flow', async () => {
   expect((await s.filter('Invoice', { item_id: bId })).length).toBe(0);
   const emails = await s.all('EmailLog'); expect(emails.length).toBeGreaterThan(0);
 
+  // the seller decides the offer on the server: only the seller, and accept makes the sale and its invoice
+  r = await call('b2', 'POST', 'functions/decideOffer', { itemId: bId, action: 'accept' });
+  expect(r.status).toBe(403);
+  r = await call('ch', 'POST', 'functions/decideOffer', { itemId: bId, action: 'accept' });
+  expect(r.status).toBe(200);
+  it = await s.get('Item', bId);
+  expect(it.status).toBe('sold'); expect(it.sold_price).toBe(500); expect(it.sold_to_email).toBe('b2@x.com'); expect(it.sold_via).toBe('seller_accepted');
+  const offerInv = (await s.filter('Invoice', { item_id: bId }))[0];
+  expect(offerInv.item_price).toBe(500); expect(offerInv.fee_credit).toBe(40); expect(offerInv.total_amount).toBe(460);
+  r = await call('ch', 'POST', 'functions/decideOffer', { itemId: bId, action: 'decline' });
+  expect(r.status).toBe(409);
+  // sending the invoice works without a PDF and marks it sent; the buyer can't mark it paid
+  r = await call('ch', 'POST', 'functions/sendInvoiceEmail', { invoiceId: offerInv.id });
+  expect(r.status).toBe(200); expect((await s.get('Invoice', offerInv.id)).status).toBe('sent');
+  r = await call('b2', 'PATCH', 'entities/Invoice/' + offerInv.id, { status: 'paid' });
+  expect(r.status).toBe(403);
+
   // admin functions work for super_admin
   await call('ev', 'POST', 'auth/login', { email: 'info@everythingvaluable.com', password: 'ev-password-123' });
   const users = (await call('ev', 'GET', 'entities/User')).data;

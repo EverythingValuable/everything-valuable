@@ -52,20 +52,30 @@ function payloadOf(form, consignors) {
   };
 }
 
-// The price ladder: where the four prices sit, so the order is easy to see
+// The price ladder: where the four prices sit, so the order is easy to see.
+// Labels that would overlap drop to the next line.
 function Ladder({ open, price, reserve, floor }) {
   const top = Math.max(price, reserve, open, 1) * 1.08;
-  const pos = (v) => `${Math.max(2, Math.min(98, (v / top) * 100))}%`;
+  const at = (v) => Math.max(2, Math.min(98, (v / top) * 100));
   const marks = [
     ["Opening", open, "#a3a3a3"], ["Lowest", floor, "#d4d4d4"], ["Reserve", reserve, "#b45309"], ["PRI$OMETER", price, "#D60A1B"],
-  ].filter(([, v]) => v > 0);
+  ].filter(([, v]) => v > 0).sort((x, y) => x[1] - y[1]);
+  const lastAt = [];
+  const placed = marks.map(([label, v, color]) => {
+    const x = at(v);
+    let row = lastAt.findIndex((p) => x - p > 22);
+    if (row < 0) row = lastAt.length;
+    lastAt[row] = x;
+    return { label, v, color, x, row };
+  });
+  const rows = Math.max(1, lastAt.length);
   return (
-    <div className="relative mt-2 h-14" aria-hidden="true">
+    <div className="relative mt-2" style={{ height: 34 + rows * 18 }} aria-hidden="true">
       <div className="absolute left-0 right-0 top-[9px] h-1 rounded-full bg-[#f0efed]" />
-      {marks.map(([label, v, color], k) => (
-        <div key={label} className="absolute top-0 flex -translate-x-1/2 flex-col items-center" style={{ left: pos(v) }}>
-          <span className="h-[22px] w-[3px] rounded-full" style={{ background: color }} />
-          <span className={cn("mt-1 whitespace-nowrap text-[11px] font-medium text-[#525252]", k % 2 ? "translate-y-3" : "")}>{label} {money(v)}</span>
+      {placed.map(({ label, v, color, x, row }) => (
+        <div key={label} className="absolute top-0 flex -translate-x-1/2 flex-col items-center" style={{ left: `${x}%` }}>
+          <span className="w-[3px] rounded-full" style={{ background: color, height: 22 + row * 18 }} />
+          <span className="mt-1 whitespace-nowrap text-[11px] font-medium text-[#525252]">{label} {money(v)}</span>
         </div>
       ))}
     </div>

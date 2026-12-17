@@ -344,7 +344,7 @@ export default function SaleImport() {
                   <tr className="bg-[#fafaf9] text-left text-xs text-[#6b6b6b]">
                     <th scope="col" className="w-14 px-4 py-3 font-semibold">Lot</th>
                     <th scope="col" className="px-3 py-3 font-semibold">Item</th>
-                    <th scope="col" className="w-[120px] px-3 py-3 text-right font-semibold">Your estimate</th>
+                    <th scope="col" className="w-[150px] whitespace-nowrap px-3 py-3 text-right font-semibold">Your estimate</th>
                     <th scope="col" className="w-[112px] px-3 py-3 text-right font-semibold">Opening bid</th>
                     <th scope="col" className="w-[112px] px-3 py-3 text-right font-semibold">PRI$OMETER</th>
                     <th scope="col" className="w-[112px] px-3 py-3 text-right font-semibold">Reserve</th>
@@ -363,7 +363,7 @@ export default function SaleImport() {
                             <span className="min-w-0"><span className="block truncate font-medium">{l.title}</span><span className="block truncate text-xs text-[#6b6b6b]">{[CATEGORY_LABELS[l.category], l.subcategory].filter(Boolean).join(" · ")}</span></span>
                           </div>
                         </th>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-[#6b6b6b]">{l.estimated_low ? `${money(l.estimated_low)}${l.estimated_high ? `–${money(l.estimated_high)}` : ""}` : "—"}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[#6b6b6b]">{l.estimated_low ? `${money(l.estimated_low)}${l.estimated_high ? `–${money(l.estimated_high)}` : ""}` : "—"}</td>
                         {[["opening", "Opening bid"], ["start", "PRI$OMETER price"], ["reserve", "Reserve"]].map(([f, label]) => (
                           <td key={f} className="px-3 py-2 text-right">
                             <PriceInput label={`${label}, lot ${l.lot_number || l.title}`} data-col={f} value={l[f]} onChange={(v) => setLot(l.i, { [f]: v })} onKeyDown={gridKeyDown} onFocus={selectOnFocus} />
