@@ -497,7 +497,6 @@ export default function ListingStudio() {
     phase_1_color: form.phase_1_color,
     phase_2_color: form.phase_2_color,
     phase_3_color: form.phase_3_color,
-    make_it_mine_active: true,
     internal_notes: JSON.stringify({
       custom_fields: form.custom_fields,
       taxonomy_fields: {

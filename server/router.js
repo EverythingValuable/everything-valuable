@@ -2,7 +2,7 @@
 
 import { ensureSchema, store } from './store.js';
 import { currentUser, checkPassword, setPassword, createSession, destroySession, sessionCookie, normEmail, isAdmin, isSeller } from './auth.js';
-import { canRead, canCreate, canWrite, canDelete, sanitize, stampOwnership, placeOf } from './permissions.js';
+import { canRead, canCreate, canWrite, canDelete, sanitize, stampOwnership, placeOf, cleanItemWrite } from './permissions.js';
 import { FUNCTIONS } from './fns/index.js';
 import { fetchCatalog, fetchDetails, approveLots, refreshImported, applyReserves, listSales } from './importer.js';
 import { runTimers } from './timers.js';
@@ -143,7 +143,8 @@ export async function handle(request, env, ctx) {
         if (!canWrite(entity, user, cur, patch)) return fail(user ? 403 : 401, user ? 'Not allowed' : 'Sign in first');
         // Ownership can't be handed to someone else from the browser
         if (!isAdmin(user)) for (const k of ['seller_email', 'user_email', 'buyer_email', 'created_by']) delete patch[k];
-        return json(view(await s.update(entity, id, patch)));
+        const clean = entity === 'Item' ? cleanItemWrite(user, patch) : patch;
+        return json(view(await s.update(entity, id, clean)));
       }
       if (method === 'DELETE' && id) {
         const cur = await s.get(entity, id);

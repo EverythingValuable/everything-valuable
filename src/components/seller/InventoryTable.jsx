@@ -232,6 +232,10 @@ export default function InventoryTable({ items, view, limit }) {
     setProcessingOffer(null);
   };
 
+  // A sale whose lots were all deleted stops filtering, so the list never goes blank
+  const activeSale = saleFilter === "__single"
+    ? (items.some(i => !i.sale_ref) ? saleFilter : "")
+    : (items.some(i => i.sale_ref === saleFilter) ? saleFilter : "");
   const q = search.toLowerCase().trim();
   const filtered = items.filter(item => {
     const matchQ = !q || (
@@ -251,7 +255,7 @@ export default function InventoryTable({ items, view, limit }) {
     const matchOwnership = !af.ownershipType || item.ownership_type === af.ownershipType;
     const matchCondition = !af.condition || item.condition === af.condition;
     const matchBids = !af.hasBids || (af.hasBids === "yes" ? (item.bid_count || 0) > 0 : (item.bid_count || 0) === 0);
-    const matchSale = !saleFilter || (saleFilter === "__single" ? !item.sale_ref : item.sale_ref === saleFilter);
+    const matchSale = !activeSale || (activeSale === "__single" ? !item.sale_ref : item.sale_ref === activeSale);
     return matchSale && matchQ && matchCat && matchStatus && matchPriceMin && matchPriceMax && matchDate && matchOwnership && matchCondition && matchBids;
   });
 
@@ -262,7 +266,7 @@ export default function InventoryTable({ items, view, limit }) {
     return acc;
   }, {}));
   const singleCount = items.filter(i => !i.sale_ref).length;
-  const currentSale = sales.find(s => s.ref === saleFilter);
+  const currentSale = sales.find(s => s.ref === activeSale);
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => base44.auth.me(), staleTime: 300000 });
   const { data: sellerProfile } = useQuery({
     queryKey: ["seller-profile-reserves", me?.email],
@@ -273,7 +277,10 @@ export default function InventoryTable({ items, view, limit }) {
   const effectiveLimit = limit || Infinity;
   const paginated = filtered.slice(0, effectiveLimit);
   const totalPages = Math.max(1, Math.ceil(paginated.length / pageSize));
-  const displayed = paginated.slice((page - 1) * pageSize, page * pageSize);
+  // Deleting lots or switching views can leave the page number past the end
+  useEffect(() => { if (page > totalPages) setPage(totalPages); }, [page, totalPages]);
+  const shownPage = Math.min(page, totalPages);
+  const displayed = paginated.slice((shownPage - 1) * pageSize, shownPage * pageSize);
   const resetPage = () => setPage(1);
 
   const toggleSelect = (id) => setSelected(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
@@ -340,7 +347,7 @@ export default function InventoryTable({ items, view, limit }) {
             <button
               key={s.ref || "all"}
               onClick={() => { setSaleFilter(s.ref); setShowReserves(false); setSelected(new Set()); resetPage(); }}
-              className={`h-8 px-3 text-[12px] border transition-colors ${saleFilter === s.ref ? "bg-foreground text-background border-foreground" : "bg-white border-border text-muted-foreground hover:text-foreground"}`}
+              className={`h-8 px-3 text-[12px] border transition-colors ${activeSale === s.ref ? "bg-foreground text-background border-foreground" : "bg-white border-border text-muted-foreground hover:text-foreground"}`}
             >
               {s.title} <span className="opacity-60 tabular-nums">{s.count}</span>
             </button>

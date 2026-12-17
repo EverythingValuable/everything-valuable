@@ -122,11 +122,28 @@ export function canCreate(entity, user, data) {
   return true;
 }
 
+// A Make It Mine checkout holds a lot only while its lock hasn't run out
+export function checkoutHeld(doc, now = Date.now()) {
+  if (!doc?.make_it_mine_active) return false;
+  const exp = doc.make_it_mine_expires ? new Date(doc.make_it_mine_expires).getTime() : 0;
+  return !!exp && !Number.isNaN(exp) && exp > now;
+}
+
+// Only the server starts a checkout. The browser may clear the fields, never set them.
+export function cleanItemWrite(user, data) {
+  if (!data || isAdmin(user)) return data;
+  const d = { ...data };
+  if (d.make_it_mine_active) delete d.make_it_mine_active;
+  for (const k of ['make_it_mine_buyer', 'make_it_mine_expires']) if (d[k]) delete d[k];
+  return d;
+}
+
 // Fills in ownership on create so nobody can create records in someone else's name
 export function stampOwnership(entity, user, data) {
   if (!user || isAdmin(user)) return data;
   const d = { ...data };
   if (entity === 'Item' || entity === 'InvoiceTemplate' || entity === 'Consignor') d.seller_email = user.email;
+  if (entity === 'Item') return { ...cleanItemWrite(user, d), make_it_mine_active: false };
   if (['WatchlistItem', 'PriceAlert', 'CategoryFollow', 'BuyerProfile', 'SupportTicket', 'TermsAgreement', 'SellerApplication'].includes(entity)) d.user_email = user.email;
   if (entity === 'SellerProfile') d.user_email = user.email;
   if (entity === 'Message') d.sender_email = user.email;
@@ -154,7 +171,7 @@ export function canDelete(entity, user, doc) {
   if (entity === 'Item') {
     if (doc.seller_email !== user.email) return false;
     if (['draft', 'scheduled', 'unsold'].includes(doc.status)) return true;
-    const untouched = !(doc.highest_bid > 0) && !(doc.bid_count > 0) && !doc.make_it_mine_active;
+    const untouched = !(doc.highest_bid > 0) && !(doc.bid_count > 0) && !checkoutHeld(doc);
     return ['first_bids', 'buy_now', 'prisometer'].includes(doc.status) && untouched;
   }
   return ownsRecord(user, doc);

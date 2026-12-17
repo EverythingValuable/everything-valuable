@@ -1,5 +1,6 @@
 // Ported from base44/functions/checkPrisometerConvergence/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
+import { checkoutHeld } from '../permissions.js';
 
 
 function evEmail({ preheader = '', title, subtitle = '', bodyHtml }) {
@@ -49,7 +50,7 @@ export default async function handler(req) {
     const buyNowItems = await base44.asServiceRole.entities.Item.filter({ status: 'buy_now' });
     let phase3Activated = 0;
     for (const item of buyNowItems) {
-      if (item.make_it_mine_active) continue; // a Buy Now checkout is in progress
+      if (checkoutHeld(item, now)) continue; // a Make It Mine checkout is in progress
       const endMs = item.phase_2_end ? new Date(item.phase_2_end).getTime() : 0;
       if (endMs && !Number.isNaN(endMs) && endMs <= now) {
         const prisometerStart = item.prisometer_start_price || 0;
@@ -69,7 +70,7 @@ export default async function handler(req) {
     let converged = 0;
 
     for (const item of items) {
-      if (item.make_it_mine_active) continue;
+      if (checkoutHeld(item, now)) continue;
 
       const highestBid = item.highest_bid || 0;
 
@@ -128,7 +129,7 @@ export default async function handler(req) {
 
       // Re-read before closing: another run, a Make It Mine purchase or a new bid may have landed
       const fresh = await base44.asServiceRole.entities.Item.get(item.id);
-      if (!fresh || fresh.status !== 'prisometer' || fresh.make_it_mine_active) continue;
+      if (!fresh || fresh.status !== 'prisometer' || checkoutHeld(fresh, Date.now())) continue;
       if ((fresh.highest_bid || 0) !== highestBid) continue; // a new high bid: decide on the next run
 
       const aboveReserve = highestBid >= reservePrice;
