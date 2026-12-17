@@ -14,7 +14,7 @@
 // awaiting card processing. Connecting Stripe means filling in chargeCard(); nothing else changes.
 
 export const FEE_WINDOW_MS = 48 * 3600000;
-const SITE = 'https://everything-valuable.pages.dev';
+const SITE = 'https://everythingvaluable.com';
 
 export const feeFor = (price) => {
   const fee = Math.round((price * 0.10 + 30) * 100) / 100;

@@ -260,7 +260,7 @@ export async function handle(request, env, ctx) {
         if (env.FILES) await env.FILES.put(fid, file.stream(), { httpMetadata: { contentType: file.type } });
         else await db.prepare('INSERT INTO files (id, type, name, data, created) VALUES (?, ?, ?, ?, ?)')
           .bind(fid, file.type || 'application/octet-stream', file.name || '', await file.arrayBuffer(), new Date().toISOString()).run();
-        return json({ file_url: `${url.origin}/api/files/${fid}` });
+        return json({ file_url: `/api/files/${fid}` }); // relative, so photos work on any of the site's addresses
       }
       if (method === 'GET' && parts[1]) {
         if (env.FILES) {
