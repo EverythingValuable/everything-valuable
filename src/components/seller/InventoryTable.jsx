@@ -442,8 +442,8 @@ export default function InventoryTable({ items, view, limit }) {
             const priceLabel = {
               sold: "SOLD FOR",
               prisometer: "CURRENT PRICE",
-              buy_now: item.highest_bid > 0 ? "HIGH BID" : "BUY NOW",
-              first_bids: item.highest_bid > 0 ? "HIGH BID" : "STARTING AT",
+              buy_now: item.highest_bid > 0 ? "HIGH BID" : "PRI$OMETER PRICE",
+              first_bids: item.highest_bid > 0 ? "HIGH BID" : "PRI$OMETER PRICE",
               pending_review: "OFFER PRICE",
               draft: "ASKING",
               scheduled: "ASKING",
@@ -545,6 +545,17 @@ export default function InventoryTable({ items, view, limit }) {
                   <p style={{ fontSize: 24, lineHeight: 1, fontWeight: 700, color: "#111", fontVariantNumeric: "tabular-nums" }}>{priceValue}</p>
                   {item.reserve_price > 0 && (
                     <p style={{ marginTop: 8, fontSize: 12, color: "#8d8a84" }}>Reserve ${item.reserve_price.toLocaleString()}</p>
+                  )}
+                  {item.opening_bid > 0 && (
+                    <p style={{ marginTop: 2, fontSize: 12, color: "#8d8a84" }}>Opens at ${item.opening_bid.toLocaleString()}</p>
+                  )}
+                  {/* A nudge, not a suggestion: the asking price has to sit above the reserve and the opening bid */}
+                  {["first_bids", "buy_now", "scheduled", "draft"].includes(item.status) && item.prisometer_start_price > 0 && (
+                    (item.reserve_price > item.prisometer_start_price || (item.opening_bid > 0 && item.opening_bid >= item.prisometer_start_price)) && (
+                      <p style={{ marginTop: 6, fontSize: 11, fontWeight: 600, color: "#b45309" }}>
+                        {item.reserve_price > item.prisometer_start_price ? "Below your reserve: raise the PRI$OMETER price" : "No room to bid: raise the PRI$OMETER price"}
+                      </p>
+                    )
                   )}
                 </div>
 
