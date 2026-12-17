@@ -22,7 +22,8 @@ const PUBLIC_ITEM_FIELDS = new Set(['view_count', 'watcher_count']);
 // Item fields never sent to anyone but the seller and admins
 const ITEM_PRIVATE = ['reserve_price', 'below_reserve_percent', 'internal_notes', 'location', 'consignor_name',
   'consignor_email', 'consignor_phone', 'consignor_address', 'consignor_commission_percent', 'consignor_payout_amount',
-  'consignor_notes', 'pending_offer_amount', 'pending_offer_email', 'pending_offer_via'];
+  'consignor_notes', 'pending_offer_amount', 'pending_offer_email', 'pending_offer_via',
+  'fee_status', 'fee_due_by', 'sale_cancelled_at', 'sale_cancelled_reason', 'consignor_id', 'consignor_paid_at'];
 const ITEM_EMAILS = ['highest_bidder_email', 'sold_to_email', 'make_it_mine_buyer'];
 
 export function ownsRecord(user, doc) {

@@ -2,6 +2,7 @@ import { makeD1 } from './d1shim.js';
 import { handle } from '../../server/router.js';
 import { runTimers } from '../../server/timers.js';
 import { store } from '../../server/store.js';
+import { setCardCharger } from '../../server/fees.js';
 import { expect, test } from 'bun:test';
 
 const env = { DB: makeD1() };
@@ -218,6 +219,50 @@ test('full flow', async () => {
   r = await call('ch', 'POST', 'functions/deleteItems', { ids: [...batch, bId] });
   expect(r.data.deleted).toBe(3); expect(r.data.kept[0].reason).toBe('Sold');
   expect(await s.get('Item', batch[1])).toBeNull();
+
+  // a declined card: 48 hours to fix it, the seller holds the invoice; fixed in time, the seller is told to send it
+  const mimLot = async (title) => {
+    const res = await call('ch', 'POST', 'import/approve', { lots: [{ title, images: ['https://x/1.jpg'], prisometer_start_price: 400, reserve_price: 300, opening_bid: 100 }] });
+    const id = res.data.items[0].id;
+    await s.update('Item', id, { status: 'buy_now', phase_2_end: new Date(Date.now() + 3600e3).toISOString() });
+    await call('buyer', 'POST', 'functions/makeItMine', { itemId: id, action: 'lock' });
+    const c = await call('buyer', 'POST', 'functions/makeItMine', { itemId: id, action: 'confirm' });
+    expect(c.status).toBe(200);
+    return id;
+  };
+  setCardCharger(async () => ({ ok: false, error: 'card_declined' }));
+  const vaseId = await mimLot('Declined Vase');
+  let vase = await s.get('Item', vaseId);
+  expect(vase.status).toBe('sold'); expect(vase.fee_status).toBe('failed');
+  expect(new Date(vase.fee_due_by).getTime() - Date.now()).toBeGreaterThan(47.9 * 3600e3);
+  let mail = await s.all('EmailLog');
+  expect(mail.some((e) => e.to === 'buyer@x.com' && /update your card/.test(e.subject))).toBe(true);
+  expect(mail.some((e) => e.to === 'info@collectivehudson.com' && /card declined/.test(e.subject))).toBe(true);
+  const vaseInv = (await s.filter('Invoice', { item_id: vaseId }))[0];
+  r = await call('ch', 'POST', 'functions/sendInvoiceEmail', { invoiceId: vaseInv.id }); expect(r.status).toBe(409);
+  r = await call('anon', 'GET', 'entities/Item/' + vaseId); expect(r.data.fee_status).toBeUndefined();
+  setCardCharger(async () => ({ ok: true, id: 'ch_test' }));
+  r = await call('buyer', 'POST', 'functions/retryMyFees', {}); expect(r.data.paid).toBe(1);
+  vase = await s.get('Item', vaseId); expect(vase.fee_status).toBe('charged');
+  expect((await s.filter('FeeCharge', { item_id: vaseId }))[0].status).toBe('charged');
+  expect((await s.all('EmailLog')).some((e) => e.to === 'info@collectivehudson.com' && /Fee paid/.test(e.subject))).toBe(true);
+  r = await call('ch', 'POST', 'functions/sendInvoiceEmail', { invoiceId: vaseInv.id }); expect(r.status).toBe(200);
+
+  // not fixed in 48 hours: the sale is cancelled and the lot goes back to the seller, who can relist it
+  setCardCharger(async () => ({ ok: false, error: 'card_declined' }));
+  const bowlId = await mimLot('Declined Bowl');
+  const bowlFee = (await s.filter('FeeCharge', { item_id: bowlId }))[0];
+  await s.update('FeeCharge', bowlFee.id, { due_by: new Date(Date.now() - 1000).toISOString() });
+  await runTimers(env.DB, { force: true });
+  const bowl = await s.get('Item', bowlId);
+  expect(bowl.status).toBe('unsold'); expect(bowl.sold_to_email).toBeNull(); expect(bowl.sale_cancelled_reason).toBe('buyer_fee_unpaid');
+  expect((await s.get('FeeCharge', bowlFee.id)).status).toBe('void');
+  expect((await s.filter('Invoice', { item_id: bowlId }))[0].status).toBe('cancelled');
+  expect((await s.all('EmailLog')).some((e) => e.to === 'info@collectivehudson.com' && /Sale cancelled/.test(e.subject))).toBe(true);
+  r = await call('ch', 'POST', 'functions/publishItems', { ids: [bowlId] });
+  expect(r.data.published.length).toBe(1);
+  expect((await s.get('Item', bowlId)).sale_cancelled_reason).toBeNull();
+  setCardCharger(async () => ({ ok: false, pending: true }));
 
   // admin functions work for super_admin
   await call('ev', 'POST', 'auth/login', { email: 'info@everythingvaluable.com', password: 'ev-password-123' });

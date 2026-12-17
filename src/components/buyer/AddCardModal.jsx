@@ -52,6 +52,8 @@ export default function AddCardModal({ onClose, onSuccess }) {
       return base44.entities.BuyerProfile.create(payload);
     },
     onSuccess: () => {
+      // A new card: any service fee that was declined is tried again
+      base44.functions.invoke("retryMyFees", {}).catch(() => {});
       queryClient.invalidateQueries({ queryKey: ["buyer-profile", user?.email] });
       queryClient.invalidateQueries({ queryKey: ["buyer-profile-bid", user?.email] });
       if (onSuccess) onSuccess();

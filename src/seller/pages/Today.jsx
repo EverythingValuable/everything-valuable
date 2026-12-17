@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { livePriceAt } from "@/lib/prisometer";
 import { Btn, Card, CardHead, PageHeader, Stat, StatusChip, Spinner } from "../ui";
 import { useInvoices, useItems, useMe, useMessages, useProfile, threadsOf } from "../data";
-import { LIVE, endsLabel, money, priceProblem, publishProblems, lotNo } from "../lib";
+import { LIVE, dueLabel, endsLabel, feeHeld, money, priceProblem, publishProblems, saleCancelled, lotNo } from "../lib";
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -35,7 +35,11 @@ export default function Today() {
   const name = profile?.display_name || me?.full_name || "";
   const titleOf = (id) => items.find((i) => i.id === id)?.title;
 
+  const held = items.filter(feeHeld);
+  const cancelled = items.filter(saleCancelled);
   const needs = [];
+  if (held.length) needs.push({ key: "held", urgent: true, title: `${plural(held.length, "buyer")}’s card was declined for the fee`, sub: `${held[0].title}: they have until ${dueLabel(held[0].fee_due_by)}. Hold your invoice.`, to: "/seller/results#sold", action: "See sale" });
+  if (cancelled.length) needs.push({ key: "cancelled", urgent: true, title: `${plural(cancelled.length, "sale")} cancelled: the buyer didn’t pay the fee`, sub: `${cancelled[0].title} is back with you, ready to relist`, to: "/seller/results#unsold", action: "Relist" });
   if (offers.length) needs.push({ key: "offers", urgent: true, title: `${plural(offers.length, "offer")} came in under your reserve`, sub: "Accept or decline. Nothing sells under your reserve without you.", to: "/seller/results", action: "Review offers", primary: true });
   if (threads.length) needs.push({ key: "msgs", urgent: true, title: `${plural(threads.length, "buyer")} asked a question`, sub: threads.slice(0, 2).map((t) => titleOf(t.item_id) || "General question").join(" · "), to: "/seller/messages", action: "Reply" });
   if (mispriced.length) needs.push({ key: "prices", urgent: true, title: `${plural(mispriced.length, "lot")} ${mispriced.length === 1 ? "has" : "have"} prices out of order`, sub: priceProblem(mispriced[0]), to: "/seller/inventory?attention=1", action: "Fix prices" });
@@ -54,7 +58,7 @@ export default function Today() {
 
       <section aria-label="At a glance" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Live now" value={live.length} sub={`${by("first_bids").length} preview · ${by("buy_now").length} Make It Mine · ${by("prisometer").length} PRI$OMETER`} />
-        <Stat label="Needs you" value={offers.length + threads.length + mispriced.length} tone={offers.length + threads.length + mispriced.length ? "amber" : undefined}
+        <Stat label="Needs you" value={offers.length + threads.length + mispriced.length + held.length + cancelled.length} tone={offers.length + threads.length + mispriced.length + held.length + cancelled.length ? "amber" : undefined}
           sub={`${plural(offers.length, "offer")} · ${plural(threads.length, "question")} · ${plural(mispriced.length, "price")}`} />
         <Stat label="Sold this month" value={money(soldMonth.reduce((a, i) => a + (i.sold_price || 0), 0)) || "$0"} sub={`${plural(soldMonth.length, "lot")} · ${plural(unpaid.length, "invoice")} unpaid`} />
         <Stat label="Buyer interest" value={saves} sub={`saves on live lots · ${plural(bids, "bid")}`} />

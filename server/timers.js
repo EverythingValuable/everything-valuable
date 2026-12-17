@@ -4,6 +4,8 @@
 import { store } from './store.js';
 import activatePrisometer from './fns/activatePrisometer.js';
 import checkPrisometerConvergence from './fns/checkPrisometerConvergence.js';
+import { createClientFromRequest } from './shim.js';
+import { expireFees } from './fees.js';
 
 const EVERY_MS = 60000;
 
@@ -37,5 +39,7 @@ export async function runTimers(db, { force = false } = {}) {
 
   const a = await (await activatePrisometer(serviceRequest(db))).json();
   const c = await (await checkPrisometerConvergence(serviceRequest(db))).json();
-  return { opened, activate: a, converge: c };
+  // Declined fees past their 48 hours: the sale is cancelled and the lot goes back to the seller
+  const feesCancelled = await expireFees(createClientFromRequest(serviceRequest(db)));
+  return { opened, activate: a, converge: c, feesCancelled };
 }

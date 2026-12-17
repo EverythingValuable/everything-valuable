@@ -4,14 +4,14 @@ import { Menu, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RoleGuard from "@/components/auth/RoleGuard";
 import { useItems, useMe, useMessages, useProfile, threadsOf } from "./data";
-import { priceProblem, LIVE } from "./lib";
+import { priceProblem, LIVE, feeHeld, saleCancelled } from "./lib";
 
 // The seller workspace: one sidebar for every screen, the page on the right.
 export function useCounts() {
   const { data: me } = useMe();
   const { data: items = [] } = useItems();
   const { data: messages = [] } = useMessages();
-  const offers = items.filter((i) => i.status === "pending_review").length;
+  const offers = items.filter((i) => i.status === "pending_review").length + items.filter((i) => feeHeld(i) || saleCancelled(i)).length;
   const replies = threadsOf(messages, me?.email).filter((t) => t.needsReply).length;
   const prices = items.filter((i) => (LIVE.includes(i.status) || i.status === "scheduled") && priceProblem(i)).length;
   return { total: items.length, offers, replies, prices, needs: offers + replies + prices };

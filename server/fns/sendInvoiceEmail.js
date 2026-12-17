@@ -16,6 +16,11 @@ export default async function handler(req) {
     if (invoice.seller_email !== user.email && !['admin', 'super_admin'].includes(user.role)) {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
+    if (invoice.status === 'cancelled') return Response.json({ error: 'This sale was cancelled.' }, { status: 409 });
+    if (invoice.item_id) {
+      const lot = await base44.asServiceRole.entities.Item.get(invoice.item_id);
+      if (lot?.fee_status === 'failed') return Response.json({ error: 'Hold this invoice: the buyer’s card was declined for the service fee. You’ll get an email when it’s paid.' }, { status: 409 });
+    }
     if (!invoice.buyer_email) {
       return Response.json({ error: 'No buyer email on this invoice.' }, { status: 400 });
     }

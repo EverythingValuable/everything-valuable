@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Btn, Card, Notice, PageHeader, Spinner, Thumb } from "../ui";
 import { useInvoices, useItems, useRefresh } from "../data";
-import { fees, howSold, money, lotNo } from "../lib";
+import { dueLabel, feeHeld, fees, howSold, money, saleCancelled, lotNo } from "../lib";
 
 const INVOICE_TONE = {
   draft: "bg-[#f5f5f4] text-[#404040]",
@@ -30,7 +30,8 @@ export default function Results() {
   const sold = items.filter((i) => i.status === "sold").sort((a, b) => String(b.updated_date).localeCompare(String(a.updated_date)));
   const unsold = items.filter((i) => i.status === "unsold" && !i.returned_to_consignor_at);
   const invoiceFor = (item) => invoices.find((v) => v.item_id === item.id && v.item_price > 0);
-  const drafts = sold.map(invoiceFor).filter((v) => v && ["draft", "pending"].includes(v.status));
+  const drafts = sold.filter((i) => !feeHeld(i)).map(invoiceFor).filter((v) => v && ["draft", "pending"].includes(v.status));
+  const held = sold.filter(feeHeld);
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const soldMonth = sold.filter((i) => new Date(i.updated_date) >= monthStart);
 
@@ -138,6 +139,9 @@ export default function Results() {
           </div>
           {drafts.length > 0 && <Btn size="sm" variant="dark" disabled={!!busy} onClick={() => send(drafts)}>{busy === "send" ? "Sending…" : `Send ${drafts.length} draft ${drafts.length === 1 ? "invoice" : "invoices"}`}</Btn>}
         </div>
+        {held.length > 0 && (
+          <Notice className="mx-5 mb-4">{held.length === 1 ? `The buyer’s card was declined for the service fee on “${held[0].title}”. They have until ${dueLabel(held[0].fee_due_by)} to update it. Hold your invoice: we’ll email you when it’s paid, or if the sale is cancelled and the lot comes back to you.` : `${held.length} buyers’ cards were declined for the service fee. Hold those invoices: each buyer has 48 hours to update their card, and we’ll email you either way.`}</Notice>
+        )}
         {sold.length === 0 ? (
           <p className="m-0 border-t border-[#f0efed] px-5 py-6 text-sm text-[#6b6b6b]">Nothing has sold yet.</p>
         ) : (
@@ -163,9 +167,9 @@ export default function Results() {
                       <td className="px-3 py-3 text-right tabular-nums">{money(item.sold_price)}</td>
                       <td className="px-3 py-3 text-[#525252]">{howSold(item)}</td>
                       <td className="px-3 py-3 text-right font-semibold tabular-nums">{money(receive)}</td>
-                      <td className="px-3 py-3">{inv ? <span className={`rounded-md px-2 py-[3px] text-xs font-medium ${INVOICE_TONE[inv.status] || INVOICE_TONE.draft}`}>{INVOICE_LABEL[inv.status] || inv.status}</span> : <span className="text-xs text-[#6b6b6b]">None yet</span>}</td>
+                      <td className="px-3 py-3">{feeHeld(item) ? <span className="rounded-md bg-[#fff1e0] px-2 py-[3px] text-xs font-medium text-[#8a4207]">Hold: buyer’s card declined · until {dueLabel(item.fee_due_by)}</span> : inv ? <span className={`rounded-md px-2 py-[3px] text-xs font-medium ${INVOICE_TONE[inv.status] || INVOICE_TONE.draft}`}>{INVOICE_LABEL[inv.status] || inv.status}</span> : <span className="text-xs text-[#6b6b6b]">None yet</span>}</td>
                       <td className="px-5 py-3 text-right">
-                        {!inv ? <button type="button" disabled={!!busy} onClick={() => createInvoice(item)} className="text-[13px] font-semibold hover:underline">Make invoice</button>
+                        {feeHeld(item) ? <span className="text-xs text-[#6b6b6b]">Waiting on the buyer</span> : !inv ? <button type="button" disabled={!!busy} onClick={() => createInvoice(item)} className="text-[13px] font-semibold hover:underline">Make invoice</button>
                           : ["draft", "pending"].includes(inv.status) ? (
                             <span className="inline-flex gap-3">
                               <button type="button" onClick={() => setOpen({ item, inv })} className="text-[13px] font-medium text-[#525252] hover:underline">View</button>
@@ -183,7 +187,7 @@ export default function Results() {
         <p className="m-0 border-t border-[#f0efed] px-5 py-3 text-xs text-[#6b6b6b]">You receive = sale price minus the half of the buyer’s service fee credited back to them. The buyer pays the full fee up front.</p>
       </Card>
 
-      <Card aria-labelledby="unsold-h" className="overflow-hidden">
+      <Card id="unsold" aria-labelledby="unsold-h" className="overflow-hidden">
         <div className="flex flex-wrap items-baseline gap-3 border-b border-[#f0efed] px-5 py-4">
           <h2 id="unsold-h" className="m-0 text-base font-semibold">Didn’t sell</h2>
           <span className="text-[13px] text-[#6b6b6b]">{unsold.length ? `${unsold.length} ${unsold.length === 1 ? "lot" : "lots"} reached the end without a sale` : "None"}</span>
@@ -193,7 +197,7 @@ export default function Results() {
             {unsold.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center gap-3 border-b border-[#f0efed] px-5 py-3 last:border-0">
                 <Thumb item={item} size={40} />
-                <span className="min-w-0 flex-1 text-sm font-medium">{item.title} <span className="block text-xs font-normal text-[#6b6b6b]">{[lotNo(item), item.prisometer_start_price ? `PRI$OMETER was ${money(item.prisometer_start_price)}` : null].filter(Boolean).join(" · ")}</span></span>
+                <span className="min-w-0 flex-1 text-sm font-medium">{item.title} <span className={`block text-xs font-normal ${saleCancelled(item) ? "text-[#8a4207]" : "text-[#6b6b6b]"}`}>{[lotNo(item), saleCancelled(item) ? "Sale cancelled: the buyer didn’t pay the fee within 48 hours" : item.prisometer_start_price ? `PRI$OMETER was ${money(item.prisometer_start_price)}` : null].filter(Boolean).join(" · ")}</span></span>
                 <Btn size="sm" variant="dark" to={`/seller/item/${item.id}?relist=1`}>Relist with new prices</Btn>
                 {item.consignor_name && <Btn size="sm" disabled={!!busy} onClick={() => returnLot(item)}>Return to consignor</Btn>}
               </li>

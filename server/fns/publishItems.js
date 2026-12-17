@@ -36,6 +36,7 @@ export default async function handler(req) {
         highest_bid: 0, highest_bidder_email: null, bid_count: 0,
         sold_price: null, sold_to_email: null, sold_via: null,
         pending_offer_amount: null, pending_offer_email: null, pending_offer_via: null,
+        fee_status: null, fee_due_by: null, sale_cancelled_at: null, sale_cancelled_reason: null,
         make_it_mine_active: false, make_it_mine_buyer: null, make_it_mine_expires: null,
         current_price: item.prisometer_start_price,
         phase_2_duration_hours: Number(item.phase_2_duration_hours) || 72,

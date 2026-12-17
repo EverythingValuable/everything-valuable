@@ -98,3 +98,8 @@ export async function inBatches(invoke, name, ids, extra = {}, size = 20, onProg
   }
   return total;
 }
+
+// The buyer's fee: declined and waiting (48 hours), or the sale was cancelled because it wasn't paid
+export const feeHeld = (i) => i.status === "sold" && i.fee_status === "failed";
+export const saleCancelled = (i) => i.status === "unsold" && i.sale_cancelled_reason === "buyer_fee_unpaid" && Date.now() - new Date(i.sale_cancelled_at || 0).getTime() < 14 * 864e5;
+export const dueLabel = (iso) => new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
