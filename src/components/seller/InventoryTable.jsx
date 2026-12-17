@@ -13,6 +13,8 @@ import {
 import { formatDistanceToNow, isPast, subDays } from "date-fns";
 import ItemRowMenu from "./ItemRowMenu";
 import AdvancedFiltersPanel from "./AdvancedFiltersPanel";
+import ReservesUpload from "./ReservesUpload";
+import { useQuery } from "@tanstack/react-query";
 
 // ─── Image Lightbox ─────────────────────────────────────────────────────────
 function ImageLightbox({ images, startIndex, onClose }) {
@@ -170,6 +172,9 @@ export default function InventoryTable({ items, view, limit }) {
   const [selected, setSelected] = useState(new Set());
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState("");
+  // Which sale to show: "" = everything, "__single" = listings added one at a time
+  const [saleFilter, setSaleFilter] = useState("");
+  const [showReserves, setShowReserves] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("active");
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -244,7 +249,23 @@ export default function InventoryTable({ items, view, limit }) {
     const matchOwnership = !af.ownershipType || item.ownership_type === af.ownershipType;
     const matchCondition = !af.condition || item.condition === af.condition;
     const matchBids = !af.hasBids || (af.hasBids === "yes" ? (item.bid_count || 0) > 0 : (item.bid_count || 0) === 0);
-    return matchQ && matchCat && matchStatus && matchPriceMin && matchPriceMax && matchDate && matchOwnership && matchCondition && matchBids;
+    const matchSale = !saleFilter || (saleFilter === "__single" ? !item.sale_ref : item.sale_ref === saleFilter);
+    return matchSale && matchQ && matchCat && matchStatus && matchPriceMin && matchPriceMax && matchDate && matchOwnership && matchCondition && matchBids;
+  });
+
+  const sales = Object.values(items.reduce((acc, i) => {
+    if (!i.sale_ref) return acc;
+    acc[i.sale_ref] = acc[i.sale_ref] || { ref: i.sale_ref, title: i.sale_title || i.sale_ref, count: 0 };
+    acc[i.sale_ref].count++;
+    return acc;
+  }, {}));
+  const singleCount = items.filter(i => !i.sale_ref).length;
+  const currentSale = sales.find(s => s.ref === saleFilter);
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => base44.auth.me(), staleTime: 300000 });
+  const { data: sellerProfile } = useQuery({
+    queryKey: ["seller-profile-reserves", me?.email],
+    queryFn: () => base44.entities.SellerProfile.filter({ user_email: me.email }).then(r => r[0] || null),
+    enabled: !!me?.email && !!currentSale,
   });
 
   const effectiveLimit = limit || Infinity;
@@ -309,6 +330,29 @@ export default function InventoryTable({ items, view, limit }) {
           </Link>
         </div>
       </div>
+
+      {/* ── Sales: switch between the sales you've brought over and single listings ── */}
+      {!limit && sales.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {[{ ref: "", title: "All lots", count: items.length }, ...sales, ...(singleCount ? [{ ref: "__single", title: "Single listings", count: singleCount }] : [])].map(s => (
+            <button
+              key={s.ref || "all"}
+              onClick={() => { setSaleFilter(s.ref); setShowReserves(false); setSelected(new Set()); resetPage(); }}
+              className={`h-8 px-3 text-[12px] border transition-colors ${saleFilter === s.ref ? "bg-foreground text-background border-foreground" : "bg-white border-border text-muted-foreground hover:text-foreground"}`}
+            >
+              {s.title} <span className="opacity-60 tabular-nums">{s.count}</span>
+            </button>
+          ))}
+          {currentSale && !showReserves && (
+            <Button variant="outline" size="sm" className="h-8 text-[12px] ml-auto" onClick={() => setShowReserves(true)}>
+              Add reserves from your records
+            </Button>
+          )}
+        </div>
+      )}
+      {currentSale && showReserves && (
+        <ReservesUpload saleRef={currentSale.ref} saleTitle={currentSale.title} profile={sellerProfile} onClose={() => setShowReserves(false)} />
+      )}
 
       {/* ── Filters ── */}
       <div className="flex flex-wrap gap-2 items-center">

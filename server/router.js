@@ -4,7 +4,7 @@ import { ensureSchema, store } from './store.js';
 import { currentUser, checkPassword, setPassword, createSession, destroySession, sessionCookie, normEmail, isAdmin, isSeller } from './auth.js';
 import { canRead, canCreate, canWrite, canDelete, sanitize, stampOwnership, placeOf } from './permissions.js';
 import { FUNCTIONS } from './fns/index.js';
-import { fetchCatalog, fetchDetails, approveLots, refreshImported } from './importer.js';
+import { fetchCatalog, fetchDetails, approveLots, refreshImported, applyReserves, listSales } from './importer.js';
 import { runTimers } from './timers.js';
 import { classifyLots, fetchFacets } from './classify.js';
 import * as classifier from './classify.js';
@@ -220,6 +220,12 @@ export async function handle(request, env, ctx) {
       }
       if (parts[1] === 'refresh' && method === 'POST') {
         return json(await refreshImported(db, user));
+      }
+      if (parts[1] === 'reserves' && method === 'POST') {
+        try { return json(await applyReserves(db, user, body)); } catch (e) { return fail(e.status || 500, e.message); }
+      }
+      if (parts[1] === 'sales' && method === 'GET') {
+        return json(await listSales(db, user));
       }
       if (parts[1] === 'approve' && method === 'POST') {
         const [profile] = await s.filter('SellerProfile', { user_email: user.email });

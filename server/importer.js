@@ -214,6 +214,10 @@ export async function approveLots(db, user, sellerProfile, body) {
       lot_number: lot.lot_number ? String(lot.lot_number) : '',
       inventory_number: lot.inventory_number || (lot.source_id ? `${lot.source === 'liveauctioneers' ? 'LA' : 'SS'}-${lot.source_id}` : ''),
       source_ref: ref,
+      // which sale the lot came from, so a seller can switch between sales
+      sale_ref: lot.sale_ref ? String(lot.sale_ref).slice(0, 120) : null,
+      sale_title: lot.sale_title ? String(lot.sale_title).slice(0, 200) : null,
+      original_start_price: num(lot.original_start_price) || null,
       seller_email: user.email,
       seller_name: sellerProfile?.display_name || user.full_name || '',
       ownership_type: 'owned',
@@ -237,4 +241,65 @@ export async function approveLots(db, user, sellerProfile, body) {
     if (status === 'draft') result.drafts++; else if (status === 'scheduled') result.scheduled++; else result.live++;
   }
   return result;
+}
+
+
+// ── Reserves from the seller's own records ──────────────────────────
+// rows: [{ lot, reserve, start }] read from the seller's spreadsheet in the browser
+// (only those three numbers are sent). Matched by lot number within one sale.
+export function normLot(v) {
+  return String(v ?? '').trim().replace(/^0+(?=\d)/, '').toLowerCase();
+}
+
+export async function applyReserves(db, user, body) {
+  const s = store(db);
+  const saleRef = String(body.sale_ref || '');
+  const useStart = !!body.use_start_when_missing;
+  const apply = !!body.apply;
+  const rows = Array.isArray(body.rows) ? body.rows.slice(0, 5000) : [];
+  if (!saleRef) throw Object.assign(new Error('Pick the sale these reserves belong to.'), { status: 400 });
+
+  const mine = (await s.filter('Item', { seller_email: user.email })).filter((i) => i.sale_ref === saleRef);
+  const byLot = new Map(mine.map((i) => [normLot(i.lot_number), i]));
+  const out = { lots_in_sale: mine.length, matched: 0, updated: 0, unmatched_rows: 0, no_reserve: [], above_price: [], opening_at_price: [], locked: [], not_in_file: 0 };
+  const seen = new Set();
+
+  for (const r of rows) {
+    const it = byLot.get(normLot(r.lot));
+    if (!it) { out.unmatched_rows++; continue; }
+    seen.add(it.id);
+    out.matched++;
+    const start = num(r.start);
+    let reserve = num(r.reserve);
+    if (!reserve && useStart && start) reserve = start;
+    const line = { id: it.id, lot: it.lot_number, title: it.title, price: it.prisometer_start_price || 0 };
+    if (!reserve) { out.no_reserve.push(line); continue; }
+    if (['sold', 'pending_review'].includes(it.status)) { out.locked.push(line); continue; }
+    const opening = start ? Math.min(start, reserve) : null;
+    if (line.price && reserve > line.price) out.above_price.push({ ...line, reserve });
+    else if (line.price && opening && opening >= line.price) out.opening_at_price.push({ ...line, opening });
+    if (apply) {
+      const patch = { reserve_price: reserve };
+      if (opening) patch.opening_bid = opening;
+      if (start && !it.original_start_price) patch.original_start_price = start;
+      await s.update('Item', it.id, patch);
+      out.updated++;
+    }
+  }
+  out.not_in_file = mine.filter((i) => !seen.has(i.id)).length;
+  return out;
+}
+
+// The sales a seller has brought over, with lot counts
+export async function listSales(db, user) {
+  const s = store(db);
+  const sales = new Map();
+  let single = 0;
+  for (const i of await s.filter('Item', { seller_email: user.email })) {
+    if (!i.sale_ref) { single++; continue; }
+    const cur = sales.get(i.sale_ref) || { sale_ref: i.sale_ref, sale_title: i.sale_title || i.sale_ref, lots: 0 };
+    cur.lots++;
+    sales.set(i.sale_ref, cur);
+  }
+  return { sales: [...sales.values()], single };
 }
