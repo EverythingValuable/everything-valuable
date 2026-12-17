@@ -26,8 +26,8 @@ test("reserves from a seller's file, matched by lot number within one sale", asy
   r = await applyReserves(db, me, { sale_ref: "liveauctioneers:1", rows, use_start_when_missing: true, apply: true });
   expect(r.updated).toBe(2);
   const A = await s.get("Item", a.id), B = await s.get("Item", b.id);
-  expect(A.reserve_price).toBe(550); expect(A.opening_bid).toBe(200);
-  expect(B.reserve_price).toBe(400); expect(B.opening_bid).toBe(400);   // no reserve on file: the starting bid was the reserve
+  expect(A.reserve_price).toBe(550); expect(A.opening_bid).toBeUndefined();   // reserves only
+  expect(B.reserve_price).toBe(400);   // no reserve on file: the starting bid was the reserve
   expect((await s.get("Item", c.id)).reserve_price).toBe(140);          // untouched
 
   const sales = await listSales(db, me);

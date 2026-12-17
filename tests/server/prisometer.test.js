@@ -19,8 +19,8 @@ test("a buyer's copy moves at the same speed as the seller's, without the floor 
   expect(dropPerHour(lot)).toBe(470);
 });
 
-test("opening bid: seller's choice, else half the low estimate, never above the PRI$OMETER price", () => {
-  expect(openingBid({ prisometer_start_price: 1000, estimated_low: 1000 })).toBe(500);
+test("opening bid: the seller's own number, never above the PRI$OMETER price", () => {
+  expect(openingBid({ prisometer_start_price: 1000, estimated_low: 600 })).toBe(600);   // older Listing Studio listings
   expect(openingBid({ prisometer_start_price: 1000, opening_bid: 400 })).toBe(400);
   expect(openingBid({ prisometer_start_price: 1000, opening_bid: 1500 })).toBe(1000);
   expect(openingBid({ prisometer_start_price: 1000 })).toBe(1000);

@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, Link2, FileSpreadsheet, Loader2, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { parseCSV, readReserves } from "@/lib/csv";
+import { gridKeyDown, selectOnFocus } from "@/lib/gridNav";
 import { SUBCATEGORIES } from "@/lib/categoryConfig";
 
 // Bring a past sale over: paste a LiveAuctioneers catalog link (or drop a spreadsheet),
@@ -60,7 +61,7 @@ const COLS = {
   dimensions: [/dimension|measurement|size/i],
   sold: [/^(sold|status|result)$/i],
   hammer: [/hammer|price realized|sale price|sold price/i],
-  opening: [/^start ?bid$/i, /^start(ing)? ?(price|bid)$/i, /^opening( bid)?$/i],
+  opening: [/^opening( bid)?$/i],
   asking: [/pri\$?ometer/i, /^asking( price)?$/i],
   sale: [/^sale ?(name|title)$/i],
   reserve: [/^reserve( price)?$/i],
@@ -88,33 +89,34 @@ function rowsToLots(rows, fileName) {
       images, dimensions: get(r, "dimensions"), maker: get(r, "maker"),
       category_hint: get(r, "category"), sold, sale_price: hammer || null,
       asking_hint: num(get(r, "asking")), reserve_hint: num(get(r, "reserve")),
-      original_start_price: num(get(r, "opening")) || null, sale_name: get(r, "sale"),
+      opening_hint: num(get(r, "opening")), sale_name: get(r, "sale"),
     };
   }).filter((l) => l.title);
 }
 
-// Opening bid: where the lot started online (or the sheet's starting bid), never above the reserve
+// The seller types the opening bid; nothing is carried over from the old sale
 function openingFor(l) {
-  let open = num(l.original_start_price);
-  if (open && num(l.reserve)) open = Math.min(open, num(l.reserve));
-  return open || null;
+  return num(l.opening) || null;
 }
 
 // What's wrong with a lot's prices, in words, or null
 function priceProblem(l) {
   const price = num(l.start), reserve = num(l.reserve), open = openingFor(l);
+  if (!open) return "Needs an opening bid";
   if (!price) return "Needs a PRI$OMETER price";
   if (!reserve) return "Needs a reserve";
   if (reserve > price) return "Reserve is above the PRI$OMETER price";
-  if (open && open >= price) return "PRI$OMETER price must be above the opening bid";
+  if (open > reserve) return "Opening bid is above the reserve";
+  if (open >= price) return "PRI$OMETER price must be above the opening bid";
   return null;
 }
 
 function withDefaults(lots) {
   return lots.map((l) => {
     const start = l.asking_hint ? String(l.asking_hint) : "";
+    const opening = l.opening_hint ? String(l.opening_hint) : "";
     const reserve = l.reserve_hint ? String(l.reserve_hint) : "";
-    return { ...l, selected: !l.sold, category: CATEGORIES.some(([c]) => c === l.category_hint) ? l.category_hint : guessCategory(`${l.title} ${l.short_description || ""}`), start, reserve };
+    return { ...l, opening, selected: !l.sold, category: CATEGORIES.some(([c]) => c === l.category_hint) ? l.category_hint : guessCategory(`${l.title} ${l.short_description || ""}`), start, reserve };
   });
 }
 
@@ -176,7 +178,7 @@ export default function ImportCatalog() {
       matched++;
       const reserve = x.reserve || (useStart ? x.start : 0);
       if (!reserve) missing++;
-      return { ...l, reserve: reserve ? String(reserve) : l.reserve, original_start_price: x.start || l.original_start_price };
+      return { ...l, reserve: reserve ? String(reserve) : l.reserve };
     }));
     setReserveFile({ name: file.name, file, matched, missing });
   };
@@ -263,7 +265,7 @@ export default function ImportCatalog() {
           source: l.source, source_id: l.source_id, lot_number: l.lot_number, title: l.title, category: l.category,
           description, keywords: d.keywords || "", dimensions: d.dimensions || l.dimensions || "", condition_notes: d.condition_notes || "", provenance: d.provenance || "",
           maker: l.maker || "", subcategory: l.subcategory || null, period: l.period || null, style: l.style || null, images: l.images, estimated_low: l.estimated_low, estimated_high: l.estimated_high,
-          prisometer_start_price: num(l.start), reserve_price: num(l.reserve), opening_bid: openingFor(l), original_start_price: num(l.original_start_price) || null,
+          prisometer_start_price: num(l.start), reserve_price: num(l.reserve), opening_bid: openingFor(l),
           sale_ref: saleRef, sale_title: saleTitle, below_reserve_percent: Number(timing.below),
           first_bids_duration_hours: Number(timing.p1), phase_2_duration_hours: Number(timing.p2), prisometer_duration_hours: Number(timing.p3),
           start_at: startAt,
@@ -374,12 +376,12 @@ export default function ImportCatalog() {
               <div className="space-y-4">
                 <div>
                   <h3 className="font-semibold">Prices</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">You set the price for each lot in the list below. Each lot needs:</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">You type the prices for each lot in the list below, like a spreadsheet: Tab moves across, Enter moves down. Your original estimate is shown beside each lot. Each lot needs:</p>
                 </div>
                 <dl className="space-y-2 text-sm">
                   <div className="flex gap-3"><dt className="w-36 shrink-0 font-medium">PRI$OMETER price</dt><dd className="text-muted-foreground">Your asking price, shown from the start. Make It Mine buys at it. Keep it above the reserve.</dd></div>
                   <div className="flex gap-3"><dt className="w-36 shrink-0 font-medium">Reserve</dt><dd className="text-muted-foreground">The least you’ll accept. Buyers never see it.</dd></div>
-                  <div className="flex gap-3"><dt className="w-36 shrink-0 font-medium">Opening bid</dt><dd className="text-muted-foreground">Where the lot started online. We bring it over as is, so buyers see the same number they saw before.</dd></div>
+                  <div className="flex gap-3"><dt className="w-36 shrink-0 font-medium">Opening bid</dt><dd className="text-muted-foreground">Where bidding starts. At or under the reserve.</dd></div>
                 </dl>
                 <div className="flex items-center justify-between gap-4">
                   <div className="min-w-0">
@@ -392,7 +394,7 @@ export default function ImportCatalog() {
                 </div>
                 <div className="rounded-lg bg-neutral-50 p-4 space-y-2">
                   <p className="text-sm font-medium">Reserves from your records</p>
-                  <p className="text-xs text-muted-foreground">Drop the CSV your auction software exports. We read only the lot number, reserve and starting bid, and match by lot number.</p>
+                  <p className="text-xs text-muted-foreground">Drop the CSV your auction software exports. We read only the lot number and reserve (and the starting bid, if you tick the box below), and match by lot number.</p>
                   <label className="flex items-center gap-2 text-xs">
                     <input type="checkbox" checked={useStartAsReserve} onChange={(e) => { setUseStartAsReserve(e.target.checked); if (reserveFile) loadReserves(reserveFile.file, e.target.checked); }} />
                     If a lot has no reserve, use its starting bid as the reserve
@@ -452,17 +454,17 @@ export default function ImportCatalog() {
                 </div>
               </div>
 
-              <div className="hidden md:grid grid-cols-[28px_72px_minmax(0,1fr)_180px_120px_110px_110px] gap-4 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <span /><span /><span>Lot</span><span>Category</span><span>Estimate</span><span>PRI$OMETER price</span><span>Reserve</span>
+              <div className="hidden md:grid grid-cols-[28px_64px_minmax(0,1fr)_170px_120px_100px_110px_100px] gap-4 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span /><span /><span>Lot</span><span>Category</span><span>Your estimate</span><span>Opening bid</span><span>PRI$OMETER price</span><span>Reserve</span>
               </div>
-              <ul className="border-t border-border">
+              <ul className="border-t border-border" data-grid>
                 {visible.map((l) => {
                   const issue = l.selected ? priceProblem(l) : null;
                   const bad = !!issue;
                   return (
-                    <li key={l.source_id} className={cn("grid grid-cols-[28px_72px_minmax(0,1fr)] md:grid-cols-[28px_72px_minmax(0,1fr)_180px_120px_110px_110px] gap-x-4 gap-y-2 items-center px-3 py-3 border-b border-border", l.selected && "bg-secondary/40", l.done && "opacity-50")}>
+                    <li key={l.source_id} className={cn("grid grid-cols-[28px_72px_minmax(0,1fr)] md:grid-cols-[28px_64px_minmax(0,1fr)_170px_120px_100px_110px_100px] gap-x-4 gap-y-2 items-center px-3 py-3 border-b border-border", l.selected && "bg-secondary/40", l.done && "opacity-50")}>
                       <input type="checkbox" aria-label={`Select ${l.title}`} checked={!!l.selected} disabled={l.done} onChange={(e) => setLot(l.i, { selected: e.target.checked })} />
-                      <div className="w-[72px] h-[72px] bg-white border border-border flex items-center justify-center overflow-hidden">
+                      <div className="w-[64px] h-[64px] bg-white border border-border flex items-center justify-center overflow-hidden">
                         {l.images?.[0] ? <img src={l.images[0].replace("width=1600", "width=200")} alt="" loading="lazy" className="max-w-full max-h-full object-contain" /> : <span className="text-[10px] text-muted-foreground">No photo</span>}
                       </div>
                       <div className="min-w-0">
@@ -486,12 +488,24 @@ export default function ImportCatalog() {
                         {l.period && <p className="text-[11px] text-muted-foreground">{l.period}{l.style ? ` · ${l.style}` : ""}</p>}
                       </div>
                       <div className="col-start-3 md:col-start-auto text-sm text-muted-foreground tabular-nums">
-                        <p>{money(l.estimated_low)}{l.estimated_high ? ` – ${money(l.estimated_high)}` : ""}</p>
-                        {openingFor(l) && <p className="text-[11px]">Opens at {money(openingFor(l))}</p>}
+                        <p>{l.estimated_low ? <>{money(l.estimated_low)}{l.estimated_high ? ` – ${money(l.estimated_high)}` : ""}</> : "—"}</p>
                       </div>
-                      <input aria-label="PRI$OMETER price" inputMode="numeric" className={cn(field, "col-start-3 md:col-start-auto tabular-nums", bad && "border-destructive")} value={l.start} onChange={(e) => setLot(l.i, { start: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="$" />
-                      <input aria-label="Reserve" inputMode="numeric" className={cn(field, "col-start-3 md:col-start-auto tabular-nums", bad && "border-destructive")} value={l.reserve} onChange={(e) => setLot(l.i, { reserve: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="$" />
-                      {issue && <p className="col-start-3 md:col-span-7 md:col-start-3 text-[11px] text-destructive">{issue}</p>}
+                      {[["opening", "Opening bid"], ["start", "PRI$OMETER price"], ["reserve", "Reserve"]].map(([k, label]) => (
+                        <input
+                          key={k}
+                          aria-label={`${label} for lot ${l.lot_number || l.title}`}
+                          inputMode="numeric"
+                          data-col={k}
+                          disabled={l.done}
+                          className={cn(field, "col-start-3 md:col-start-auto tabular-nums text-right", bad && !num(l[k]) && "border-destructive")}
+                          value={l[k] || ""}
+                          onChange={(e) => setLot(l.i, { [k]: e.target.value.replace(/[^0-9.]/g, ""), selected: true })}
+                          onKeyDown={gridKeyDown}
+                          onFocus={selectOnFocus}
+                          placeholder="$"
+                        />
+                      ))}
+                      {issue && <p className="col-start-3 md:col-span-6 md:col-start-3 text-[11px] text-destructive">{issue}</p>}
                     </li>
                   );
                 })}

@@ -272,7 +272,7 @@ export default function ListingStudio() {
     condition: "very_good", provenance: "",
     description: "", short_description: "", condition_notes: "",
     shipping_notes: "", marks: "", terms_and_conditions: "",
-    first_bids_duration_hours: 168, prisometer_start_price: "",
+    first_bids_duration_hours: 168, prisometer_start_price: "", opening_bid: "",
     reserve_price: "", below_reserve_percent: 10,
     prisometer_duration_hours: 168,
     phase_2_duration_hours: 72, anti_snipe_window_minutes: 10,
@@ -352,6 +352,8 @@ export default function ListingStudio() {
           terms_and_conditions: item.terms_and_conditions || "",
           first_bids_duration_hours: item.first_bids_duration_hours || 168,
           prisometer_start_price: item.prisometer_start_price || "",
+          // older listings kept the opening bid in estimated_low
+          opening_bid: item.opening_bid || item.estimated_low || "",
           reserve_price: item.reserve_price || "",
           below_reserve_percent: item.below_reserve_percent || 10,
           prisometer_duration_hours: item.prisometer_duration_hours || 168,
@@ -484,7 +486,7 @@ export default function ListingStudio() {
     condition_notes: form.condition_notes,
     shipping_notes: form.shipping_notes || sellerProfile?.shipping_info || undefined,
     terms_and_conditions: form.terms_and_conditions || sellerProfile?.terms_and_conditions || undefined,
-    estimated_low: +form.estimated_low || 0,
+    opening_bid: +form.opening_bid || 0,
     prisometer_start_price: +form.prisometer_start_price || 0,
     reserve_price: +form.reserve_price || 0,
     below_reserve_percent: form.below_reserve_percent,
@@ -623,6 +625,11 @@ export default function ListingStudio() {
     { key: "description",           label: "Full description",  pass: (f) => (f.description?.trim()?.length || 0) > 30 },
     { key: "condition",             label: "Condition grade",   pass: (f) => !!f.condition },
     { key: "prisometer_start_price",label: "PRI$OMETER price",  pass: (f) => !!f.prisometer_start_price && +f.prisometer_start_price > 0 },
+    { key: "opening_bid",           label: "Opening bid",       pass: (f) => +f.opening_bid > 0 },
+    { key: "reserve_price",         label: "Reserve",           pass: (f) => +f.reserve_price > 0 },
+    { key: "reserve_vs_price",      label: "Reserve at or under the PRI$OMETER price", pass: (f) => !(+f.reserve_price > +f.prisometer_start_price) },
+    { key: "opening_vs_reserve",    label: "Opening bid at or under the reserve",      pass: (f) => !(+f.opening_bid > +f.reserve_price && +f.reserve_price > 0) },
+    { key: "opening_vs_price",      label: "Opening bid under the PRI$OMETER price",   pass: (f) => !(+f.opening_bid >= +f.prisometer_start_price && +f.prisometer_start_price > 0) },
   ];
 
   const validateForPublish = () => {
@@ -1259,8 +1266,8 @@ export default function ListingStudio() {
               "Overpricing can reduce early interest — a strong starting price should create urgency, not scare buyers away",
             ]} />
             <div className="grid grid-cols-1 gap-8">
-              <Field label="1stBids™ Start Price" required hint="where bidding begins" infoTip="The opening bid price for the 1stBids™ preview phase. Buyers will be able to place bids starting at this amount.">
-                <PriceInput placeholder="1,000" value={form.estimated_low} onChange={e => set("estimated_low", e.target.value)} />
+              <Field label="Opening Bid" required hint="where bidding begins" infoTip="The lowest first bid in the 1stBid$ preview. Keep it at or under your reserve, and under the PRI$OMETER price so buyers have room to bid.">
+                <PriceInput placeholder="1,000" value={form.opening_bid} onChange={e => set("opening_bid", e.target.value)} />
               </Field>
               <Field label="Prisometer™ Price" required hint="shown to buyers" infoTip="This is the publicly visible asking price buyers see. Set it near the high end of what a serious buyer might pay — it signals value and creates urgency. The price can drop below reserve if bids come in under your threshold.">
                 <PriceInput placeholder="9,000" value={form.prisometer_start_price} onChange={e => set("prisometer_start_price", e.target.value)} />

@@ -73,10 +73,11 @@ export function tidyDown(n) {
   return Math.max(step, Math.floor(n / step) * step);
 }
 
-// Lowest first bid: what the seller set, else half the low estimate; never above the PRI$OMETER price
+// Lowest first bid: what the seller set (older Listing Studio listings kept it in estimated_low);
+// never above the PRI$OMETER price
 export function openingBid(item) {
   const price = item.prisometer_start_price || 0;
-  let open = item.opening_bid > 0 ? item.opening_bid : (item.estimated_low > 0 ? tidyDown(item.estimated_low * 0.5) : 0);
+  let open = item.opening_bid > 0 ? item.opening_bid : (item.estimated_low > 0 ? item.estimated_low : 0);
   if (price > 0 && (!open || open > price)) open = price;
   return open || 0;
 }

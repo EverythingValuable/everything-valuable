@@ -65,7 +65,7 @@ test('full flow', async () => {
 
   // approve: one bad (reserve > start), one good now, one scheduled
   r = await call('ch', 'POST', 'import/approve', { lots: [
-    { source: 'liveauctioneers', source_id: '1001', title: 'Galle Cameo Lamp', category: 'decorative_art', images: ['a'], prisometer_start_price: 11000, reserve_price: 7000, estimated_low: 10000, estimated_high: 15000, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 10 },
+    { source: 'liveauctioneers', source_id: '1001', title: 'Galle Cameo Lamp', category: 'decorative_art', images: ['a'], prisometer_start_price: 11000, reserve_price: 7000, estimated_low: 10000, estimated_high: 15000, opening_bid: 5000, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 10 },
     { title: 'Bad', prisometer_start_price: 100, reserve_price: 500 },
     { title: 'Later', prisometer_start_price: 100, reserve_price: 50, start_at: new Date(Date.now() + 2 * 3600e3).toISOString() },
   ] });
@@ -148,9 +148,9 @@ test('full flow', async () => {
   expect((await s.get('Item', laterId)).status).toBe('first_bids');
 
   // phase 3 below reserve -> pending_review, no invoice, offer recorded
-  r = await call('ch', 'POST', 'import/approve', { lots: [{ title: 'Bronze', prisometer_start_price: 1000, reserve_price: 800, estimated_low: 1000, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 1 }] });
+  r = await call('ch', 'POST', 'import/approve', { lots: [{ title: 'Bronze', prisometer_start_price: 1000, reserve_price: 800, opening_bid: 500, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 1 }] });
   const bId = r.data.items[0].id;
-  // the first bid can't go under the opening bid (half the $1,000 low estimate)
+  // the first bid can't go under the seller's opening bid
   r = await call('b2', 'POST', 'functions/placeBid', { itemId: bId, amount: 400 });
   expect(r.status).toBe(400); expect(r.data.error).toContain('$500');
   r = await call('b2', 'POST', 'functions/placeBid', { itemId: bId, amount: 500 });

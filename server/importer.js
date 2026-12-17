@@ -275,14 +275,12 @@ export async function applyReserves(db, user, body) {
     const line = { id: it.id, lot: it.lot_number, title: it.title, price: it.prisometer_start_price || 0 };
     if (!reserve) { out.no_reserve.push(line); continue; }
     if (['sold', 'pending_review'].includes(it.status)) { out.locked.push(line); continue; }
-    const opening = start ? Math.min(start, reserve) : null;
+    // Reserves only: the seller types the opening bid and PRI$OMETER price themselves
+    const opening = it.opening_bid || 0;
     if (line.price && reserve > line.price) out.above_price.push({ ...line, reserve });
     else if (line.price && opening && opening >= line.price) out.opening_at_price.push({ ...line, opening });
     if (apply) {
-      const patch = { reserve_price: reserve };
-      if (opening) patch.opening_bid = opening;
-      if (start && !it.original_start_price) patch.original_start_price = start;
-      await s.update('Item', it.id, patch);
+      await s.update('Item', it.id, { reserve_price: reserve });
       out.updated++;
     }
   }

@@ -14,6 +14,7 @@ import { formatDistanceToNow, isPast, subDays } from "date-fns";
 import ItemRowMenu from "./ItemRowMenu";
 import AdvancedFiltersPanel from "./AdvancedFiltersPanel";
 import ReservesUpload from "./ReservesUpload";
+import PriceEditor from "./PriceEditor";
 import { useQuery } from "@tanstack/react-query";
 
 // ─── Image Lightbox ─────────────────────────────────────────────────────────
@@ -175,6 +176,7 @@ export default function InventoryTable({ items, view, limit }) {
   // Which sale to show: "" = everything, "__single" = listings added one at a time
   const [saleFilter, setSaleFilter] = useState("");
   const [showReserves, setShowReserves] = useState(false);
+  const [editPrices, setEditPrices] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("active");
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -332,9 +334,9 @@ export default function InventoryTable({ items, view, limit }) {
       </div>
 
       {/* ── Sales: switch between the sales you've brought over and single listings ── */}
-      {!limit && sales.length > 0 && (
+      {!limit && (
         <div className="flex flex-wrap items-center gap-2">
-          {[{ ref: "", title: "All lots", count: items.length }, ...sales, ...(singleCount ? [{ ref: "__single", title: "Single listings", count: singleCount }] : [])].map(s => (
+          {sales.length > 0 && [{ ref: "", title: "All lots", count: items.length }, ...sales, ...(singleCount ? [{ ref: "__single", title: "Single listings", count: singleCount }] : [])].map(s => (
             <button
               key={s.ref || "all"}
               onClick={() => { setSaleFilter(s.ref); setShowReserves(false); setSelected(new Set()); resetPage(); }}
@@ -343,11 +345,18 @@ export default function InventoryTable({ items, view, limit }) {
               {s.title} <span className="opacity-60 tabular-nums">{s.count}</span>
             </button>
           ))}
-          {currentSale && !showReserves && (
-            <Button variant="outline" size="sm" className="h-8 text-[12px] ml-auto" onClick={() => setShowReserves(true)}>
-              Add reserves from your records
-            </Button>
-          )}
+          <div className="ml-auto flex items-center gap-2">
+            {currentSale && !showReserves && (
+              <Button variant="outline" size="sm" className="h-8 text-[12px]" onClick={() => setShowReserves(true)}>
+                Add reserves from your records
+              </Button>
+            )}
+            {!editPrices && (
+              <Button variant="outline" size="sm" className="h-8 text-[12px]" onClick={() => setEditPrices(true)}>
+                Edit prices
+              </Button>
+            )}
+          </div>
         </div>
       )}
       {currentSale && showReserves && (
@@ -401,8 +410,11 @@ export default function InventoryTable({ items, view, limit }) {
         </div>
       )}
 
+      {/* ── Spreadsheet-style price editing for everything currently shown ── */}
+      {editPrices && <PriceEditor items={filtered} onClose={() => setEditPrices(false)} />}
+
       {/* ── Catalog Records ── */}
-      {displayed.length > 0 && (
+      {!editPrices && displayed.length > 0 && (
         <div className="border border-neutral-200 bg-white divide-y divide-neutral-100">
           {displayed.map((item) => {
             const price = itemPriceDisplay(item);
@@ -632,7 +644,7 @@ export default function InventoryTable({ items, view, limit }) {
       {lightbox && <ImageLightbox images={lightbox.images} startIndex={lightbox.startIndex} onClose={() => setLightbox(null)} />}
 
       {/* ── Pagination ── */}
-      {filtered.length > 0 && (
+      {!editPrices && filtered.length > 0 && (
         <div className="flex items-center justify-between pt-2 flex-wrap gap-3">
           <p className="text-[12px] text-muted-foreground">
             Showing {((page - 1) * pageSize) + 1}–{Math.min(page * pageSize, filtered.length)} of {filtered.length.toLocaleString()} items
