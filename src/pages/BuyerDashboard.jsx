@@ -12,7 +12,7 @@ import BuyerProfileForm from "@/components/buyer/BuyerProfileForm";
 import ActiveBidRow from "@/components/buyer/ActiveBidRow";
 import RecommendedItems from "@/components/buyer/RecommendedItems";
 import ItemCard from "@/components/shared/ItemCard";
-import PurchaseCard from "@/components/buyer/PurchaseCard";
+import PurchaseCard, { AwaitingInvoiceCard } from "@/components/buyer/PurchaseCard";
 import PriceAlertsTab from "@/components/buyer/PriceAlertsTab";
 import ContactSupportModal from "@/components/shared/ContactSupportModal";
 
@@ -119,12 +119,21 @@ export default function BuyerDashboard() {
     }, {})
   );
 
+  // Invoices the sellers have sent (drafts stay with the seller), and wins still waiting on one
   const { data: purchases = [] } = useQuery({
     queryKey: ["buyer-purchases", user?.email],
-    queryFn: () => base44.entities.Invoice.filter({ buyer_email: user?.email }, "-created_date", 50),
+    queryFn: () => base44.entities.Invoice.filter({ buyer_email: user?.email }, "-created_date", 100).then((r) => r.filter((v) => v.status !== "cancelled")),
     enabled: !!user?.email,
     initialData: [],
   });
+  const { data: wins = [] } = useQuery({
+    queryKey: ["buyer-wins", user?.email],
+    queryFn: () => base44.entities.Item.filter({ sold_to_email: user?.email, status: "sold" }, "-updated_date", 100),
+    enabled: !!user?.email,
+    initialData: [],
+  });
+  const invoicedIds = new Set(purchases.flatMap((v) => v.item_ids || [v.item_id]));
+  const awaitingInvoice = wins.filter((w) => !invoicedIds.has(w.id));
 
   // Fetch items for all bid item IDs so we can filter out inactive ones for accurate counts
   const bidItemIds = bids.map(b => b.item_id);
@@ -147,7 +156,7 @@ export default function BuyerDashboard() {
     const item = bidItems.find(i => i.id === b.item_id);
     return item && item.highest_bidder_email && item.highest_bidder_email !== user?.email;
   }).length;
-  const needsActionCount = purchases.filter(p => ["sent"].includes(p.status)).length;
+  const needsActionCount = purchases.filter(p => p.status === "sent").length;
 
   // Watchlist: fetch items to get accurate visible count
   const watchlistItemIds = watchlist.map(w => w.item_id);
@@ -164,6 +173,7 @@ export default function BuyerDashboard() {
   const activeWatchCount = watchlistItems.filter(i => !["sold", "unsold", "declined", "draft"].includes(i.status)).length;
 
   const pendingPurchases = purchases.filter(p => !["paid", "shipped", "delivered"].includes(p.status));
+  const hasPurchases = purchases.length > 0 || awaitingInvoice.length > 0;
   const completedPurchases = purchases.filter(p => ["paid", "shipped", "delivered"].includes(p.status));
 
   const statCards = STAT_CARDS({ length: activeWatchCount }, activeBids, outbidCount, needsActionCount);
@@ -271,7 +281,7 @@ export default function BuyerDashboard() {
 
           {/* PURCHASES */}
           <TabsContent value="purchases">
-            {purchases.length === 0 ? (
+            {!hasPurchases ? (
               <Card className="border-dashed"><CardContent className="p-14 text-center">
                 <Package className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
                 <p className="font-serif text-xl text-muted-foreground">No purchases yet</p>
@@ -282,6 +292,11 @@ export default function BuyerDashboard() {
               <div className="flex gap-8 items-start">
                 {/* Main column */}
                 <div className="flex-1 min-w-0 space-y-5">
+                  {awaitingInvoice.length > 0 && (
+                    <div className="space-y-3">
+                      {awaitingInvoice.map(item => <AwaitingInvoiceCard key={item.id} item={item} />)}
+                    </div>
+                  )}
                   {pendingPurchases.length > 0 && (
                     <div>
                       {needsActionCount > 0 && (

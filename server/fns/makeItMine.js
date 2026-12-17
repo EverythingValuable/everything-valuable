@@ -1,6 +1,7 @@
 // Ported from base44/functions/makeItMine/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
 import { chargeBuyerFee } from '../fees.js';
+import { addSaleToInvoice } from '../invoices.js';
 import { runHours } from '../pricing.js';
 import { requireTerms } from '../terms.js';
 
@@ -128,19 +129,7 @@ export default async function handler(req) {
       // The seller's invoice is only created once the sale is final.
       // Below the reserve the seller decides first (Seller Dashboard › below-reserve offers).
       if (aboveReserve && item.seller_email) {
-        await base44.asServiceRole.entities.Invoice.create({
-          item_id: itemId,
-          item_title: item.title,
-          buyer_email: user.email,
-          buyer_name: user.full_name || '',
-          seller_email: item.seller_email,
-          item_price: price,
-          service_fee: f.serviceFee,
-          fee_credit: f.feeCredit,
-          purchase_method: 'make_it_mine',
-          total_amount: f.sellerInvoiceTotal,
-          status: 'draft',
-        });
+        await addSaleToInvoice(base44, item, { price, buyer: user.email, buyerName: user.full_name || '', how: 'make_it_mine' });
         await chargeBuyerFee(base44, item, { price, buyer: user.email, how: 'make_it_mine' });
       }
       return json({ success: true, aboveReserve, price, ...f });

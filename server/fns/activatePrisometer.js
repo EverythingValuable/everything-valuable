@@ -1,6 +1,7 @@
 // Ported from base44/functions/activatePrisometer/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
 import { chargeBuyerFee } from '../fees.js';
+import { addSaleToInvoice } from '../invoices.js';
 
 
 function evEmail({ preheader = '', title, subtitle = '', bodyHtml }) {
@@ -108,20 +109,7 @@ export default async function handler(req) {
         });
 
         if (item.highest_bidder_email && item.seller_email) {
-          const serviceFee = Math.round((highestBid * 0.10 + 30) * 100) / 100; // paid by the buyer up front to EV
-          const feeCredit = Math.round(serviceFee * 0.50 * 100) / 100;        // credited against the price owed to the seller
-          await base44.asServiceRole.entities.Invoice.create({
-            item_id: item.id,
-            item_title: item.title,
-            buyer_email: item.highest_bidder_email,
-            seller_email: item.seller_email,
-            item_price: highestBid,
-            service_fee: serviceFee,
-            fee_credit: feeCredit,
-            purchase_method: 'bid',
-            total_amount: Math.round((highestBid - feeCredit) * 100) / 100,
-            status: 'draft',
-          });
+          await addSaleToInvoice(base44, item, { price: highestBid, buyer: item.highest_bidder_email, how: 'bid' });
           await chargeBuyerFee(base44, item, { price: highestBid, buyer: item.highest_bidder_email, how: 'preview_bid' });
         }
 

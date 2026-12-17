@@ -13,6 +13,8 @@
 // Until Stripe is connected, chargeCard() reports "pending" and fees are recorded as
 // awaiting card processing. Connecting Stripe means filling in chargeCard(); nothing else changes.
 
+import { removeSaleFromInvoices } from './invoices.js';
+
 export const FEE_WINDOW_MS = 48 * 3600000;
 const SITE = 'https://everythingvaluable.com';
 
@@ -99,9 +101,7 @@ export async function expireFees(base44, now = Date.now()) {
         fee_status: 'void', fee_due_by: null,
         sale_cancelled_at: new Date(now).toISOString(), sale_cancelled_reason: 'buyer_fee_unpaid',
       });
-      for (const inv of await base44.asServiceRole.entities.Invoice.filter({ item_id: item.id })) {
-        if (inv.item_price > 0 && inv.buyer_email === f.buyer_email) await base44.asServiceRole.entities.Invoice.update(inv.id, { status: 'cancelled' });
-      }
+      await removeSaleFromInvoices(base44, item.id, f.buyer_email);
     }
     await send(base44, f.seller_email, `Sale cancelled: "${f.item_title}" is back with you`,
       `The buyer didn't update their card within 48 hours, so the sale of "${f.item_title}" is cancelled. The lot is back under Didn't sell in Results, ready to relist: ${SITE}/seller/results`);

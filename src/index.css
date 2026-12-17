@@ -100,3 +100,10 @@
     @apply bg-background text-foreground;
   }
 }
+/* Invoices print (and save as PDF) on their own, without the site around them */
+@media print {
+  @page { margin: 12mm; }
+  body * { visibility: hidden; }
+  .invoice-doc, .invoice-doc * { visibility: visible; }
+  .invoice-doc { position: absolute; left: 0; top: 0; width: 100%; padding: 0 !important; }
+}

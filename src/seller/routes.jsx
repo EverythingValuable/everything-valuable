@@ -11,6 +11,7 @@ import Consignment from "./pages/Consignment";
 import Messages from "./pages/Messages";
 import Analytics from "./pages/Analytics";
 import Account from "./pages/Account";
+import InvoiceEditor from "./pages/InvoiceEditor";
 
 // Old dashboard links (/seller?view=…) land on the matching new screen
 const VIEWS = {
@@ -46,6 +47,7 @@ export const sellerRoutes = (
       <Route path="messages" element={<Messages />} />
       <Route path="analytics" element={<Analytics />} />
       <Route path="account" element={<Account />} />
+      <Route path="invoice/:id" element={<InvoiceEditor />} />
     </Route>
     <Route path="/seller/studio" element={<StudioRedirect />} />
     <Route path="/seller/settings" element={<Navigate to="/seller/account" replace />} />

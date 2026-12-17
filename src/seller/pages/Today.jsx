@@ -29,7 +29,8 @@ export default function Today() {
   const almost = drafts.filter((d) => publishProblems(d).length > 0);
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const soldMonth = by("sold").filter((i) => new Date(i.updated_date || i.created_date) >= monthStart);
-  const unpaid = invoices.filter((i) => i.item_price > 0 && ["draft", "pending", "sent"].includes(i.status));
+  const unpaid = invoices.filter((i) => i.item_price > 0 && ["draft", "pending", "sent", "payment_reported"].includes(i.status));
+  const reported = invoices.filter((i) => i.status === "payment_reported");
   const saves = live.reduce((a, i) => a + (i.watcher_count || 0), 0);
   const bids = live.reduce((a, i) => a + (i.bid_count || 0), 0);
   const name = profile?.display_name || me?.full_name || "";
@@ -40,6 +41,7 @@ export default function Today() {
   const needs = [];
   if (held.length) needs.push({ key: "held", urgent: true, title: `${plural(held.length, "buyer")}’s card was declined for the fee`, sub: `${held[0].title}: they have until ${dueLabel(held[0].fee_due_by)}. Hold your invoice.`, to: "/seller/results#sold", action: "See sale" });
   if (cancelled.length) needs.push({ key: "cancelled", urgent: true, title: `${plural(cancelled.length, "sale")} cancelled: the buyer didn’t pay the fee`, sub: `${cancelled[0].title} is back with you, ready to relist`, to: "/seller/results#unsold", action: "Relist" });
+  if (reported.length) needs.push({ key: "paid", urgent: true, title: `${plural(reported.length, "buyer")} say they paid`, sub: `${reported[0].bill_to?.name || reported[0].buyer_email}, invoice ${reported[0].number}. Check your account, then confirm.`, to: `/seller/invoice/${reported[0].id}`, action: "Confirm" });
   if (offers.length) needs.push({ key: "offers", urgent: true, title: `${plural(offers.length, "offer")} came in under your reserve`, sub: "Accept or decline. Nothing sells under your reserve without you.", to: "/seller/results", action: "Review offers", primary: true });
   if (threads.length) needs.push({ key: "msgs", urgent: true, title: `${plural(threads.length, "buyer")} asked a question`, sub: threads.slice(0, 2).map((t) => titleOf(t.item_id) || "General question").join(" · "), to: "/seller/messages", action: "Reply" });
   if (mispriced.length) needs.push({ key: "prices", urgent: true, title: `${plural(mispriced.length, "lot")} ${mispriced.length === 1 ? "has" : "have"} prices out of order`, sub: priceProblem(mispriced[0]), to: "/seller/inventory?attention=1", action: "Fix prices" });

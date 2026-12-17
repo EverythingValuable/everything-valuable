@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { callFunction } from "@/lib/callFunction";
+import { INVOICE_STATUS } from "@/lib/invoiceMath";
 import { Btn, Card, Notice, PageHeader, Spinner, Thumb } from "../ui";
 import { useInvoices, useItems, useRefresh } from "../data";
 import { dueLabel, feeHeld, fees, howSold, money, saleCancelled, itemNo } from "../lib";
@@ -10,11 +11,11 @@ const INVOICE_TONE = {
   draft: "bg-[#f5f5f4] text-[#404040]",
   pending: "bg-[#f5f5f4] text-[#404040]",
   sent: "bg-[#eef2ff] text-[#3730a3]",
+  payment_reported: "bg-[#fff1e0] text-[#8a4207]",
   paid: "bg-[#e9f6ee] text-[#1d6b3d]",
   shipped: "bg-[#e9f6ee] text-[#1d6b3d]",
   delivered: "bg-[#e9f6ee] text-[#1d6b3d]",
 };
-const INVOICE_LABEL = { draft: "Draft", pending: "Draft", sent: "Sent", paid: "Paid", shipped: "Shipped", delivered: "Delivered", disputed: "Disputed" };
 
 export default function Results() {
   const { data: items = [], isLoading } = useItems();
@@ -22,15 +23,16 @@ export default function Results() {
   const refresh = useRefresh();
   const [busy, setBusy] = useState(null);
   const [msg, setMsg] = useState(null);
-  const [open, setOpen] = useState(null);
 
   if (isLoading) return <Spinner />;
 
   const offers = items.filter((i) => i.status === "pending_review");
   const sold = items.filter((i) => i.status === "sold").sort((a, b) => String(b.updated_date).localeCompare(String(a.updated_date)));
   const unsold = items.filter((i) => i.status === "unsold" && !i.returned_to_consignor_at);
-  const invoiceFor = (item) => invoices.find((v) => v.item_id === item.id && v.item_price > 0);
-  const drafts = sold.filter((i) => !feeHeld(i)).map(invoiceFor).filter((v) => v && ["draft", "pending"].includes(v.status));
+  const invoiceFor = (item) => invoices.find((v) => v.status !== "cancelled" && (v.item_ids || [v.item_id]).includes(item.id));
+  const heldIds = new Set(sold.filter(feeHeld).map((i) => i.id));
+  const drafts = invoices.filter((v) => v.status === "draft" && !(v.item_ids || [v.item_id]).some((id) => heldIds.has(id)));
+  const reported = invoices.filter((v) => v.status === "payment_reported");
   const held = sold.filter(feeHeld);
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const soldMonth = sold.filter((i) => new Date(i.updated_date) >= monthStart);
@@ -51,7 +53,7 @@ export default function Results() {
     setBusy("send"); setMsg(null);
     let ok = 0; const bad = [];
     for (const inv of list) {
-      try { await base44.functions.invoke("sendInvoiceEmail", { invoiceId: inv.id }); ok++; } catch (e) { bad.push(e.response?.data?.error || e.message); }
+      try { await callFunction("invoiceAction", { action: "send", invoiceId: inv.id }); ok++; } catch (e) { bad.push(e.message); }
     }
     setMsg({ tone: bad.length ? "amber" : "green", text: `${ok} ${ok === 1 ? "invoice" : "invoices"} sent.${bad.length ? ` ${bad.length} not sent: ${bad[0]}` : ""}` });
     await refresh("seller-invoices");
@@ -59,26 +61,10 @@ export default function Results() {
   };
 
   const createInvoice = async (item) => {
-    setBusy(item.id + "inv");
-    const f = fees(item.sold_price || 0);
-    try {
-      const me = await base44.auth.me();
-      await base44.entities.Invoice.create({
-        item_id: item.id, item_title: item.title, buyer_email: item.sold_to_email, seller_email: me.email,
-        item_price: item.sold_price, service_fee: f.fee, fee_credit: f.credit, total_amount: f.receive,
-        purchase_method: item.sold_via || "manual", status: "draft",
-      });
-      await refresh("seller-invoices");
-    } catch (e) { setMsg({ tone: "red", text: e.message }); }
-    setBusy(null);
-  };
-
-  const markPaid = async (inv) => {
-    setBusy(inv.id);
-    try { await base44.entities.Invoice.update(inv.id, { status: "paid", paid_at: new Date().toISOString() }); await refresh("seller-invoices"); }
+    setBusy(item.id + "inv"); setMsg(null);
+    try { await callFunction("invoiceAction", { action: "create", itemId: item.id }); await refresh("seller-invoices"); }
     catch (e) { setMsg({ tone: "red", text: e.message }); }
     setBusy(null);
-    setOpen(null);
   };
 
   const returnLot = async (item) => {
@@ -93,6 +79,9 @@ export default function Results() {
     <>
       <PageHeader title="Results" sub="Offers to decide, what sold and what didn’t." />
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      {reported.map((v) => (
+        <Notice key={v.id}>{v.bill_to?.name || v.buyer_email} says they sent payment for invoice {v.number}. <Link to={`/seller/invoice/${v.id}`} className="font-semibold underline">Check and confirm</Link></Notice>
+      ))}
 
       <section aria-labelledby="offers" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -160,22 +149,17 @@ export default function Results() {
               <tbody>
                 {sold.map((item) => {
                   const inv = invoiceFor(item);
-                  const receive = inv?.total_amount ?? fees(item.sold_price || 0).receive;
+                  const receive = fees(item.sold_price || 0).receive;
                   return (
                     <tr key={item.id} className="border-b border-[#f0efed] last:border-0">
                       <th scope="row" className="px-5 py-3 text-left font-medium">{item.title} <span className="font-normal text-[#6b6b6b]">{itemNo(item)}</span></th>
                       <td className="px-3 py-3 text-right tabular-nums">{money(item.sold_price)}</td>
                       <td className="px-3 py-3 text-[#525252]">{howSold(item)}</td>
                       <td className="px-3 py-3 text-right font-semibold tabular-nums">{money(receive)}</td>
-                      <td className="px-3 py-3">{feeHeld(item) ? <span className="rounded-md bg-[#fff1e0] px-2 py-[3px] text-xs font-medium text-[#8a4207]">Hold: buyer’s card declined · until {dueLabel(item.fee_due_by)}</span> : inv ? <span className={`rounded-md px-2 py-[3px] text-xs font-medium ${INVOICE_TONE[inv.status] || INVOICE_TONE.draft}`}>{INVOICE_LABEL[inv.status] || inv.status}</span> : <span className="text-xs text-[#6b6b6b]">None yet</span>}</td>
+                      <td className="px-3 py-3">{feeHeld(item) ? <span className="rounded-md bg-[#fff1e0] px-2 py-[3px] text-xs font-medium text-[#8a4207]">Hold: buyer’s card declined · until {dueLabel(item.fee_due_by)}</span> : inv ? <span className="inline-flex items-center gap-2"><span className={`rounded-md px-2 py-[3px] text-xs font-medium ${INVOICE_TONE[inv.status] || INVOICE_TONE.draft}`}>{INVOICE_STATUS[inv.status] || inv.status}</span>{inv.number && <span className="text-xs text-[#6b6b6b] tabular-nums">{inv.number}</span>}</span> : <span className="text-xs text-[#6b6b6b]">None yet</span>}</td>
                       <td className="px-5 py-3 text-right">
                         {feeHeld(item) ? <span className="text-xs text-[#6b6b6b]">Waiting on the buyer</span> : !inv ? <button type="button" disabled={!!busy} onClick={() => createInvoice(item)} className="text-[13px] font-semibold hover:underline">Make invoice</button>
-                          : ["draft", "pending"].includes(inv.status) ? (
-                            <span className="inline-flex gap-3">
-                              <button type="button" onClick={() => setOpen({ item, inv })} className="text-[13px] font-medium text-[#525252] hover:underline">View</button>
-                              <button type="button" disabled={!!busy} onClick={() => send([inv])} className="text-[13px] font-semibold hover:underline">Send</button>
-                            </span>
-                          ) : <button type="button" onClick={() => setOpen({ item, inv })} className="text-[13px] font-semibold hover:underline">View</button>}
+                          : <Link to={`/seller/invoice/${inv.id}`} className="text-[13px] font-semibold hover:underline">{["draft", "pending"].includes(inv.status) ? "Open and send" : "Open"}</Link>}
                       </td>
                     </tr>
                   );
@@ -184,7 +168,7 @@ export default function Results() {
             </table>
           </div>
         )}
-        <p className="m-0 border-t border-[#f0efed] px-5 py-3 text-xs text-[#6b6b6b]">You receive = sale price minus the half of the buyer’s service fee credited back to them. The buyer pays the full fee up front.</p>
+        <p className="m-0 border-t border-[#f0efed] px-5 py-3 text-xs text-[#6b6b6b]">You receive = sale price minus the half of the buyer’s service fee credited back to them. The buyer pays the full fee up front. Several wins by the same buyer go on one invoice.</p>
       </Card>
 
       <Card id="unsold" aria-labelledby="unsold-h" className="overflow-hidden">
@@ -206,28 +190,6 @@ export default function Results() {
         )}
       </Card>
 
-      {open && (
-        <Dialog open onOpenChange={(o) => !o && setOpen(null)}>
-          <DialogContent className="max-w-md rounded-[14px] font-sans">
-            <DialogHeader>
-              <DialogTitle className="font-sans text-lg font-semibold">Invoice</DialogTitle>
-              <DialogDescription className="text-[13px] text-[#6b6b6b]">{open.item.title}</DialogDescription>
-            </DialogHeader>
-            <dl className="m-0 grid grid-cols-[1fr_auto] gap-y-2 text-sm">
-              <dt className="text-[#525252]">Buyer</dt><dd className="m-0 font-medium">{open.inv.buyer_name || open.inv.buyer_email}</dd>
-              <dt className="text-[#525252]">Sale price</dt><dd className="m-0 tabular-nums">{money(open.inv.item_price)}</dd>
-              <dt className="text-[#525252]">Credit for the fee they paid</dt><dd className="m-0 tabular-nums">−{money(open.inv.fee_credit)}</dd>
-              <dt className="border-t border-[#f0efed] pt-2 font-semibold">Buyer owes you</dt><dd className="m-0 border-t border-[#f0efed] pt-2 font-semibold tabular-nums">{money(open.inv.total_amount)}</dd>
-            </dl>
-            <p className="m-0 text-xs text-[#6b6b6b]">The buyer already paid Everything Valuable a {money(open.inv.service_fee)} service fee. Payment instructions come from your Account settings.</p>
-            <div className="flex justify-end gap-2">
-              {["draft", "pending"].includes(open.inv.status) && <Btn size="sm" variant="dark" disabled={!!busy} onClick={() => { send([open.inv]); setOpen(null); }}>Send to buyer</Btn>}
-              {open.inv.status === "sent" && <Btn size="sm" variant="dark" disabled={!!busy} onClick={() => markPaid(open.inv)}>Mark as paid</Btn>}
-              <Btn size="sm" onClick={() => setOpen(null)}>Close</Btn>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
     </>
   );
 }

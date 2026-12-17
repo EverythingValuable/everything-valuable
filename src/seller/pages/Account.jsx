@@ -32,7 +32,7 @@ export default function Account() {
       pickup_available: p.pickup_available ?? true, pickup_details: p.pickup_details || "", seller_ships: p.seller_ships ?? false,
       shippers: Array.isArray(p.shippers) && p.shippers.length ? p.shippers : [], terms_and_conditions: p.terms_and_conditions || "",
       invoice_prefix: p.invoice_prefix || (p.display_name || me?.full_name || "EV").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase(),
-      default_due_days: p.default_due_days ?? 7, default_tax_rate: p.default_tax_rate ?? "", payment_link: p.payment_link || "",
+      default_due_days: p.default_due_days ?? 7, address_line1: p.address_line1 || "", zip: p.zip || "", phone: p.phone || "", contact_email: p.contact_email || "", default_tax_rate: p.default_tax_rate ?? "", payment_link: p.payment_link || "",
       ...Object.fromEntries(NOTIFY.map(([k, , d]) => [k, p[k] ?? d])),
     });
   }, [profile, isLoading, me, f]);
@@ -95,7 +95,7 @@ export default function Account() {
               <Field label="City"><input className={INPUT} value={f.city} onChange={(e) => set("city", e.target.value)} /></Field>
               <Field label="State"><input className={INPUT} value={f.state} onChange={(e) => set("state", e.target.value)} maxLength={20} /></Field>
             </div>
-            <p className="-mt-1 m-0 text-xs text-[#6b6b6b]">City and state appear on every lot{place ? ` as “${place}”` : ""}. Your street address is never shown.</p>
+            <p className="-mt-1 m-0 text-xs text-[#6b6b6b]">City and state appear on every lot{place ? ` as “${place}”` : ""}. Your street address only appears on your invoices.</p>
             <Field label="About"><textarea className={TEXTAREA} rows={3} value={f.about} onChange={(e) => set("about", e.target.value)} /></Field>
           </Card>
 
@@ -163,6 +163,12 @@ export default function Account() {
             <div>
               <h2 id="h-invoices" className="m-0 text-base font-semibold">Invoices</h2>
               <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Filled in on every new invoice. You can change them on each one.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+              <Field label="Street address" optional hint="Printed on your invoices only."><input className={INPUT} value={f.address_line1} onChange={(e) => set("address_line1", e.target.value)} autoComplete="street-address" /></Field>
+              <Field label="ZIP" optional><input className={INPUT} value={f.zip} onChange={(e) => set("zip", e.target.value)} autoComplete="postal-code" maxLength={10} /></Field>
+              <Field label="Phone" optional><input className={INPUT} value={f.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" /></Field>
+              <Field label="Email for buyers" optional hint={`Buyers' replies go here. Leave empty to use ${me?.email || "your sign-in email"}.`}><input className={INPUT} type="email" value={f.contact_email} onChange={(e) => set("contact_email", e.target.value.trim())} /></Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Invoice numbers start with" hint={`Like ${f.invoice_prefix || "CH"}-0001`}><input className={INPUT} maxLength={6} value={f.invoice_prefix} onChange={(e) => set("invoice_prefix", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} /></Field>

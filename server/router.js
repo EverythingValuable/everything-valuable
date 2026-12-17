@@ -8,6 +8,7 @@ import { fetchCatalog, fetchDetails, approveLots, refreshImported, applyReserves
 import { runTimers } from './timers.js';
 import { classifyLots, fetchFacets } from './classify.js';
 import { priceLockError, statusChangeError, timingChangeError } from './pricing.js';
+import { invoicePatchError, invoiceTotals } from './invoices.js';
 import * as classifier from './classify.js';
 
 const json = (body, status = 200, headers = {}) =>
@@ -148,6 +149,11 @@ export async function handle(request, env, ctx) {
         if (entity === 'Item' && !isAdmin(user)) {
           const locked = statusChangeError(cur, clean) || (clean.status === 'draft' ? null : priceLockError(cur, clean)) || timingChangeError(cur, clean);
           if (locked) return fail(409, locked);
+        }
+        if (entity === 'Invoice') {
+          const bad = isAdmin(user) ? null : invoicePatchError(cur, clean);
+          if (bad) return fail(409, bad);
+          return json(view(await s.update(entity, id, { ...clean, ...invoiceTotals({ ...cur, ...clean }) })));
         }
         return json(view(await s.update(entity, id, clean)));
       }

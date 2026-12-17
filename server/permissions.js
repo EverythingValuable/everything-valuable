@@ -29,7 +29,7 @@ const ITEM_EMAILS = ['highest_bidder_email', 'sold_to_email', 'make_it_mine_buye
 
 // Seller profile fields only the seller sees. Buyers get payment details on their invoice instead.
 const PROFILE_PRIVATE = ['payment_instructions', 'payment_link', 'invoice_prefix', 'invoice_seq', 'default_due_days',
-  'default_tax_rate', 'address_line1', 'address_line2', 'zip', 'phone', 'stripe_account_id'];
+  'default_tax_rate', 'address_line1', 'address_line2', 'zip', 'phone', 'contact_email', 'stripe_account_id'];
 const PROFILE_PRIVATE_PREFIX = ['default_', 'notify_'];
 
 export function ownsRecord(user, doc) {
@@ -44,6 +44,8 @@ export function canRead(entity, user, doc) {
   if (entity === 'AdminLog' || entity === 'EmailLog') return false;
   if (PUBLIC.has(entity)) return true;
   if (entity === 'BuyerProfile' && isSeller(user)) return true; // sellers address their invoices
+  // A buyer sees an invoice once the seller sends it, never a draft
+  if (entity === 'Invoice' && doc.status === 'draft') return !!user && doc.seller_email === user.email;
   return ownsRecord(user, doc);
 }
 
@@ -133,7 +135,7 @@ export function canCreate(entity, user, data) {
   if (isAdmin(user)) return true;
   if (ADMIN_ONLY_WRITE.has(entity)) return false;
   if (entity === 'Item') return isSeller(user);
-  if (entity === 'Invoice') return data.seller_email === user.email;
+  if (entity === 'Invoice') return false; // every sale puts itself on an invoice (server/invoices.js)
   return true;
 }
 
@@ -174,7 +176,7 @@ export function canWrite(entity, user, doc, patch) {
     if (doc.seller_email === user.email) return true;
     return patch && Object.keys(patch).every((k) => PUBLIC_ITEM_FIELDS.has(k));
   }
-  // Only the seller changes an invoice (sending it, marking it paid); the buyer can read it
+  // Only the seller edits an invoice, and only its extras (server/invoices.js checks which fields)
   if (entity === 'Invoice') return doc.seller_email === user.email;
   if (entity === 'Message' && patch && Object.keys(patch).every((k) => k === 'read')) {
     return doc.recipient_email === user.email || doc.sender_email === user.email;

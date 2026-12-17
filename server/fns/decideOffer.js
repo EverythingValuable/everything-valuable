@@ -2,6 +2,7 @@
 // accept: the lot is sold to that buyer at the offer and a draft invoice is made for the seller to send.
 // decline: the lot ends unsold and the buyer is told. Only the lot's seller (or an admin) can decide.
 import { createClientFromRequest } from '../shim.js';
+import { addSaleToInvoice } from '../invoices.js';
 import { chargeBuyerFee } from '../fees.js';
 
 const json = (body, status = 200) => Response.json(body, { status });
@@ -52,14 +53,7 @@ export default async function handler(req) {
       accepted_from: item.pending_offer_via || 'bid', current_price: amount,
       pending_offer_amount: null, pending_offer_email: null, make_it_mine_active: false, make_it_mine_expires: null,
     });
-    const existing = await base44.asServiceRole.entities.Invoice.filter({ item_id: itemId });
-    if (!existing.some((i) => i.item_price > 0 && i.seller_email === item.seller_email)) {
-      await base44.asServiceRole.entities.Invoice.create({
-        item_id: itemId, item_title: item.title, buyer_email: buyer, seller_email: item.seller_email,
-        item_price: amount, service_fee: f.serviceFee, fee_credit: f.feeCredit,
-        purchase_method: 'seller_accepted', total_amount: f.sellerInvoiceTotal, status: 'draft',
-      });
-    }
+    await addSaleToInvoice(base44, item, { price: amount, buyer, how: 'seller_accepted' });
     // The buyer is told, and charged the fee they agreed to when they bid
     await base44.asServiceRole.integrations.Core.SendEmail({
       to: buyer,

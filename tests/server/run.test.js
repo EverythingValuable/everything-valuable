@@ -182,7 +182,10 @@ test('full flow', async () => {
   expect(inv.length).toBe(1); expect(inv[0].total_amount).toBe(11000 - 565);
   // invoice private
   r = await call('b2', 'GET', `entities/Invoice/${inv[0].id}`); expect(r.status).toBe(404);
-  r = await call('buyer', 'GET', `entities/Invoice/${inv[0].id}`); expect(r.status).toBe(200);
+  r = await call('buyer', 'GET', `entities/Invoice/${inv[0].id}`); expect(r.status).toBe(404); // drafts are the seller's only
+  expect(inv[0].number).toBe('CH-0001'); expect(inv[0].items[0].ev_id).toMatch(/^EV-\d+$/);
+  r = await call('ch', 'POST', 'entities/Invoice', { seller_email: 'info@collectivehudson.com', buyer_email: 'buyer@x.com', total_amount: 1 });
+  expect(r.status).toBe(403); // invoices are made by sales, not by hand
   // the buyer's fee is recorded once, through the one fee step; nobody can make one from the browser
   let fees = await s.filter('FeeCharge', { item_id: lampId });
   expect(fees.length).toBe(1); expect(fees[0].amount).toBe(1130); expect(fees[0].how).toBe('make_it_mine'); expect(fees[0].buyer_email).toBe('buyer@x.com');
@@ -237,7 +240,7 @@ test('full flow', async () => {
   r = await call('ch', 'POST', 'functions/decideOffer', { itemId: bId, action: 'decline' });
   expect(r.status).toBe(409);
   // sending the invoice works without a PDF and marks it sent; the buyer can't mark it paid
-  r = await call('ch', 'POST', 'functions/sendInvoiceEmail', { invoiceId: offerInv.id });
+  r = await call('ch', 'POST', 'functions/invoiceAction', { action: 'send', invoiceId: offerInv.id });
   expect(r.status).toBe(200); expect((await s.get('Invoice', offerInv.id)).status).toBe('sent');
   r = await call('b2', 'PATCH', 'entities/Invoice/' + offerInv.id, { status: 'paid' });
   expect(r.status).toBe(403);
@@ -274,15 +277,46 @@ test('full flow', async () => {
   let mail = await s.all('EmailLog');
   expect(mail.some((e) => e.to === 'buyer@x.com' && /update your card/.test(e.subject))).toBe(true);
   expect(mail.some((e) => e.to === 'info@collectivehudson.com' && /card declined/.test(e.subject))).toBe(true);
-  const vaseInv = (await s.filter('Invoice', { item_id: vaseId }))[0];
-  r = await call('ch', 'POST', 'functions/sendInvoiceEmail', { invoiceId: vaseInv.id }); expect(r.status).toBe(409);
+  const invOf = async (id) => (await s.all('Invoice')).find((i) => (i.item_ids || []).includes(id) && i.status !== 'cancelled');
+  const vaseInv = await invOf(vaseId);
+  expect(vaseInv.items.length).toBe(2); expect(vaseInv.item_ids).toContain(lampId); // two wins from one seller: one invoice
+  r = await call('ch', 'POST', 'functions/invoiceAction', { action: 'send', invoiceId: vaseInv.id }); expect(r.status).toBe(409);
   r = await call('anon', 'GET', 'entities/Item/' + vaseId); expect(r.data.fee_status).toBeUndefined();
   setCardCharger(async () => ({ ok: true, id: 'ch_test' }));
   r = await call('buyer', 'POST', 'functions/retryMyFees', {}); expect(r.data.paid).toBe(1);
   vase = await s.get('Item', vaseId); expect(vase.fee_status).toBe('charged');
   expect((await s.filter('FeeCharge', { item_id: vaseId }))[0].status).toBe('charged');
   expect((await s.all('EmailLog')).some((e) => e.to === 'info@collectivehudson.com' && /Fee paid/.test(e.subject))).toBe(true);
-  r = await call('ch', 'POST', 'functions/sendInvoiceEmail', { invoiceId: vaseInv.id }); expect(r.status).toBe(200);
+  // the seller adds shipping and tax; prices and the credit stay locked; totals are worked out on the server
+  r = await call('ch', 'PATCH', 'entities/Invoice/' + vaseInv.id, { items: [] }); expect(r.status).toBe(409);
+  r = await call('ch', 'PATCH', 'entities/Invoice/' + vaseInv.id, { total_amount: 1 }); expect(r.status).toBe(409);
+  r = await call('ch', 'PATCH', 'entities/Invoice/' + vaseInv.id, { payment_link: 'http://pay.me' }); expect(r.status).toBe(409);
+  r = await call('ch', 'PATCH', 'entities/Invoice/' + vaseInv.id, { extras: [{ label: 'Crating', amount: 40 }], tax_rate: 8.125, payment_link: 'https://pay.example.com/ch' });
+  expect(r.status).toBe(200);
+  {
+    const credit = 565 + 35; // lamp $11,000 and vase $400: half of each fee
+    const base = 11000 + 400 + 40 - credit;
+    expect(r.data.fee_credit).toBe(credit);
+    expect(r.data.tax_amount).toBe(Math.round(base * 8.125) / 100);
+    expect(r.data.total_amount).toBe(Math.round((base + base * 0.08125) * 100) / 100);
+  }
+  r = await call('buyer', 'POST', 'functions/invoiceAction', { action: 'send', invoiceId: vaseInv.id }); expect(r.status).toBe(403);
+  r = await call('ch', 'POST', 'functions/invoiceAction', { action: 'send', invoiceId: vaseInv.id }); expect(r.status).toBe(200);
+  expect(r.data.invoice.seller.name).toBe('Collective Hudson'); expect(r.data.invoice.terms).toBe('Sold as is.');
+  expect(r.data.invoice.due_date).toBeTruthy();
+  {
+    const sentMail = (await s.all('EmailLog')).find((e) => e.to === 'buyer@x.com' && /Invoice CH-0001 from Collective Hudson/.test(e.subject));
+    expect(sentMail.from_name).toBe('Collective Hudson'); expect(sentMail.reply_to).toBe('info@collectivehudson.com');
+  }
+  // the buyer sees it now, says they paid; the seller is told and confirms
+  r = await call('buyer', 'GET', 'entities/Invoice/' + vaseInv.id); expect(r.status).toBe(200);
+  r = await call('ch', 'POST', 'functions/invoiceAction', { action: 'report_paid', invoiceId: vaseInv.id }); expect(r.status).toBe(404);
+  r = await call('buyer', 'POST', 'functions/invoiceAction', { action: 'mark_paid', invoiceId: vaseInv.id }); expect(r.status).toBe(403);
+  r = await call('buyer', 'POST', 'functions/invoiceAction', { action: 'report_paid', invoiceId: vaseInv.id }); expect(r.status).toBe(200);
+  expect((await s.all('EmailLog')).some((e) => e.to === 'info@collectivehudson.com' && /says they paid invoice CH-0001/.test(e.subject))).toBe(true);
+  r = await call('ch', 'POST', 'functions/invoiceAction', { action: 'mark_paid', invoiceId: vaseInv.id }); expect(r.status).toBe(200);
+  expect((await s.get('Invoice', vaseInv.id)).status).toBe('paid');
+  r = await call('ch', 'PATCH', 'entities/Invoice/' + vaseInv.id, { notes: 'late' }); expect(r.status).toBe(409); // closed once paid
 
   // not fixed in 48 hours: the sale is cancelled and the lot goes back to the seller, who can relist it
   setCardCharger(async () => ({ ok: false, error: 'card_declined' }));
@@ -293,7 +327,7 @@ test('full flow', async () => {
   const bowl = await s.get('Item', bowlId);
   expect(bowl.status).toBe('unsold'); expect(bowl.sold_to_email).toBeNull(); expect(bowl.sale_cancelled_reason).toBe('buyer_fee_unpaid');
   expect((await s.get('FeeCharge', bowlFee.id)).status).toBe('void');
-  expect((await s.filter('Invoice', { item_id: bowlId }))[0].status).toBe('cancelled');
+  expect((await s.all('Invoice')).find((i) => (i.item_ids || []).includes(bowlId)).status).toBe('cancelled');
   expect((await s.all('EmailLog')).some((e) => e.to === 'info@collectivehudson.com' && /Sale cancelled/.test(e.subject))).toBe(true);
   r = await call('ch', 'POST', 'functions/publishItems', { ids: [bowlId] });
   expect(r.data.published.length).toBe(1);

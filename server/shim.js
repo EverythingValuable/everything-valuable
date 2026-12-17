@@ -53,8 +53,8 @@ function integrations(db, user) {
   return {
     Core: {
       // Emails are kept in an EmailLog table in the demo instead of being sent
-      async SendEmail({ to, subject, body, from_name }) {
-        await s.create('EmailLog', { to, subject, body, from_name: from_name || 'Everything Valuable', sent: false }, user?.email || 'system');
+      async SendEmail({ to, subject, body, from_name, reply_to }) {
+        await s.create('EmailLog', { to, subject, body, from_name: from_name || 'Everything Valuable', reply_to: reply_to || null, sent: false }, user?.email || 'system');
         return { success: true, logged: true };
       },
       async UploadFile() { throw new Error('Server-side uploads are not available in the demo.'); },
