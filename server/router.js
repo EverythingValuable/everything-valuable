@@ -7,7 +7,7 @@ import { FUNCTIONS } from './fns/index.js';
 import { fetchCatalog, fetchDetails, approveLots, refreshImported, applyReserves, listSales } from './importer.js';
 import { runTimers } from './timers.js';
 import { classifyLots, fetchFacets } from './classify.js';
-import { priceLockError, statusChangeError } from './pricing.js';
+import { priceLockError, statusChangeError, timingChangeError } from './pricing.js';
 import * as classifier from './classify.js';
 
 const json = (body, status = 200, headers = {}) =>
@@ -146,7 +146,7 @@ export async function handle(request, env, ctx) {
         if (!isAdmin(user)) for (const k of ['seller_email', 'user_email', 'buyer_email', 'created_by']) delete patch[k];
         const clean = entity === 'Item' ? cleanItemWrite(user, patch) : patch;
         if (entity === 'Item' && !isAdmin(user)) {
-          const locked = statusChangeError(cur, clean) || (clean.status === 'draft' ? null : priceLockError(cur, clean));
+          const locked = statusChangeError(cur, clean) || (clean.status === 'draft' ? null : priceLockError(cur, clean)) || timingChangeError(cur, clean);
           if (locked) return fail(409, locked);
         }
         return json(view(await s.update(entity, id, clean)));

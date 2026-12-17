@@ -8,7 +8,9 @@ import { cn } from "@/lib/utils";
 import { MAIN_CATEGORIES, SUBCATEGORIES, PERIODS } from "@/lib/categoryConfig";
 import { Btn, Card, Field, INPUT, TEXTAREA, Notice, Spinner, StatusChip } from "../ui";
 import { useConsignors, useProfile, useRefresh } from "../data";
-import { HOURS, LIVE, money, num, openingLocked, priceProblem, pricesLocked, publishProblems, endsLabel } from "../lib";
+import { LIVE, money, num, openingLocked, priceProblem, pricesLocked, publishProblems, endsLabel } from "../lib";
+import TimingFields, { describeTiming, fromLocalInput, timingFromItem, timingToPlan, toLocalInput } from "../components/TimingFields";
+import { daysLabel } from "@/lib/timing";
 
 const CONDITIONS = [["excellent", "Excellent"], ["very_good", "Very good"], ["good", "Good"], ["fair", "Fair"], ["as_is", "As is"]];
 const EDITABLE = ["draft", "unsold", "scheduled", "declined"];
@@ -18,9 +20,7 @@ const blank = (profile) => ({
   dimensions: "", condition: "", condition_notes: "", provenance: "", images: [],
   opening_bid: "", prisometer_start_price: "", reserve_price: "",
   below_reserve_percent: profile?.default_below_reserve_percent || 10,
-  first_bids_duration_hours: profile?.default_first_bids_hours || 72,
-  phase_2_duration_hours: profile?.default_phase_2_hours || 72,
-  prisometer_duration_hours: profile?.default_prisometer_hours || 72,
+  timing: timingFromItem({}, profile), liveEnd: "",
   shipping_options: ["pickup", "ship"], shipping_notes: profile?.shipping_info || "",
   consignor_id: "", consignor_commission_percent: "",
 });
@@ -33,9 +33,21 @@ const fromItem = (item, profile) => ({
   reserve_price: item.reserve_price ? String(item.reserve_price) : "",
   consignor_commission_percent: item.consignor_commission_percent ?? "",
   shipping_options: item.shipping_options || ["pickup", "ship"],
+  timing: timingFromItem(item, profile), liveEnd: toLocalInput(item.first_bids_end),
 });
 
-function payloadOf(form, consignors) {
+// Timing fields to save: the plan on drafts; on a lot in its preview, its end and the later lengths
+function timingPayload(form, status, item) {
+  if (["draft", "unsold", "scheduled", "declined"].includes(status)) return timingToPlan(form.timing);
+  if (status === "first_bids") {
+    const out = { phase_2_duration_hours: form.timing.p2Days * 24, prisometer_duration_hours: form.timing.p3Days * 24 };
+    if (form.liveEnd && form.liveEnd !== toLocalInput(item?.first_bids_end)) out.first_bids_end = fromLocalInput(form.liveEnd);
+    return out;
+  }
+  return {};
+}
+
+function payloadOf(form, consignors, status = "draft", item = null) {
   const c = consignors.find((x) => x.id === form.consignor_id);
   return {
     title: form.title.trim(), category: form.category || null, subcategory: form.subcategory || null,
@@ -44,8 +56,7 @@ function payloadOf(form, consignors) {
     condition_notes: form.condition_notes || null, provenance: form.provenance || null, images: form.images,
     opening_bid: num(form.opening_bid) || null, prisometer_start_price: num(form.prisometer_start_price) || null,
     reserve_price: num(form.reserve_price) || null, below_reserve_percent: Number(form.below_reserve_percent) || 10,
-    first_bids_duration_hours: Number(form.first_bids_duration_hours), phase_2_duration_hours: Number(form.phase_2_duration_hours),
-    prisometer_duration_hours: Number(form.prisometer_duration_hours),
+    ...timingPayload(form, status, item),
     shipping_options: form.shipping_options, shipping_notes: form.shipping_notes || null,
     ownership_type: c ? "consignment" : "owned", consignor_id: c?.id || null, consignor_name: c?.name || null,
     consignor_email: c?.email || null, consignor_commission_percent: c ? num(form.consignor_commission_percent) || c.default_commission_percent || null : null,
@@ -105,8 +116,6 @@ export default function ItemEditor() {
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState(null);
   const [uploads, setUploads] = useState(0);
-  const [startMode, setStartMode] = useState("now");
-  const [startAt, setStartAt] = useState("");
   const [sorted, setSorted] = useState(false);
   const dragFrom = useRef(null);
 
@@ -123,7 +132,7 @@ export default function ItemEditor() {
   // Drafts save themselves a moment after you stop typing; live lots save when you press Save
   const saveNow = async (f = form) => {
     if (!f) return null;
-    const body = payloadOf(f, consignors);
+    const body = payloadOf(f, consignors, status, item);
     if (!itemId) {
       if (!body.title && !body.images.length) return null;
       const me = await base44.auth.me();
@@ -197,8 +206,7 @@ export default function ItemEditor() {
     setBusy("publish"); setMsg(null);
     try {
       const savedId = await saveNow();
-      const at = startMode === "date" && startAt ? new Date(startAt).toISOString() : null;
-      const r = (await base44.functions.invoke("publishItems", { ids: [savedId], startAt: at })).data;
+      const r = (await base44.functions.invoke("publishItems", { ids: [savedId] })).data;
       if (r.skipped?.length) { setMsg({ tone: "amber", text: r.skipped[0].reason }); setBusy(""); return; }
       await refresh("seller-items");
       navigate(`/seller/inventory?status=${r.scheduled?.length ? "scheduled" : "first_bids"}`);
@@ -235,7 +243,10 @@ export default function ItemEditor() {
   const est = item?.estimated_low || item?.estimated_high ? `Your old estimate was ${money(item.estimated_low)}${item.estimated_high ? `–${money(item.estimated_high)}` : ""}.` : null;
   const subs = SUBCATEGORIES[form.category] || [];
   const place = [profile?.city, profile?.state].filter(Boolean).join(", ");
-  const dur = (h) => HOURS.find(([x]) => x === Number(h))?.[1] || `${h} hours`;
+  const timingCheck = editable ? describeTiming(form.timing) : {};
+  const scheduling = form.timing.startMode === "date" && form.timing.startAt;
+  const publishLabel = busy === "publish" ? "Publishing…" : status === "scheduled" ? "Update schedule" : status === "unsold" || relist ? "Relist" : scheduling ? "Schedule" : "Publish";
+  const canPublish = ready && !timingCheck.error && !busy && uploads === 0;
 
   return (
     <>
@@ -248,7 +259,7 @@ export default function ItemEditor() {
           {status !== "draft" && <StatusChip status={status} />}
           <span className="text-[13px] text-[#6b6b6b]">{editable ? savedLabel : live && dirty ? "Unsaved changes" : endsLabel({ ...item, status })}</span>
           {itemId && <Btn size="sm" href={`/item/${itemId}`} target="_blank" rel="noreferrer">Preview</Btn>}
-          {editable ? <Btn size="sm" variant="red" onClick={publish} disabled={!ready || !!busy || uploads > 0}>{busy === "publish" ? "Publishing…" : relist || status === "unsold" ? "Relist" : startMode === "date" ? "Schedule" : "Publish"}</Btn>
+          {editable ? <Btn size="sm" variant="red" onClick={publish} disabled={!canPublish}>{publishLabel}</Btn>
             : <Btn size="sm" variant="dark" onClick={saveLive} disabled={!dirty || !!busy}>{busy === "save" ? "Saving…" : "Save changes"}</Btn>}
         </div>
       </header>
@@ -362,30 +373,18 @@ export default function ItemEditor() {
           {/* Timing */}
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="s-time">
             <h2 id="s-time" className="m-0 text-base font-semibold">Timing</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="Starts">
-                <select className={INPUT} value={startMode} onChange={(e) => setStartMode(e.target.value)} disabled={!editable}>
-                  <option value="now">When I publish</option>
-                  <option value="date">On a date</option>
-                </select>
-              </Field>
-              {[["first_bids_duration_hours", "1stBid$ Preview"], ["phase_2_duration_hours", "Make It Mine"], ["prisometer_duration_hours", "PRI$OMETER"]].map(([k, l]) => (
-                <Field key={k} label={l}>
-                  <select className={INPUT} value={form[k]} onChange={(e) => set(k, Number(e.target.value))} disabled={!editable && !(status === "first_bids" && k !== "first_bids_duration_hours")}>
-                    {HOURS.map(([h, label]) => <option key={h} value={h}>{label}</option>)}
-                  </select>
-                </Field>
-              ))}
-            </div>
-            {startMode === "date" && editable && (
-              <Field label="Start date and time" className="max-w-xs"><input type="datetime-local" className={INPUT} value={startAt} onChange={(e) => setStartAt(e.target.value)} /></Field>
+            {editable || status === "first_bids" ? (
+              <TimingFields
+                mode={editable ? "plan" : "live"}
+                value={form.timing}
+                onChange={(t) => set("timing", t)}
+                liveEnd={form.liveEnd}
+                onLiveEnd={(v) => set("liveEnd", v)}
+                hasBids={item?.bid_count > 0 || item?.highest_bid > 0}
+              />
+            ) : (
+              <p className="m-0 text-sm text-[#525252]">{status === "buy_now" ? `Make It Mine is open${item?.phase_2_end ? ` until ${new Date(item.phase_2_end).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}, then the PRI$OMETER runs for about ${daysLabel(form.timing.p3Days)}.` : "The dates are set: this lot is past its preview."}</p>
             )}
-            <div className="flex flex-wrap gap-2 text-xs text-[#525252]">
-              <span className="rounded-md bg-[#f5f5f4] px-2.5 py-1.5">Preview · {dur(form.first_bids_duration_hours)}</span>
-              <span className="rounded-md bg-[#f5f5f4] px-2.5 py-1.5">Make It Mine · {dur(form.phase_2_duration_hours)}</span>
-              <span className="rounded-md bg-[#f5f5f4] px-2.5 py-1.5">PRI$OMETER · about {dur(form.prisometer_duration_hours)}, end hidden from buyers</span>
-            </div>
-            <p className="m-0 text-xs text-[#6b6b6b]">Each lot’s PRI$OMETER runs a little shorter or longer than you pick, by up to half a day, so buyers can’t work out your reserve from how fast the price moves.</p>
           </Card>
 
           {/* Shipping */}
@@ -440,7 +439,7 @@ export default function ItemEditor() {
                 </div>
                 <div className="mt-1 flex items-end justify-between">
                   <span className="flex flex-col"><span className="text-[11px] text-[#6b6b6b]">Opening bid</span><span className="text-lg font-semibold tabular-nums">{money(open) || "$—"}</span></span>
-                  <span className="text-xs text-[#6b6b6b]">{dur(form.first_bids_duration_hours)}</span>
+                  <span className="text-xs text-[#6b6b6b]">{form.timing.previewMode === "date" ? "Until a date" : daysLabel(form.timing.previewDays)}</span>
                 </div>
               </div>
             </div>
@@ -457,6 +456,7 @@ export default function ItemEditor() {
                   [!!form.category, "Category", true],
                   [!!form.description?.trim(), "Description", true],
                   [!problem, problem ? problem : "Prices in order"],
+                  [!timingCheck.error, timingCheck.error || "Timing"],
                 ].map(([ok, label, soft]) => (
                   <li key={label} className="flex items-center gap-2">
                     <span aria-hidden="true" className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold", ok ? "bg-[#e9f6ee] text-[#1d6b3d]" : soft ? "bg-[#f5f5f4] text-[#a3a3a3]" : "bg-[#fff1e0] text-[#b45309]")}>{ok ? "✓" : soft ? "·" : "!"}</span>
@@ -464,8 +464,8 @@ export default function ItemEditor() {
                   </li>
                 ))}
               </ul>
-              <Btn variant="red" onClick={publish} disabled={!ready || !!busy || uploads > 0}>{busy === "publish" ? "Publishing…" : status === "unsold" ? "Relist" : startMode === "date" ? "Schedule" : "Publish"}</Btn>
-              <p className="m-0 text-xs text-[#6b6b6b]">{startMode === "date" ? "Starts its 1stBid$ Preview on the date you set." : "Goes live in the 1stBid$ Preview as soon as you publish."}</p>
+              <Btn variant="red" onClick={publish} disabled={!canPublish}>{publishLabel}</Btn>
+              <p className="m-0 text-xs text-[#6b6b6b]">{scheduling ? "Starts its 1stBid$ Preview on the date you set." : "Goes live in the 1stBid$ Preview as soon as you publish."}</p>
             </Card>
           )}
           {!editable && item && (

@@ -64,3 +64,17 @@ test("each lot's PRI$OMETER runs its own hidden length near the seller's choice"
   expect(buyerView.prisometer_floor_price).toBeUndefined();
   expect(buyerView.prisometer_drop_per_hour).toBeCloseTo(150 / 61, 3);
 });
+
+test("a preview's end can move, but only later once there are bids, and never past the preview", async () => {
+  const { timingChangeError } = await import("../../server/pricing.js");
+  const now = Date.parse("2026-12-17T15:00:00Z");
+  const live = lot({ first_bids_start: "2026-12-16T15:00:00Z", first_bids_end: "2026-12-20T15:00:00Z" });
+  expect(timingChangeError(live, { first_bids_end: "2027-01-07T00:00:00Z" }, now)).toBeNull();
+  expect(timingChangeError(live, { first_bids_end: "2026-12-18T15:00:00Z" }, now)).toBeNull();
+  expect(timingChangeError(live, { first_bids_end: "2026-12-17T15:30:00Z" }, now)).toBeTruthy();
+  expect(timingChangeError({ ...live, bid_count: 2, highest_bid: 80 }, { first_bids_end: "2026-12-18T15:00:00Z" }, now)).toBeTruthy();
+  expect(timingChangeError({ ...live, bid_count: 2, highest_bid: 80 }, { first_bids_end: "2026-12-28T15:00:00Z" }, now)).toBeNull();
+  expect(timingChangeError({ ...live, status: "buy_now", phase_2_end: "2026-12-20T15:00:00Z" }, { phase_2_end: "2026-12-30T15:00:00Z" }, now)).toBeTruthy();
+  expect(timingChangeError(live, { first_bids_start: "2026-12-18T15:00:00Z" }, now)).toBeTruthy();
+  expect(timingChangeError(live, { status: "draft", first_bids_start: null, first_bids_end: null }, now)).toBeNull();
+});

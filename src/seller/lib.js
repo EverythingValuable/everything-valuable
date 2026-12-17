@@ -72,7 +72,6 @@ export function endsLabel(item, now = Date.now()) {
   return "";
 }
 
-export const HOURS = [[24, "1 day"], [48, "2 days"], [72, "3 days"], [120, "5 days"], [168, "7 days"]];
 
 export const fees = (price) => {
   const fee = Math.round((price * 0.1 + 30) * 100) / 100;
@@ -87,3 +86,15 @@ export const howSold = (item) => ({
 }[item.sold_via] || "—");
 
 export const lotNo = (item) => item.lot_number ? `#${item.lot_number}` : "";
+
+// Calls a server function in batches (each request has a cap on database work) and adds up the results
+export async function inBatches(invoke, name, ids, extra = {}, size = 20, onProgress) {
+  const total = { published: [], scheduled: [], skipped: [], deleted: 0, kept: [] };
+  for (let k = 0; k < ids.length; k += size) {
+    onProgress?.(Math.min(k + size, ids.length), ids.length);
+    const r = (await invoke(name, { ...extra, ids: ids.slice(k, k + size) })).data || {};
+    for (const key of ["published", "scheduled", "skipped", "kept"]) total[key].push(...(r[key] || []));
+    total.deleted += r.deleted || 0;
+  }
+  return total;
+}

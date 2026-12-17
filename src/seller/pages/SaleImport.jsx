@@ -8,7 +8,9 @@ import { gridKeyDown, selectOnFocus } from "@/lib/gridNav";
 import { CATEGORY_LABELS } from "@/lib/categoryConfig";
 import { Btn, Card, Field, INPUT, Notice, PriceInput, Spinner, Thumb } from "../ui";
 import { useProfile, useRefresh } from "../data";
-import { HOURS, money, num, priceProblem } from "../lib";
+import { money, num, priceProblem } from "../lib";
+import TimingFields, { describeTiming, timingFromItem, timingToPlan } from "../components/TimingFields";
+import { daysLabel } from "@/lib/timing";
 import { CATEGORIES, guessCategory, rowsToLots } from "../importParse";
 
 // Bring a sale over, in five steps: find it, choose lots, prices, timing, review and publish.
@@ -69,14 +71,16 @@ export default function SaleImport() {
   const [bulkField, setBulkField] = useState("opening");
   const [bulkValue, setBulkValue] = useState("");
   const [chooseQ, setChooseQ] = useState("");
-  const [timing, setTiming] = useState({ p1: 72, p2: 72, p3: 72, below: 10, startMode: "now", startAt: "" });
+  const [timing, setTiming] = useState(() => timingFromItem({}, null));
+  const [below, setBelow] = useState(10);
   const [progress, setProgress] = useState("");
   const [result, setResult] = useState(null);
   const auto = useRef(false);
 
   useEffect(() => {
     if (!profile) return;
-    setTiming((t) => ({ ...t, p1: profile.default_first_bids_hours || t.p1, p2: profile.default_phase_2_hours || t.p2, p3: profile.default_prisometer_hours || t.p3, below: profile.default_below_reserve_percent || t.below }));
+    setTiming(timingFromItem({}, profile));
+    setBelow(profile.default_below_reserve_percent || 10);
   }, [profile]);
 
   const go = (k) => { setStep(k); setMaxStep((m) => Math.max(m, k)); window.scrollTo(0, 0); };
@@ -187,7 +191,7 @@ export default function SaleImport() {
         setProgress(`Reading descriptions ${Math.min(k + 40, laIds.length)} of ${laIds.length}…`);
         Object.assign(details, await ev.request("POST", "/import/liveauctioneers/details", { ids: laIds.slice(k, k + 40) }));
       }
-      const startAt = timing.startMode === "date" && timing.startAt ? new Date(timing.startAt).toISOString() : null;
+      const plan = timingToPlan(timing);
       const saleTitle = saleName.trim() || catalog.title || "Imported sale";
       const saleRef = catalog.source === "liveauctioneers" ? `liveauctioneers:${catalog.id}` : `sheet:${saleTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 80)}`;
       const toPayload = (l) => {
@@ -199,9 +203,9 @@ export default function SaleImport() {
           maker: l.maker || "", subcategory: l.subcategory || null, period: l.period || null, style: l.style || null, images: l.images,
           estimated_low: l.estimated_low, estimated_high: l.estimated_high,
           prisometer_start_price: num(l.start), reserve_price: num(l.reserve), opening_bid: num(l.opening) || null,
-          sale_ref: saleRef, sale_title: saleTitle, below_reserve_percent: Number(timing.below),
-          first_bids_duration_hours: Number(timing.p1), phase_2_duration_hours: Number(timing.p2), prisometer_duration_hours: Number(timing.p3),
-          start_at: startAt,
+          sale_ref: saleRef, sale_title: saleTitle, below_reserve_percent: Number(below),
+          first_bids_duration_hours: plan.first_bids_duration_hours, phase_2_duration_hours: plan.phase_2_duration_hours, prisometer_duration_hours: plan.prisometer_duration_hours,
+          start_at: plan.planned_start_at, preview_end_at: plan.preview_end_at, preview_end_time: plan.preview_end_time, seller_tz: plan.seller_tz,
         };
       };
       // Lots still missing prices come over as drafts, so the work isn't lost
@@ -388,24 +392,11 @@ export default function SaleImport() {
       {step === 3 && (
         <Card className="flex max-w-3xl flex-col gap-5 p-6">
           <h2 className="m-0 text-base font-semibold">Timing</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Starts">
-              <select className={INPUT} value={timing.startMode} onChange={(e) => setTiming({ ...timing, startMode: e.target.value })}>
-                <option value="now">When I publish</option><option value="date">On a date</option>
-              </select>
-            </Field>
-            {timing.startMode === "date" && <Field label="Start date and time"><input type="datetime-local" className={INPUT} value={timing.startAt} onChange={(e) => setTiming({ ...timing, startAt: e.target.value })} /></Field>}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {[["p1", "1stBid$ Preview"], ["p2", "Make It Mine"], ["p3", "PRI$OMETER"]].map(([k, l]) => (
-              <Field key={k} label={l}><select className={INPUT} value={timing[k]} onChange={(e) => setTiming({ ...timing, [k]: Number(e.target.value) })}>{HOURS.map(([h, t]) => <option key={h} value={h}>{t}</option>)}</select></Field>
-            ))}
-          </div>
+          <TimingFields value={timing} onChange={setTiming} />
           <Field label="How far under the reserve the price can go" hint="Offers down there come to you to accept or decline." className="max-w-sm">
-            <select className={INPUT} value={timing.below} onChange={(e) => setTiming({ ...timing, below: Number(e.target.value) })}>{[10, 15, 20].map((p) => <option key={p} value={p}>{p}%</option>)}</select>
+            <select className={INPUT} value={below} onChange={(e) => setBelow(Number(e.target.value))}>{[10, 15, 20].map((p) => <option key={p} value={p}>{p}%</option>)}</select>
           </Field>
-          <p className="m-0 text-xs text-[#6b6b6b]">The PRI$OMETER’s end is never shown to buyers. Each lot runs a little shorter or longer than you pick, by up to half a day, so buyers can’t work out your reserves from how fast prices move.</p>
-          <div className="flex justify-end gap-2"><Btn onClick={() => go(2)}>Back</Btn><Btn variant="dark" onClick={() => go(4)}>Next: review</Btn></div>
+          <div className="flex justify-end gap-2"><Btn onClick={() => go(2)}>Back</Btn><Btn variant="dark" onClick={() => go(4)} disabled={!!describeTiming(timing).error}>Next: review</Btn></div>
         </Card>
       )}
 
@@ -417,8 +408,8 @@ export default function SaleImport() {
             <dt className="text-[#525252]">Lots chosen</dt><dd className="m-0 font-medium tabular-nums">{chosen.length}</dd>
             <dt className="text-[#525252]">Ready to go live</dt><dd className="m-0 font-medium tabular-nums">{chosen.length - issues.length}</dd>
             <dt className="text-[#525252]">Still need prices (come over as drafts)</dt><dd className={cn("m-0 font-medium tabular-nums", issues.length && "text-[#8a4207]")}>{issues.length}</dd>
-            <dt className="text-[#525252]">Starts</dt><dd className="m-0 font-medium">{timing.startMode === "date" && timing.startAt ? new Date(timing.startAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : "When you publish"}</dd>
-            <dt className="text-[#525252]">Preview · Make It Mine · PRI$OMETER</dt><dd className="m-0 font-medium">{[timing.p1, timing.p2, timing.p3].map((h) => HOURS.find(([x]) => x === h)?.[1] || `${h}h`).join(" · ")}</dd>
+            <dt className="text-[#525252]">Timing</dt><dd className="m-0 text-right font-medium">{describeTiming(timing).text || describeTiming(timing).error}</dd>
+            <dt className="text-[#525252]">Then Make It Mine · PRI$OMETER</dt><dd className="m-0 font-medium">{daysLabel(timing.p2Days)} · about {daysLabel(timing.p3Days)}</dd>
           </dl>
           {!confirmOwn && (
             <label className="flex items-start gap-3 rounded-[10px] border border-[#f3d9b5] bg-[#fff8ef] p-4 text-sm text-[#8a4207]">
@@ -430,8 +421,8 @@ export default function SaleImport() {
           <div className="flex flex-wrap justify-end gap-2">
             <Btn onClick={() => go(3)} disabled={!!progress}>Back</Btn>
             <Btn onClick={() => approve(true)} disabled={!confirmOwn || !!progress || !chosen.length}>Save all as drafts</Btn>
-            <Btn variant="red" onClick={() => approve(false)} disabled={!confirmOwn || !!progress || chosen.length === issues.length}>
-              {timing.startMode === "date" ? "Schedule" : "Publish"} {chosen.length - issues.length}{issues.length ? `, draft ${issues.length}` : ""}
+            <Btn variant="red" onClick={() => approve(false)} disabled={!confirmOwn || !!progress || chosen.length === issues.length || !!describeTiming(timing).error}>
+              {timing.startMode === "date" && timing.startAt ? "Schedule" : "Publish"} {chosen.length - issues.length}{issues.length ? `, draft ${issues.length}` : ""}
             </Btn>
           </div>
         </Card>

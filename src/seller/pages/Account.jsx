@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Btn, Card, Field, INPUT, TEXTAREA, PageHeader, Spinner } from "../ui";
 import { useMe, useProfile } from "../data";
-import { HOURS, money } from "../lib";
+import { money } from "../lib";
+import { END_TIMES, PHASE_DAYS, PREVIEW_DAYS, daysLabel, timeLabel } from "@/lib/timing";
 import { useQueryClient } from "@tanstack/react-query";
 
 const SECTIONS = [["profile", "Profile"], ["defaults", "Selling defaults"], ["fees", "Fees and payouts"], ["team", "Team"], ["alerts", "Notifications"]];
@@ -25,6 +26,7 @@ export default function Account() {
       about: p.about || p.bio || "", logo_url: p.logo_url || "",
       default_first_bids_hours: p.default_first_bids_hours || 72, default_phase_2_hours: p.default_phase_2_hours || 72,
       default_prisometer_hours: p.default_prisometer_hours || 72, default_below_reserve_percent: p.default_below_reserve_percent || 10,
+      default_preview_end_time: p.default_preview_end_time || "",
       payment_instructions: p.payment_instructions || "", shipping_info: p.shipping_info || "",
       ...Object.fromEntries(NOTIFY.map(([k, , d]) => [k, p[k] ?? d])),
     });
@@ -93,10 +95,18 @@ export default function Account() {
               <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Filled in on every new item and import. You can change them per lot.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
-              {[["default_first_bids_hours", "1stBid$ Preview"], ["default_phase_2_hours", "Make It Mine"], ["default_prisometer_hours", "PRI$OMETER"]].map(([k, l]) => (
-                <Field key={k} label={l}><select className={INPUT} value={f[k]} onChange={(e) => set(k, Number(e.target.value))}>{HOURS.map(([h, t]) => <option key={h} value={h}>{t}</option>)}</select></Field>
-              ))}
+              {[["default_first_bids_hours", "1stBid$ Preview", PREVIEW_DAYS], ["default_phase_2_hours", "Make It Mine", PHASE_DAYS], ["default_prisometer_hours", "PRI$OMETER", PHASE_DAYS]].map(([k, l, list]) => {
+                const d = Math.max(1, Math.round(f[k] / 24));
+                const opts = list.includes(d) ? list : [...list, d].sort((x, y) => x - y);
+                return <Field key={k} label={l}><select className={INPUT} value={d} onChange={(e) => set(k, Number(e.target.value) * 24)}>{opts.map((x) => <option key={x} value={x}>{daysLabel(x)}</option>)}</select></Field>;
+              })}
             </div>
+            <Field label="Previews end at" className="max-w-sm" hint="You can still pick an exact end date on any item.">
+              <select className={INPUT} value={f.default_preview_end_time} onChange={(e) => set("default_preview_end_time", e.target.value)}>
+                <option value="">The same time of day they start</option>
+                {END_TIMES.map((t) => <option key={t} value={t}>{timeLabel(t)} on the last day</option>)}
+              </select>
+            </Field>
             <Field label="How far under the reserve the price can go" className="max-w-sm">
               <select className={INPUT} value={f.default_below_reserve_percent} onChange={(e) => set("default_below_reserve_percent", Number(e.target.value))}>{[10, 15, 20].map((p) => <option key={p} value={p}>{p}%</option>)}</select>
             </Field>

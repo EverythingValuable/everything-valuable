@@ -1,4 +1,5 @@
 import { priceProblem } from './pricing.js';
+import { previewWindow } from '../src/lib/timing.js';
 // Bringing a past sale over: read a LiveAuctioneers catalog, fetch full descriptions,
 // and create listings from the lots a gallery approves.
 
@@ -199,7 +200,6 @@ export async function approveLots(db, user, sellerProfile, body) {
     const p2 = num(lot.phase_2_duration_hours) || 72;
     const p3 = num(lot.prisometer_duration_hours) || 72;
     const below = [10, 15, 20].includes(Number(lot.below_reserve_percent)) ? Number(lot.below_reserve_percent) : 10;
-    const startAt = lot.start_at ? new Date(lot.start_at) : new Date();
     const ref = lot.source && lot.source_id ? `${lot.source}:${lot.source_id}` : null;
 
     if (!title) { result.skipped.push({ title: '(no title)', reason: 'Missing title' }); continue; }
@@ -213,10 +213,16 @@ export async function approveLots(db, user, sellerProfile, body) {
       if (problem) { result.skipped.push({ title, reason: problem }); continue; }
     }
 
-    const now = Date.now();
-    const goesLive = !asDraft && startAt.getTime() <= now + 60000;
+    // The seller's plan: start now or on a date; preview for a length (ending at a time of day) or until a date
+    const plan = {
+      planned_start_at: lot.start_at || null, first_bids_duration_hours: p1,
+      preview_end_at: lot.preview_end_at || null, preview_end_time: /^\d\d:\d\d$/.test(lot.preview_end_time || '') ? lot.preview_end_time : null,
+      seller_tz: lot.seller_tz ? String(lot.seller_tz).slice(0, 64) : null,
+    };
+    const win = asDraft ? null : previewWindow(plan);
+    if (win?.error) { result.skipped.push({ title, reason: win.error }); continue; }
+    const goesLive = !asDraft && win.live;
     const status = asDraft ? 'draft' : goesLive ? STATUS_NOW : 'scheduled';
-    const p1Start = goesLive ? new Date(now) : startAt;
 
     const item = await s.create('Item', {
       title: title.slice(0, 200),
@@ -252,8 +258,9 @@ export async function approveLots(db, user, sellerProfile, body) {
       phase_2_duration_hours: p2,
       prisometer_duration_hours: p3,
       anti_snipe_window_minutes: num(lot.anti_snipe_window_minutes) || 10,
-      first_bids_start: asDraft ? null : p1Start.toISOString(),
-      first_bids_end: asDraft ? null : new Date(p1Start.getTime() + p1 * 3600000).toISOString(),
+      ...plan,
+      first_bids_start: asDraft ? null : new Date(win.start).toISOString(),
+      first_bids_end: asDraft ? null : new Date(win.end).toISOString(),
       status,
       highest_bid: 0,
       bid_count: 0,

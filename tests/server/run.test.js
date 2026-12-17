@@ -196,6 +196,20 @@ test('full flow', async () => {
   r = await call('b2', 'PATCH', 'entities/Invoice/' + offerInv.id, { status: 'paid' });
   expect(r.status).toBe(403);
 
+  // a whole sale at once: publish to a set end date and time, then delete what isn't bid on
+  r = await call('ch', 'POST', 'import/approve', { as_draft: true, lots: [1, 2, 3].map((n) => ({ title: 'Batch ' + n, images: ['https://x/1.jpg'], prisometer_start_price: 300, reserve_price: 200, opening_bid: 100 })) });
+  const batch = r.data.items.map((i) => i.id);
+  const end = new Date(Date.now() + 21 * 86400e3).toISOString();
+  for (const id of batch) await call('ch', 'PATCH', 'entities/Item/' + id, { preview_end_at: end });
+  r = await call('ch', 'POST', 'functions/publishItems', { ids: batch });
+  expect(r.data.published.length).toBe(3);
+  expect((await s.get('Item', batch[0])).first_bids_end).toBe(end);
+  r = await call('b2', 'POST', 'functions/deleteItems', { ids: batch });
+  expect(r.data.deleted).toBe(0);
+  r = await call('ch', 'POST', 'functions/deleteItems', { ids: [...batch, bId] });
+  expect(r.data.deleted).toBe(3); expect(r.data.kept[0].reason).toBe('Sold');
+  expect(await s.get('Item', batch[1])).toBeNull();
+
   // admin functions work for super_admin
   await call('ev', 'POST', 'auth/login', { email: 'info@everythingvaluable.com', password: 'ev-password-123' });
   const users = (await call('ev', 'GET', 'entities/User')).data;

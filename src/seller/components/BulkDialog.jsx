@@ -3,35 +3,51 @@ import { base44 } from "@/api/base44Client";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Btn, Field, INPUT, Notice } from "../ui";
 import { useConsignors, useProfile } from "../data";
-import { HOURS } from "../lib";
+import { inBatches } from "../lib";
+import TimingFields, { timingFromItem, timingToPlan } from "./TimingFields";
+import { previewEndFrom } from "@/lib/timing";
 
 // Change timing, move to a sale, or assign a consignor for the selected lots.
-const NOT_LIVE = ["draft", "scheduled", "unsold", "declined"];
+const PLAN = ["draft", "unsold", "declined"];
 
 export default function BulkDialog({ kind, items, sales, onClose, onDone }) {
   const { data: profile } = useProfile();
   const { data: consignors = [] } = useConsignors();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [p1, setP1] = useState(profile?.default_first_bids_hours || 72);
-  const [p2, setP2] = useState(profile?.default_phase_2_hours || 72);
-  const [p3, setP3] = useState(profile?.default_prisometer_hours || 72);
+  const [timing, setTiming] = useState(() => timingFromItem(items.length === 1 ? items[0] : {}, profile));
   const [sale, setSale] = useState(sales[0]?.ref || "__new");
   const [newSale, setNewSale] = useState("");
   const [consignor, setConsignor] = useState(consignors[0]?.id || "");
 
-  const timingTargets = items.filter((i) => NOT_LIVE.includes(i.status) || i.status === "first_bids");
+  const timingTargets = items.filter((i) => PLAN.includes(i.status) || ["scheduled", "first_bids"].includes(i.status));
   const run = async () => {
     setBusy(true); setError("");
     try {
       let n = 0;
       if (kind === "timing") {
+        const plan = timingToPlan(timing);
+        const bad = [];
+        const resched = [];
         for (const i of timingTargets) {
-          // A lot already in its preview keeps its preview end; the later phases take the new lengths
-          const patch = i.status === "first_bids" ? { phase_2_duration_hours: p2, prisometer_duration_hours: p3 } : { first_bids_duration_hours: p1, phase_2_duration_hours: p2, prisometer_duration_hours: p3 };
-          await base44.entities.Item.update(i.id, patch); n++;
+          try {
+            if (i.status === "first_bids") {
+              // A lot already in its preview keeps its start; its end and the later lengths move
+              const end = previewEndFrom(new Date(i.first_bids_start).getTime(), plan);
+              await base44.entities.Item.update(i.id, { first_bids_end: new Date(end).toISOString(), phase_2_duration_hours: plan.phase_2_duration_hours, prisometer_duration_hours: plan.prisometer_duration_hours });
+            } else {
+              await base44.entities.Item.update(i.id, plan);
+              if (i.status === "scheduled") resched.push(i.id);
+            }
+            n++;
+          } catch (e) { bad.push(`${i.title}: ${e.message}`); }
         }
-        onDone(`New timing on ${n} ${n === 1 ? "lot" : "lots"}.${items.length > n ? ` ${items.length - n} past their preview kept theirs.` : ""}`);
+        if (resched.length) {
+          const r = await inBatches(base44.functions.invoke, "publishItems", resched);
+          bad.push(...r.skipped.map((x) => `${x.title}: ${x.reason}`));
+        }
+        const past = items.length - timingTargets.length;
+        onDone(`New timing on ${n} ${n === 1 ? "lot" : "lots"}.${past ? ` ${past} past their preview kept theirs.` : ""}${bad.length ? ` ${bad.length} not changed: ${bad[0]}` : ""}`);
       }
       if (kind === "sale") {
         let ref = null, title = null;
@@ -61,7 +77,7 @@ export default function BulkDialog({ kind, items, sales, onClose, onDone }) {
   const title = { timing: "Change timing", sale: "Move to a sale", consignor: "Assign a consignor" }[kind];
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md rounded-[14px] font-sans">
+      <DialogContent className={`${kind === "timing" ? "max-w-xl" : "max-w-md"} max-h-[90vh] overflow-y-auto rounded-[14px] font-sans`}>
         <DialogHeader>
           <DialogTitle className="font-sans text-lg font-semibold">{title}</DialogTitle>
           <DialogDescription className="text-[13px] text-[#6b6b6b]">{items.length} {items.length === 1 ? "lot" : "lots"} selected</DialogDescription>
@@ -69,13 +85,8 @@ export default function BulkDialog({ kind, items, sales, onClose, onDone }) {
         <div className="flex flex-col gap-4 pt-1">
           {kind === "timing" && (
             <>
-              {[["1stBid$ Preview", p1, setP1], ["Make It Mine", p2, setP2], ["PRI$OMETER", p3, setP3]].map(([label, v, set]) => (
-                <Field key={label} label={label}>
-                  <select className={INPUT} value={v} onChange={(e) => set(Number(e.target.value))}>
-                    {HOURS.map(([h, l]) => <option key={h} value={h}>{l}</option>)}
-                  </select>
-                </Field>
-              ))}
+              <TimingFields value={timing} onChange={setTiming} />
+              {items.some((i) => i.status === "first_bids") && <Notice tone="plain">Lots already in their preview keep their start. Their preview end moves to match, and once a lot has bids it can only get longer.</Notice>}
               {timingTargets.length < items.length && <Notice tone="plain">{items.length - timingTargets.length} of these are past their preview, so their timing stays as it is.</Notice>}
             </>
           )}

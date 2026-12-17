@@ -1,6 +1,7 @@
 // Publish drafts (or relist unsold lots): checks each lot, then starts its 1stBid$ Preview now or at a set time.
 import { createClientFromRequest } from '../shim.js';
 import { publishProblems } from '../pricing.js';
+import { previewWindow } from '../../src/lib/timing.js';
 
 const json = (body, status = 200) => Response.json(body, { status });
 const CAN_PUBLISH = ['draft', 'unsold', 'scheduled', 'declined'];
@@ -13,23 +14,24 @@ export default async function handler(req) {
     const { ids = [], startAt = null } = await req.json();
     if (!Array.isArray(ids) || !ids.length) return json({ error: 'Pick at least one lot.' }, 400);
     const now = Date.now();
-    const start = startAt ? new Date(startAt).getTime() : now;
-    if (Number.isNaN(start)) return json({ error: 'That start time is not a date.' }, 400);
-    const goesLive = start <= now + 60000;
+    if (startAt && Number.isNaN(new Date(startAt).getTime())) return json({ error: 'That start time is not a date.' }, 400);
     const out = { published: [], scheduled: [], skipped: [] };
 
-    for (const id of ids.slice(0, 500)) {
+    for (const id of ids.slice(0, 25)) { // the website sends batches of 20
       const item = await base44.asServiceRole.entities.Item.get(id);
       if (!item || (item.seller_email !== user.email && !['admin', 'super_admin'].includes(user.role))) { out.skipped.push({ id, reason: 'Not found' }); continue; }
       if (!CAN_PUBLISH.includes(item.status)) { out.skipped.push({ id, title: item.title, reason: 'Already live' }); continue; }
       const problems = publishProblems(item);
       if (problems.length) { out.skipped.push({ id, title: item.title, reason: problems[0] }); continue; }
-      const p1 = Number(item.first_bids_duration_hours) || 72;
-      const begin = goesLive ? now : start;
+      // Each lot's own plan: start now or on its date, preview for its length or until its end date
+      const plan = startAt ? { ...item, planned_start_at: startAt } : item;
+      const win = previewWindow(plan, now);
+      if (win.error) { out.skipped.push({ id, title: item.title, reason: win.error }); continue; }
+      const goesLive = win.live;
       await base44.asServiceRole.entities.Item.update(id, {
         status: goesLive ? 'first_bids' : 'scheduled',
-        first_bids_start: new Date(begin).toISOString(),
-        first_bids_end: new Date(begin + p1 * 3600000).toISOString(),
+        first_bids_start: new Date(win.start).toISOString(),
+        first_bids_end: new Date(win.end).toISOString(),
         phase_2_start: null, phase_2_end: null, prisometer_activated_at: null, prisometer_run_hours: null,
         highest_bid: 0, highest_bidder_email: null, bid_count: 0,
         sold_price: null, sold_to_email: null, sold_via: null,
@@ -38,7 +40,6 @@ export default async function handler(req) {
         current_price: item.prisometer_start_price,
         phase_2_duration_hours: Number(item.phase_2_duration_hours) || 72,
         prisometer_duration_hours: Number(item.prisometer_duration_hours) || 72,
-        first_bids_duration_hours: p1,
         below_reserve_percent: [10, 15, 20].includes(Number(item.below_reserve_percent)) ? Number(item.below_reserve_percent) : 10,
       });
       (goesLive ? out.published : out.scheduled).push(id);

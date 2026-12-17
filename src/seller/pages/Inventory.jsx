@@ -8,7 +8,7 @@ import { MAIN_CATEGORIES, CATEGORY_LABELS } from "@/lib/categoryConfig";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Btn, Card, Empty, Notice, PageHeader, Pills, PriceInput, Spinner, StatusChip, Thumb } from "../ui";
 import { useItems, useRefresh } from "../data";
-import { LIVE, STATUS_TABS, endsLabel, howSold, money, num, openingLocked, priceProblem, pricesLocked, publishProblems, lotNo } from "../lib";
+import { LIVE, STATUS_TABS, endsLabel, howSold, inBatches, money, num, openingLocked, priceProblem, pricesLocked, publishProblems, lotNo } from "../lib";
 import BulkDialog from "../components/BulkDialog";
 import ReservesPanel from "../components/ReservesPanel";
 
@@ -108,33 +108,45 @@ export default function Inventory() {
   const chosen = items.filter((i) => selected.has(i.id));
   const publishable = chosen.filter((i) => ["draft", "unsold"].includes(i.status));
 
+  // Lots the seller can delete: not live yet, didn't sell, or live with nobody bidding
+  const deletable = (i) => ["draft", "scheduled", "unsold", "declined"].includes(i.status) || (LIVE.includes(i.status) && !(i.bid_count > 0) && !(i.highest_bid > 0));
+  const [working, setWorking] = useState("");
+
   const act = async (kind, list) => {
     setMsg(null);
-    if (kind === "publish") {
-      const ids = list.map((i) => i.id);
-      try {
-        const r = (await base44.functions.invoke("publishItems", { ids })).data;
-        const skipped = r.skipped || [];
-        setMsg({ tone: skipped.length ? "amber" : "green", text: `${r.published.length} published${r.scheduled.length ? `, ${r.scheduled.length} scheduled` : ""}.${skipped.length ? ` ${skipped.length} not ready: ${skipped[0].title || "a lot"} (${skipped[0].reason}).` : ""}` });
-      } catch (e) { setMsg({ tone: "red", text: e.response?.data?.error || e.message }); }
-    }
-    if (kind === "withdraw" || kind === "delete") {
-      let ok = 0; const bad = [];
-      for (const i of list) {
-        try {
-          if (kind === "delete") await base44.entities.Item.delete(i.id);
-          else await base44.entities.Item.update(i.id, { status: "draft", first_bids_start: null, first_bids_end: null, phase_2_start: null, phase_2_end: null, prisometer_activated_at: null });
-          ok++;
-        } catch (e) { bad.push(e.message); }
+    const ids = list.map((i) => i.id);
+    try {
+      if (kind === "publish") {
+        const r = await inBatches(base44.functions.invoke, "publishItems", ids, {}, 20, (d, t) => setWorking(`Publishing ${d} of ${t}…`));
+        const sk = r.skipped;
+        setMsg({ tone: sk.length ? "amber" : "green", text: `${r.published.length} published${r.scheduled.length ? `, ${r.scheduled.length} scheduled` : ""}.${sk.length ? ` ${sk.length} not ready: ${sk[0].title || "a lot"} (${sk[0].reason}).` : ""}` });
       }
-      setMsg({ tone: bad.length ? "amber" : "green", text: `${ok} ${kind === "delete" ? "deleted" : "back to drafts"}.${bad.length ? ` ${bad.length} kept: ${bad[0]}` : ""}` });
-    }
+      if (kind === "delete") {
+        const r = await inBatches(base44.functions.invoke, "deleteItems", ids, {}, 20, (d, t) => setWorking(`Deleting ${d} of ${t}…`));
+        setMsg({ tone: r.kept.length ? "amber" : "green", text: `${r.deleted} deleted.${r.kept.length ? ` ${r.kept.length} kept: ${r.kept[0].title} (${r.kept[0].reason}).` : ""}` });
+      }
+      if (kind === "withdraw") {
+        let ok = 0; const bad = [];
+        for (const i of list) {
+          try {
+            await base44.entities.Item.update(i.id, { status: "draft", first_bids_start: null, first_bids_end: null, phase_2_start: null, phase_2_end: null, prisometer_activated_at: null });
+            ok++;
+          } catch (e) { bad.push(e.message); }
+        }
+        setMsg({ tone: bad.length ? "amber" : "green", text: `${ok} back to drafts.${bad.length ? ` ${bad.length} kept: ${bad[0]}` : ""}` });
+      }
+    } catch (e) { setMsg({ tone: "red", text: e.response?.data?.error || e.message }); }
+    setWorking("");
     setSelected(new Set());
     refresh("seller-items");
   };
 
   const confirmDelete = (list) => {
-    if (window.confirm(list.length === 1 ? `Delete “${list[0].title}”? This can’t be undone.` : `Delete ${list.length} lots? This can’t be undone.`)) act("delete", list);
+    const can = list.filter(deletable);
+    const keep = list.length - can.length;
+    if (!can.length) { setMsg({ tone: "amber", text: "None of these can be deleted: they have bids or have sold." }); return; }
+    const head = can.length === 1 ? `Delete “${can[0].title}”?` : `Delete ${can.length} lots?`;
+    if (window.confirm(`${head} This can’t be undone.${keep ? ` ${keep} with bids or a sale will stay.` : ""}`)) act("delete", can);
   };
 
   if (isLoading) return <Spinner />;
@@ -193,12 +205,14 @@ export default function Inventory() {
             {selected.size > 0 && (
               <div className="flex flex-wrap items-center gap-2 bg-[#171717] px-5 py-2.5 text-[13px] text-white">
                 <strong className="mr-1 font-semibold">{selected.size} selected</strong>
-                {publishable.length > 0 && <Btn size="xs" variant="red" onClick={() => act("publish", publishable)}>Publish {publishable.length}</Btn>}
+                {allOn && rows.length > selected.size && <button type="button" onClick={() => setSelected(new Set(rows.map((i) => i.id)))} className="mr-1 font-semibold text-white underline underline-offset-2">Select all {rows.length}</button>}
+                {publishable.length > 0 && <Btn size="xs" variant="red" disabled={!!working} onClick={() => act("publish", publishable)}>Publish {publishable.length}</Btn>}
                 <Btn size="xs" variant="darkOutline" onClick={() => setBulk("timing")}>Change timing</Btn>
                 <Btn size="xs" variant="darkOutline" onClick={() => setBulk("sale")}>Move to a sale</Btn>
                 <Btn size="xs" variant="darkOutline" onClick={() => setBulk("consignor")}>Assign consignor</Btn>
                 {chosen.some((i) => LIVE.includes(i.status) || ["scheduled", "unsold"].includes(i.status)) && <Btn size="xs" variant="darkOutline" onClick={() => act("withdraw", chosen.filter((i) => LIVE.includes(i.status) || ["scheduled", "unsold"].includes(i.status)))}>Withdraw</Btn>}
-                {chosen.some((i) => ["draft", "unsold", "scheduled"].includes(i.status)) && <Btn size="xs" variant="darkOutline" onClick={() => confirmDelete(chosen.filter((i) => ["draft", "unsold", "scheduled"].includes(i.status)))}>Delete</Btn>}
+                {chosen.some(deletable) && <Btn size="xs" variant="darkOutline" disabled={!!working} onClick={() => confirmDelete(chosen)}>Delete {chosen.filter(deletable).length}</Btn>}
+                {working && <span className="text-[#d4d4d4]">{working}</span>}
                 <button type="button" onClick={() => setSelected(new Set())} className="ml-1 text-[#a3a3a3] hover:text-white">Clear</button>
                 <span className="ml-auto hidden text-[#a3a3a3] xl:inline">Prices are edited right in the table: Tab moves across, Enter moves down</span>
               </div>
@@ -298,7 +312,7 @@ function RowMenu({ item, onPublish, onWithdraw, onDelete }) {
         {item.status !== "draft" && <DropdownMenuItem asChild><a href={`/item/${item.id}`} target="_blank" rel="noreferrer">View on the site</a></DropdownMenuItem>}
         {["draft", "unsold"].includes(item.status) && <DropdownMenuItem onSelect={onPublish}>{item.status === "unsold" ? "Relist" : "Publish"}</DropdownMenuItem>}
         {canWithdraw && <DropdownMenuItem onSelect={onWithdraw}>Withdraw to drafts</DropdownMenuItem>}
-        {["draft", "unsold", "scheduled"].includes(item.status) && (<><DropdownMenuSeparator /><DropdownMenuItem onSelect={onDelete} className="text-[#b4091a]">Delete</DropdownMenuItem></>)}
+        {(["draft", "unsold", "scheduled", "declined"].includes(item.status) || (LIVE.includes(item.status) && !(item.bid_count > 0) && !(item.highest_bid > 0))) && (<><DropdownMenuSeparator /><DropdownMenuItem onSelect={onDelete} className="text-[#b4091a]">Delete</DropdownMenuItem></>)}
       </DropdownMenuContent>
     </DropdownMenu>
   );

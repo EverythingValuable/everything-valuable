@@ -59,3 +59,24 @@ export function pickRunHours(chosenHours, rand = Math.random) {
 
 // The length the price math uses: the lot's own length once its PRI$OMETER has started
 export const runHours = (item) => Number(item.prisometer_run_hours) || Number(item.prisometer_duration_hours) || 0;
+
+// Changing a lot's dates by hand. Drafts and scheduled lots keep a plan (fields below) that applies when
+// published. A lot in its preview can move its end, at least an hour out, and once it has bids only later.
+// Past the preview, the dates belong to the auction and don't move.
+const PHASE_TIMES = ['first_bids_start', 'first_bids_end', 'phase_2_start', 'phase_2_end', 'prisometer_activated_at', 'prisometer_run_hours'];
+export function timingChangeError(cur, patch, now = Date.now()) {
+  const changed = PHASE_TIMES.filter((k) => k in patch && String(patch[k] ?? '') !== String(cur[k] ?? ''));
+  if (!changed.length) return null;
+  // Withdrawing to a draft clears them all
+  if (patch.status === 'draft' && changed.every((k) => patch[k] == null)) return null;
+  if (cur.status === 'first_bids' && changed.length === 1 && changed[0] === 'first_bids_end') {
+    const end = new Date(patch.first_bids_end).getTime();
+    if (Number.isNaN(end)) return 'That end date isn’t a date.';
+    if (end < now + 3600000) return 'The preview has to end at least an hour from now.';
+    if ((cur.bid_count > 0 || cur.highest_bid > 0) && end < new Date(cur.first_bids_end).getTime()) return 'This lot has bids, so its preview can only be made longer.';
+    if (end - new Date(cur.first_bids_start).getTime() > 120 * 86400000) return 'Keep the preview under four months.';
+    return null;
+  }
+  if (['draft', 'unsold', 'declined'].includes(cur.status) && changed.every((k) => patch[k] == null)) return null;
+  return cur.status === 'scheduled' ? 'Use Update schedule to change when a scheduled lot starts.' : 'These dates can’t be changed once Make It Mine opens.';
+}
