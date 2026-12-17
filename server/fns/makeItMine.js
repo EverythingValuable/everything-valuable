@@ -1,5 +1,6 @@
 // Ported from base44/functions/makeItMine/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
+import { chargeBuyerFee } from '../fees.js';
 import { runHours } from '../pricing.js';
 
 
@@ -136,6 +137,7 @@ export default async function handler(req) {
           total_amount: f.sellerInvoiceTotal,
           status: 'draft',
         });
+        await chargeBuyerFee(base44, item, { price, buyer: user.email, how: 'make_it_mine' });
       }
       return json({ success: true, aboveReserve, price, ...f });
     }

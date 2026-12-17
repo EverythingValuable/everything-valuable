@@ -1,5 +1,6 @@
 // Ported from base44/functions/checkPrisometerConvergence/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
+import { chargeBuyerFee } from '../fees.js';
 import { pickRunHours, runHours } from '../pricing.js';
 import { checkoutHeld } from '../permissions.js';
 
@@ -171,6 +172,7 @@ export default async function handler(req) {
           total_amount: Math.round((highestBid - feeCredit) * 100) / 100,
           status: 'draft',
         });
+        await chargeBuyerFee(base44, item, { price: highestBid, buyer: item.highest_bidder_email, how: 'prisometer' });
       }
 
       if (item.highest_bidder_email) {

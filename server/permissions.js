@@ -11,7 +11,7 @@ const OWNER_FIELDS = ['created_by', 'user_email', 'seller_email', 'buyer_email',
   'recipient_email', 'email', 'agent_email', 'owner_email'];
 
 // Records only admins may touch directly (the server functions still can)
-const ADMIN_ONLY_WRITE = new Set(['AdminLog', 'User', 'Bid']);
+const ADMIN_ONLY_WRITE = new Set(['AdminLog', 'User', 'Bid', 'FeeCharge']);
 
 // Anyone may send these without an account
 const ANON_CREATE = new Set(['SellerInquiry']);

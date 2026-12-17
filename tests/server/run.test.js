@@ -146,6 +146,12 @@ test('full flow', async () => {
   // invoice private
   r = await call('b2', 'GET', `entities/Invoice/${inv[0].id}`); expect(r.status).toBe(404);
   r = await call('buyer', 'GET', `entities/Invoice/${inv[0].id}`); expect(r.status).toBe(200);
+  // the buyer's fee is recorded once, through the one fee step; nobody can make one from the browser
+  let fees = await s.filter('FeeCharge', { item_id: lampId });
+  expect(fees.length).toBe(1); expect(fees[0].amount).toBe(1130); expect(fees[0].how).toBe('make_it_mine'); expect(fees[0].buyer_email).toBe('buyer@x.com');
+  r = await call('buyer', 'POST', 'entities/FeeCharge', { item_id: lampId, amount: 1, buyer_email: 'buyer@x.com' }); expect(r.status).toBe(403);
+  r = await call('buyer', 'GET', 'entities/FeeCharge/' + fees[0].id); expect(r.status).toBe(200);
+  r = await call('b2', 'GET', 'entities/FeeCharge/' + fees[0].id); expect(r.status).toBe(404);
 
   // scheduled opens when its time comes
   await s.update('Item', laterId, { first_bids_start: new Date(Date.now() - 1000).toISOString() });
@@ -188,6 +194,9 @@ test('full flow', async () => {
   expect(it.status).toBe('sold'); expect(it.sold_price).toBe(500); expect(it.sold_to_email).toBe('b2@x.com'); expect(it.sold_via).toBe('seller_accepted');
   const offerInv = (await s.filter('Invoice', { item_id: bId }))[0];
   expect(offerInv.item_price).toBe(500); expect(offerInv.fee_credit).toBe(40); expect(offerInv.total_amount).toBe(460);
+  const offerFee = await s.filter('FeeCharge', { item_id: bId });
+  expect(offerFee.length).toBe(1); expect(offerFee[0].amount).toBe(80); expect(offerFee[0].how).toBe('accepted_offer');
+  expect((await s.all('EmailLog')).some((e) => e.to === 'b2@x.com' && /accepted your offer/.test(e.subject))).toBe(true);
   r = await call('ch', 'POST', 'functions/decideOffer', { itemId: bId, action: 'decline' });
   expect(r.status).toBe(409);
   // sending the invoice works without a PDF and marks it sent; the buyer can't mark it paid

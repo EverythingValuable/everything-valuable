@@ -2,6 +2,7 @@
 // accept: the lot is sold to that buyer at the offer and a draft invoice is made for the seller to send.
 // decline: the lot ends unsold and the buyer is told. Only the lot's seller (or an admin) can decide.
 import { createClientFromRequest } from '../shim.js';
+import { chargeBuyerFee } from '../fees.js';
 
 const json = (body, status = 200) => Response.json(body, { status });
 const round = (n) => Math.round(n * 100) / 100;
@@ -59,11 +60,13 @@ export default async function handler(req) {
         purchase_method: 'seller_accepted', total_amount: f.sellerInvoiceTotal, status: 'draft',
       });
     }
+    // The buyer is told, and charged the fee they agreed to when they bid
     await base44.asServiceRole.integrations.Core.SendEmail({
       to: buyer,
-      subject: `Your offer on "${title}" was accepted`,
-      body: `Good news: the seller accepted your offer of $${amount.toLocaleString('en-US')} on "${title}". Their invoice will follow with payment instructions.`,
+      subject: `The seller accepted your offer on "${title}"`,
+      body: `Good news: the seller accepted your offer of $${amount.toLocaleString('en-US')} on "${title}". A separate email confirms your service fee, and the seller's invoice will follow with payment instructions.`,
     }).catch(() => {});
+    await chargeBuyerFee(base44, item, { price: amount, buyer, how: 'accepted_offer' });
     return json({ success: true, status: 'sold', ...f });
   } catch (error) {
     return json({ error: error.message }, 500);

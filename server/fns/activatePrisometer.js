@@ -1,5 +1,6 @@
 // Ported from base44/functions/activatePrisometer/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
+import { chargeBuyerFee } from '../fees.js';
 
 
 function evEmail({ preheader = '', title, subtitle = '', bodyHtml }) {
@@ -121,6 +122,7 @@ export default async function handler(req) {
             total_amount: Math.round((highestBid - feeCredit) * 100) / 100,
             status: 'draft',
           });
+          await chargeBuyerFee(base44, item, { price: highestBid, buyer: item.highest_bidder_email, how: 'preview_bid' });
         }
 
         if (item.highest_bidder_email) {
