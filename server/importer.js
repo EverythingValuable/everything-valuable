@@ -1,3 +1,4 @@
+import { priceProblem } from './pricing.js';
 // Bringing a past sale over: read a LiveAuctioneers catalog, fetch full descriptions,
 // and create listings from the lots a gallery approves.
 
@@ -202,15 +203,14 @@ export async function approveLots(db, user, sellerProfile, body) {
     const ref = lot.source && lot.source_id ? `${lot.source}:${lot.source_id}` : null;
 
     if (!title) { result.skipped.push({ title: '(no title)', reason: 'Missing title' }); continue; }
-    if (!asDraft) {
-      if (!start) { result.skipped.push({ title, reason: 'Missing start price' }); continue; }
-      if (!reserve) { result.skipped.push({ title, reason: 'Missing reserve' }); continue; }
-      if (reserve > start) { result.skipped.push({ title, reason: 'Reserve is higher than the start price' }); continue; }
-    }
     const prior = ref && bySource.get(ref);
     if (prior && !['sold', 'unsold', 'declined'].includes(prior.status)) {
       result.skipped.push({ title, reason: 'Already listed' });
       continue;
+    }
+    if (!asDraft) {
+      const problem = priceProblem(lot);
+      if (problem) { result.skipped.push({ title, reason: problem }); continue; }
     }
 
     const now = Date.now();

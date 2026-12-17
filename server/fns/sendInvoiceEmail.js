@@ -16,15 +16,14 @@ export default async function handler(req) {
     if (invoice.seller_email !== user.email && !['admin', 'super_admin'].includes(user.role)) {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
-    if (!invoice.pdf_url) {
-      return Response.json({ error: 'Please generate the PDF before sending.' }, { status: 400 });
-    }
     if (!invoice.buyer_email) {
       return Response.json({ error: 'No buyer email on this invoice.' }, { status: 400 });
     }
 
     const [sellerProfile] = await base44.asServiceRole.entities.SellerProfile.filter({ user_email: invoice.seller_email });
     const sellerName = sellerProfile?.display_name || 'Your Seller';
+    // The email carries the invoice itself; payment instructions fall back to the seller's account settings
+    if (!invoice.payment_instructions && sellerProfile?.payment_instructions) invoice.payment_instructions = sellerProfile.payment_instructions;
 
     const balanceDue = Number(invoice.total_amount ?? invoice.item_price ?? 0);
 

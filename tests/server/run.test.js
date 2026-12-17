@@ -71,7 +71,7 @@ test('full flow', async () => {
     { title: 'Bad', prisometer_start_price: 100, reserve_price: 500 },
     // sold on LiveAuctioneers: never stored, even if the browser sends it
     { source: 'liveauctioneers', source_id: '1002', sale_ref: 'liveauctioneers:340063', title: 'Sold Vase', prisometer_start_price: 300, reserve_price: 200, opening_bid: 100 },
-    { title: 'Later', prisometer_start_price: 100, reserve_price: 50, start_at: new Date(Date.now() + 2 * 3600e3).toISOString() },
+    { title: 'Later', prisometer_start_price: 100, reserve_price: 50, opening_bid: 30, start_at: new Date(Date.now() + 2 * 3600e3).toISOString() },
   ] });
   expect(r.data.live).toBe(1); expect(r.data.scheduled).toBe(1); expect(r.data.skipped.length).toBe(2);
   expect(r.data.skipped.find(x => x.title === 'Sold Vase').reason).toBe('Sold on LiveAuctioneers');

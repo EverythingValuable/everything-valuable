@@ -6,8 +6,10 @@ import bulkUploadItems from './bulkUploadItems.js';
 import bulkUploadPhotos from './bulkUploadPhotos.js';
 import checkPriceAlerts from './checkPriceAlerts.js';
 import checkPrisometerConvergence from './checkPrisometerConvergence.js';
+import decideOffer from './decideOffer.js';
 import makeItMine from './makeItMine.js';
 import placeBid from './placeBid.js';
+import publishItems from './publishItems.js';
 import processBuyerServiceFee from './processBuyerServiceFee.js';
 import removeBid from './removeBid.js';
 import resendDeclinedEmail from './resendDeclinedEmail.js';
@@ -15,4 +17,4 @@ import resendWelcomeEmail from './resendWelcomeEmail.js';
 import sendInvoiceEmail from './sendInvoiceEmail.js';
 import submitSellerApplication from './submitSellerApplication.js';
 
-export const FUNCTIONS = { activatePrisometer, adminApproveRejectSeller, adminUpdateUser, bulkUploadItems, bulkUploadPhotos, checkPriceAlerts, checkPrisometerConvergence, makeItMine, placeBid, processBuyerServiceFee, removeBid, resendDeclinedEmail, resendWelcomeEmail, sendInvoiceEmail, submitSellerApplication };
+export const FUNCTIONS = { activatePrisometer, adminApproveRejectSeller, adminUpdateUser, bulkUploadItems, bulkUploadPhotos, checkPriceAlerts, checkPrisometerConvergence, decideOffer, makeItMine, placeBid, publishItems, processBuyerServiceFee, removeBid, resendDeclinedEmail, resendWelcomeEmail, sendInvoiceEmail, submitSellerApplication };

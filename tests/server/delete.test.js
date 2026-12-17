@@ -25,3 +25,22 @@ test("the browser can't start a checkout on a lot", async () => {
   expect(cleanItemWrite(seller, { make_it_mine_active: true, title: "y" })).toEqual({ title: "y" });
   expect(cleanItemWrite(seller, { make_it_mine_active: false })).toEqual({ make_it_mine_active: false });
 });
+
+test("sellers only move a lot back to a draft by hand, and prices lock when Make It Mine opens", async () => {
+  const { statusChangeError, priceLockError } = await import("../../server/pricing.js");
+  expect(statusChangeError(lot({}), { status: "sold" })).toBeTruthy();
+  expect(statusChangeError(lot({}), { status: "draft" })).toBeNull();
+  expect(statusChangeError(lot({ bid_count: 2, highest_bid: 50 }), { status: "draft" })).toBeTruthy();
+  expect(statusChangeError(lot({ status: "unsold" }), { status: "draft" })).toBeNull();
+  expect(priceLockError(lot({ status: "buy_now", reserve_price: 100 }), { reserve_price: 90 })).toBeTruthy();
+  expect(priceLockError(lot({ bid_count: 1, opening_bid: 20 }), { opening_bid: 30 })).toBeTruthy();
+  expect(priceLockError(lot({ bid_count: 1, opening_bid: 20, reserve_price: 50 }), { reserve_price: 60 })).toBeNull();
+  expect(priceLockError(lot({ status: "buy_now", reserve_price: 100 }), { reserve_price: "100" })).toBeNull();
+});
+
+test("only the seller edits an invoice", async () => {
+  const { canWrite } = await import("../../server/permissions.js");
+  const inv = { seller_email: seller.email, buyer_email: "buyer@example.com", status: "sent" };
+  expect(canWrite("Invoice", seller, inv, { status: "paid" })).toBe(true);
+  expect(canWrite("Invoice", { email: "buyer@example.com", role: "buyer" }, inv, { status: "paid" })).toBe(false);
+});

@@ -8,20 +8,17 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
 import AppLayout from './components/layout/AppLayout';
+import { sellerRoutes } from './seller/routes';
 import Home from './pages/Home';
 import Browse from './pages/Browse';
 import ProductDetail from './pages/ProductDetail';
-import SellerDashboard from './pages/SellerDashboard';
 import BuyerDashboard from './pages/BuyerDashboard';
 import HowItWorks from './pages/HowItWorks';
 import Pricing from './pages/Pricing';
 import About from './pages/About';
 import SellerOnboarding from './pages/SellerOnboarding';
-import ListingStudio from './pages/ListingStudio';
 import SellWithUs from './pages/SellWithUs';
-import SellerSettings from './pages/SellerSettings';
 import SellerPublicProfile from './pages/SellerPublicProfile';
-import BulkUpload from './pages/BulkUpload';
 import AdminDashboardNew from './pages/AdminDashboardNew';
 import AdminHealth from './pages/AdminPages/AdminHealth';
 import AdminSellers from './pages/AdminPages/AdminSellers';
@@ -38,13 +35,11 @@ import AdminRisk from './pages/AdminPages/AdminRisk';
 import AdminActivity from './pages/AdminPages/AdminActivity';
 import AdminSettings from './pages/AdminPages/AdminSettings';
 import AdminRoles from './pages/AdminPages/AdminRoles';
-import ConsignorDetail from './pages/ConsignorDetail';
 import SellerAccess from './pages/SellerAccess';
 import Dealers from './pages/Dealers';
 import ItemsNearMe from './pages/ItemsNearMe';
 import Login from './pages/Login';
 import Setup from './pages/Setup';
-import ImportCatalog from './pages/ImportCatalog';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -69,17 +64,12 @@ const AuthenticatedApp = () => {
 
   return (
     <Routes>
-      {/* Seller workspace — no shared Navbar/Footer */}
-      <Route path="/seller" element={<SellerDashboard />} />
+      {/* Seller workspace — its own sidebar, no shared Navbar/Footer */}
+      {sellerRoutes}
       <Route path="/seller/onboarding" element={<SellerOnboarding />} />
-      <Route path="/seller/studio" element={<ListingStudio />} />
-      <Route path="/seller/settings" element={<SellerSettings />} />
       <Route path="/seller/profile" element={<SellerPublicProfile />} />
-      <Route path="/seller/bulk-upload" element={<BulkUpload />} />
-      <Route path="/seller/import" element={<ImportCatalog />} />
       <Route path="/login" element={<Login />} />
       <Route path="/setup" element={<Setup />} />
-      <Route path="/seller/consignor/:id" element={<ConsignorDetail />} />
 
       {/* Admin workspace */}
       <Route path="/admin" element={<AdminDashboardNew />} />

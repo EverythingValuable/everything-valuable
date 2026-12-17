@@ -94,7 +94,8 @@ export function sanitize(entity, user, doc, ctx = {}) {
   if (isAdmin(user)) return entity === 'Item' ? itemView(doc, ctx) : doc;
   if (entity === 'Item') {
     const out = itemView(doc, ctx);
-    if (user && doc.seller_email === user.email) return out;
+    // The seller sees the opening bid they actually set, never a stand-in from the estimate
+    if (user && doc.seller_email === user.email) return { ...out, opening_bid: doc.opening_bid ?? null };
     for (const f of ITEM_PRIVATE) delete out[f];
     for (const f of ITEM_SELLER_ONLY) delete out[f];
     for (const f of ITEM_EMAILS) {
@@ -158,6 +159,8 @@ export function canWrite(entity, user, doc, patch) {
     if (doc.seller_email === user.email) return true;
     return patch && Object.keys(patch).every((k) => PUBLIC_ITEM_FIELDS.has(k));
   }
+  // Only the seller changes an invoice (sending it, marking it paid); the buyer can read it
+  if (entity === 'Invoice') return doc.seller_email === user.email;
   if (entity === 'Message' && patch && Object.keys(patch).every((k) => k === 'read')) {
     return doc.recipient_email === user.email || doc.sender_email === user.email;
   }
