@@ -123,6 +123,11 @@ export function canDelete(entity, user, doc) {
   if (!user) return false;
   if (isAdmin(user)) return true;
   if (ADMIN_ONLY_WRITE.has(entity)) return false;
-  if (entity === 'Item') return doc.seller_email === user.email && ['draft', 'scheduled', 'unsold'].includes(doc.status);
+  if (entity === 'Item') {
+    if (doc.seller_email !== user.email) return false;
+    if (['draft', 'scheduled', 'unsold'].includes(doc.status)) return true;
+    const untouched = !(doc.highest_bid > 0) && !(doc.bid_count > 0) && !doc.make_it_mine_active;
+    return ['first_bids', 'buy_now', 'prisometer'].includes(doc.status) && untouched;
+  }
   return ownsRecord(user, doc);
 }

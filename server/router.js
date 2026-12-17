@@ -148,7 +148,19 @@ export async function handle(request, env, ctx) {
       if (method === 'DELETE' && id) {
         const cur = await s.get(entity, id);
         if (!cur) return json({ success: true });
-        if (!canDelete(entity, user, cur)) return fail(user ? 403 : 401, 'Not allowed');
+        if (!canDelete(entity, user, cur)) {
+          if (!user) return fail(401, 'Sign in first');
+          if (entity === 'Item' && cur.seller_email === user.email) {
+            return fail(403, ['sold', 'pending_review'].includes(cur.status)
+              ? 'Sold lots and lots waiting on your decision can\'t be deleted.'
+              : 'This lot already has bids, so it can\'t be deleted. Contact Everything Valuable to withdraw it.');
+          }
+          return fail(403, 'Not allowed');
+        }
+        // Take a deleted lot out of everyone's saves too
+        if (entity === 'Item') {
+          for (const w of await s.filter('WatchlistItem', { item_id: id })) await s.remove('WatchlistItem', w.id);
+        }
         return json(await s.remove(entity, id));
       }
       return fail(405, 'Method not allowed');

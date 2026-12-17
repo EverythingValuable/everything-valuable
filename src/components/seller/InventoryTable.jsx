@@ -259,10 +259,16 @@ export default function InventoryTable({ items, view, limit }) {
   const handleBulkDelete = async () => {
     if (!window.confirm(`Delete ${selected.size} item${selected.size !== 1 ? "s" : ""}? This cannot be undone.`)) return;
     setDeleting(true);
-    await Promise.all([...selected].map(id => base44.entities.Item.delete(id)));
+    const results = await Promise.allSettled([...selected].map(id => base44.entities.Item.delete(id)));
+    const failed = results.filter(r => r.status === "rejected");
     setSelected(new Set());
     setDeleting(false);
     queryClient.invalidateQueries({ queryKey: ["seller-items"] });
+    queryClient.invalidateQueries({ queryKey: ["items-browse"] });
+    if (failed.length) {
+      const reason = failed[0].reason?.message || "Something went wrong.";
+      window.alert(`${results.length - failed.length} deleted, ${failed.length} not deleted. ${reason}`);
+    }
   };
 
   if (items.length === 0) {

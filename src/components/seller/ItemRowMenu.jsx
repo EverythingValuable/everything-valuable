@@ -27,8 +27,13 @@ export default function ItemRowMenu({ item }) {
   const handleDelete = async () => {
     setOpen(false);
     if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
-    await base44.entities.Item.delete(item.id);
+    try {
+      await base44.entities.Item.delete(item.id);
+    } catch (e) {
+      window.alert(e.message || "This lot couldn't be deleted.");
+    }
     queryClient.invalidateQueries({ queryKey: ["seller-items"] });
+    queryClient.invalidateQueries({ queryKey: ["items-browse"] });
   };
 
   const menuItems = [
