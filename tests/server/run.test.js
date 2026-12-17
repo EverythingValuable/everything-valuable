@@ -53,7 +53,9 @@ test('full flow', async () => {
 
   r = await call('ch', 'POST', 'import/liveauctioneers', { url: 'https://www.liveauctioneers.com/catalog/340063_1850-to-1950/' });
   expect(r.status).toBe(200);
-  expect(r.data.catalog.total).toBe(2); expect(r.data.catalog.unsold).toBe(1); expect(r.data.catalog.matches_account).toBe(true);
+  expect(r.data.catalog.total).toBe(2); expect(r.data.catalog.unsold).toBe(1); expect(r.data.catalog.sold).toBe(1);
+  // sold lots never leave the server
+  expect(r.data.lots.length).toBe(1); expect(r.data.lots.some(l => l.title === 'Sold Vase')).toBe(false); expect(r.data.catalog.matches_account).toBe(true);
   expect(r.data.lots[0].images[0]).toContain('p1.liveauctioneers.com/7519/340063/1001_1_x.jpg');
   expect(r.data.catalog.house).toBe('Collective Hudson');
 
@@ -65,14 +67,17 @@ test('full flow', async () => {
 
   // approve: one bad (reserve > start), one good now, one scheduled
   r = await call('ch', 'POST', 'import/approve', { lots: [
-    { source: 'liveauctioneers', source_id: '1001', title: 'Galle Cameo Lamp', category: 'decorative_art', images: ['a'], prisometer_start_price: 11000, reserve_price: 7000, estimated_low: 10000, estimated_high: 15000, opening_bid: 5000, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 10 },
+    { source: 'liveauctioneers', source_id: '1001', sale_ref: 'liveauctioneers:340063', title: 'Galle Cameo Lamp', category: 'decorative_art', images: ['a'], prisometer_start_price: 11000, reserve_price: 7000, estimated_low: 10000, estimated_high: 15000, opening_bid: 5000, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 10 },
     { title: 'Bad', prisometer_start_price: 100, reserve_price: 500 },
+    // sold on LiveAuctioneers: never stored, even if the browser sends it
+    { source: 'liveauctioneers', source_id: '1002', sale_ref: 'liveauctioneers:340063', title: 'Sold Vase', prisometer_start_price: 300, reserve_price: 200, opening_bid: 100 },
     { title: 'Later', prisometer_start_price: 100, reserve_price: 50, start_at: new Date(Date.now() + 2 * 3600e3).toISOString() },
   ] });
-  expect(r.data.live).toBe(1); expect(r.data.scheduled).toBe(1); expect(r.data.skipped.length).toBe(1);
+  expect(r.data.live).toBe(1); expect(r.data.scheduled).toBe(1); expect(r.data.skipped.length).toBe(2);
+  expect(r.data.skipped.find(x => x.title === 'Sold Vase').reason).toBe('Sold on LiveAuctioneers');
   const lampId = r.data.items[0].id, laterId = r.data.items[1].id;
   // re-import same lot is skipped
-  r = await call('ch', 'POST', 'import/approve', { lots: [{ source: 'liveauctioneers', source_id: '1001', title: 'Galle Cameo Lamp', prisometer_start_price: 11000, reserve_price: 7000 }] });
+  r = await call('ch', 'POST', 'import/approve', { lots: [{ source: 'liveauctioneers', source_id: '1001', sale_ref: 'liveauctioneers:340063', title: 'Galle Cameo Lamp', prisometer_start_price: 11000, reserve_price: 7000 }] });
   expect(r.data.skipped[0].reason).toBe('Already listed');
 
   // reserve hidden from buyer, visible to seller

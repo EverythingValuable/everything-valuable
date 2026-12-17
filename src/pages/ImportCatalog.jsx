@@ -87,7 +87,7 @@ function rowsToLots(rows, fileName) {
       lot_number: get(r, "lot_number"), title, description: get(r, "description"),
       estimated_low: num(get(r, "estimated_low")) || null, estimated_high: num(get(r, "estimated_high")) || null,
       images, dimensions: get(r, "dimensions"), maker: get(r, "maker"),
-      category_hint: get(r, "category"), sold, sale_price: hammer || null,
+      category_hint: get(r, "category"), sold,
       asking_hint: num(get(r, "asking")), reserve_hint: num(get(r, "reserve")),
       opening_hint: num(get(r, "opening")), sale_name: get(r, "sale"),
     };
@@ -137,7 +137,6 @@ export default function ImportCatalog() {
   const [error, setError] = useState("");
   const [catalog, setCatalog] = useState(null);
   const [lots, setLots] = useState([]);
-  const [show, setShow] = useState("unsold");
   const [confirmOwn, setConfirmOwn] = useState(false);
   const [saleName, setSaleName] = useState("");
   const [reserveFile, setReserveFile] = useState(null);
@@ -157,12 +156,12 @@ export default function ImportCatalog() {
     }));
   }, [profile]);
 
-  const visible = useMemo(() => lots.map((l, i) => ({ ...l, i })).filter((l) => show === "all" || !l.sold), [lots, show]);
+  const visible = useMemo(() => lots.map((l, i) => ({ ...l, i })).filter((l) => !l.sold), [lots]);
   const selected = lots.filter((l) => l.selected);
   const problems = selected.filter((l) => priceProblem(l));
 
   const setLot = (i, patch) => setLots((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
-  const selectAll = (on) => setLots((ls) => ls.map((l) => (show === "all" || !l.sold ? { ...l, selected: on } : l)));
+  const selectAll = (on) => setLots((ls) => ls.map((l) => (!l.sold ? { ...l, selected: on } : l)));
   // Reserves (and starting bids) from the seller's own records, matched by lot number
   const loadReserves = async (file, useStart = useStartAsReserve) => {
     setError("");
@@ -185,7 +184,7 @@ export default function ImportCatalog() {
 
   // Category, subcategory, period and maker for each lot, 10 at a time, 3 requests in parallel
   const classifyAll = async (list) => {
-    const todo = list.filter((l) => !l.sold).concat(list.filter((l) => l.sold));
+    const todo = list.filter((l) => !l.sold);
     let done = 0;
     setSorting(`Sorting lots into categories… 0 of ${todo.length}`);
     const batches = [];
@@ -217,7 +216,6 @@ export default function ImportCatalog() {
       const fresh = withDefaults(data.lots);
       setLots(fresh);
       setConfirmOwn(data.catalog.matches_account);
-      setShow("unsold");
       classifyAll(fresh);
     } catch (err) {
       setError(err.message);
@@ -234,12 +232,14 @@ export default function ImportCatalog() {
     if (rows.length < 2) { setError("That file has no rows under the header."); return; }
     const parsed = rowsToLots(rows, file.name.replace(/\.csv$/i, ""));
     if (!parsed.length) { setError("No titles found. The file needs a column named Title (or Abstract, Name or Item)."); return; }
-    setCatalog({ source: "sheet", title: file.name, house: profile?.display_name || "", total: parsed.length, sold: parsed.filter((l) => l.sold).length, unsold: parsed.filter((l) => !l.sold).length, matches_account: true });
-    const fresh = withDefaults(parsed);
+    // Lots that sold are only counted; they're never shown, sorted or saved
+    const unsoldLots = parsed.filter((l) => !l.sold);
+    setCatalog({ source: "sheet", title: file.name, house: profile?.display_name || "", total: parsed.length, sold: parsed.length - unsoldLots.length, unsold: unsoldLots.length, matches_account: true });
+    if (!unsoldLots.length) { setError("Every lot in that file sold, so there is nothing to bring over."); return; }
+    const fresh = withDefaults(unsoldLots);
     setSaleName(parsed.find((l) => l.sale_name)?.sale_name || file.name.replace(/\.csv$/i, ""));
     setLots(fresh);
     setConfirmOwn(true);
-    setShow("unsold");
     classifyAll(fresh);
   };
 
@@ -442,12 +442,9 @@ export default function ImportCatalog() {
             {/* ── 4. the lots ───────────────────────────────────────── */}
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex border border-border">
-                  {[["unsold", `Didn’t sell (${catalog.unsold})`], ["all", `All lots (${catalog.total})`]].map(([k, label]) => (
-                    <button key={k} onClick={() => setShow(k)} aria-pressed={show === k}
-                      className={cn("px-4 h-9 text-sm", show === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{label}</button>
-                  ))}
-                </div>
+                <p className="text-sm text-muted-foreground">
+                  {catalog.unsold} {catalog.unsold === 1 ? "lot" : "lots"} that didn’t sell. Lots that sold aren’t shown or kept.
+                </p>
                 <div className="flex gap-3 text-sm">
                   <button className="underline underline-offset-4" onClick={() => selectAll(true)}>Select all</button>
                   <button className="underline underline-offset-4 text-muted-foreground" onClick={() => selectAll(false)}>Clear</button>
@@ -472,7 +469,6 @@ export default function ImportCatalog() {
                         <p className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3">
                           {l.lot_number && <span>Lot {l.lot_number}</span>}
                           <span>{l.images?.length || 0} photos</span>
-                          {l.sold && <Badge variant="outline" className="text-[10px] py-0">Sold {l.sale_price ? money(l.sale_price) : ""}</Badge>}
                           {l.done && <span className="text-foreground">Listed</span>}
                           {l.link && <a href={l.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground">Original <ExternalLink className="w-3 h-3" /></a>}
                         </p>

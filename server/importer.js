@@ -17,18 +17,17 @@ const photoUrl = (it, n) =>
 export function mapCatalog(payload) {
   const items = (payload?.items || []).filter((i) => !i.isDeleted);
   const first = items[0] || {};
-  const lots = items.map((it) => ({
+  const soldCount = items.filter((it) => it.isSold).length;
+  const lots = items.filter((it) => !it.isSold).map((it) => ({
     source: 'liveauctioneers',
     source_id: String(it.itemId),
     lot_number: String(parseInt(it.lotNumber, 10) || it.lotNumber || ''),
     title: it.title || '',
     estimated_low: it.lowBidEstimate || null,
     estimated_high: it.highBidEstimate || null,
-    original_start_price: it.startPrice || null,
     images: (it.photos || []).map((n) => photoUrl(it, n)),
     short_description: it.shortDescription || '',
-    sold: !!it.isSold,
-    sale_price: it.isSold ? it.salePrice || null : null,
+    sold: false,
     location: [it.lotLocationCity, it.lotLocationRegion].filter(Boolean).map((s) => String(s).trim()).join(', '),
     link: `${LA}/item/${it.itemId}`,
   }));
@@ -40,9 +39,9 @@ export function mapCatalog(payload) {
       house_id: String(first.sellerId || ''),
       sale_date: first.saleStartTs ? new Date(first.saleStartTs * 1000).toISOString() : null,
       status: first.catalogStatus || '',
-      total: lots.length,
-      sold: lots.filter((l) => l.sold).length,
-      unsold: lots.filter((l) => !l.sold).length,
+      total: items.length,
+      sold: soldCount,
+      unsold: lots.length,
     },
     lots,
   };
@@ -55,8 +54,18 @@ export async function fetchCatalog(url) {
   if (!res.ok) throw Object.assign(new Error(`LiveAuctioneers answered ${res.status}. Try again in a minute.`), { status: 502 });
   const data = await res.json();
   const out = mapCatalog(data.payload);
-  if (!out.lots.length) throw Object.assign(new Error('No lots found. The sale may not be published yet.'), { status: 404 });
+  if (!out.lots.length) {
+    throw Object.assign(new Error(out.catalog.total ? 'Every lot in this sale sold, so there is nothing to bring over.' : 'No lots found. The sale may not be published yet.'), { status: 404 });
+  }
   return out;
+}
+
+// The LiveAuctioneers item ids in a catalog that sold, so approve can refuse them
+export async function soldIdsIn(catalogId) {
+  const res = await fetch(`${LA}/content/catalog/${catalogId}?page=1&pageSize=1000&sort=lotNumber`, { headers: UA });
+  if (!res.ok) throw Object.assign(new Error(`LiveAuctioneers answered ${res.status}. Try again in a minute.`), { status: 502 });
+  const data = await res.json();
+  return new Set((data.payload?.items || []).filter((i) => i.isSold).map((i) => String(i.itemId)));
 }
 
 // Pulls one JSON object out of the page's embedded state, starting at `key`
@@ -168,8 +177,21 @@ export async function approveLots(db, user, sellerProfile, body) {
   const existing = await s.filter('Item', { seller_email: user.email });
   const bySource = new Map(existing.filter((i) => i.source_ref).map((i) => [i.source_ref, i]));
 
+  // Lots that sold on LiveAuctioneers are never stored, whatever the browser sends
+  const soldByCatalog = new Map();
+  for (const ref of new Set(lots.map((l) => String(l.sale_ref || '')).filter((r) => r.startsWith('liveauctioneers:')))) {
+    soldByCatalog.set(ref, await soldIdsIn(ref.split(':')[1]));
+  }
+
   for (const lot of lots) {
     const title = String(lot.title || '').trim();
+    if (lot.source === 'liveauctioneers') {
+      const sold = soldByCatalog.get(String(lot.sale_ref || ''));
+      if (!sold || sold.has(String(lot.source_id))) {
+        result.skipped.push({ title: title || '(no title)', reason: sold ? 'Sold on LiveAuctioneers' : 'Missing its sale' });
+        continue;
+      }
+    }
     const start = num(lot.prisometer_start_price);
     const reserve = num(lot.reserve_price);
     const p1 = num(lot.first_bids_duration_hours) || 72;
@@ -217,7 +239,6 @@ export async function approveLots(db, user, sellerProfile, body) {
       // which sale the lot came from, so a seller can switch between sales
       sale_ref: lot.sale_ref ? String(lot.sale_ref).slice(0, 120) : null,
       sale_title: lot.sale_title ? String(lot.sale_title).slice(0, 200) : null,
-      original_start_price: num(lot.original_start_price) || null,
       seller_email: user.email,
       seller_name: sellerProfile?.display_name || user.full_name || '',
       ownership_type: 'owned',
