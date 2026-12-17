@@ -65,7 +65,7 @@ test('full flow', async () => {
 
   // approve: one bad (reserve > start), one good now, one scheduled
   r = await call('ch', 'POST', 'import/approve', { lots: [
-    { source: 'liveauctioneers', source_id: '1001', title: 'Galle Cameo Lamp', category: 'decorative_art', images: ['a'], prisometer_start_price: 11000, reserve_price: 7000, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 10 },
+    { source: 'liveauctioneers', source_id: '1001', title: 'Galle Cameo Lamp', category: 'decorative_art', images: ['a'], prisometer_start_price: 11000, reserve_price: 7000, estimated_low: 10000, estimated_high: 15000, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 10 },
     { title: 'Bad', prisometer_start_price: 100, reserve_price: 500 },
     { title: 'Later', prisometer_start_price: 100, reserve_price: 50, start_at: new Date(Date.now() + 2 * 3600e3).toISOString() },
   ] });
@@ -77,9 +77,13 @@ test('full flow', async () => {
 
   // reserve hidden from buyer, visible to seller
   r = await call('buyer', 'GET', `entities/Item/${lampId}`);
-  expect(r.data.reserve_price).toBeUndefined(); expect(r.data.prisometer_floor_price).toBe(6300);
+  expect(r.data.reserve_price).toBeUndefined();
+  // buyers never see the floor or how long the PRI$OMETER runs, only how fast it moves
+  expect(r.data.prisometer_floor_price).toBeUndefined();
+  expect(r.data.prisometer_duration_hours).toBeUndefined();
+  expect(r.data.prisometer_drop_per_hour).toBe(470);
   r = await call('ch', 'GET', `entities/Item/${lampId}`);
-  expect(r.data.reserve_price).toBe(7000);
+  expect(r.data.reserve_price).toBe(7000); expect(r.data.prisometer_floor_price).toBe(6300);
   r = await call('anon', 'GET', `entities/Item?q=${encodeURIComponent(JSON.stringify({ status: 'first_bids' }))}`);
   expect(r.data.length).toBe(1); expect(r.data[0].reserve_price).toBeUndefined();
 
@@ -144,8 +148,11 @@ test('full flow', async () => {
   expect((await s.get('Item', laterId)).status).toBe('first_bids');
 
   // phase 3 below reserve -> pending_review, no invoice, offer recorded
-  r = await call('ch', 'POST', 'import/approve', { lots: [{ title: 'Bronze', prisometer_start_price: 1000, reserve_price: 800, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 1 }] });
+  r = await call('ch', 'POST', 'import/approve', { lots: [{ title: 'Bronze', prisometer_start_price: 1000, reserve_price: 800, estimated_low: 1000, first_bids_duration_hours: 1, phase_2_duration_hours: 1, prisometer_duration_hours: 1 }] });
   const bId = r.data.items[0].id;
+  // the first bid can't go under the opening bid (half the $1,000 low estimate)
+  r = await call('b2', 'POST', 'functions/placeBid', { itemId: bId, amount: 400 });
+  expect(r.status).toBe(400); expect(r.data.error).toContain('$500');
   r = await call('b2', 'POST', 'functions/placeBid', { itemId: bId, amount: 500 });
   expect(r.status).toBe(200);
   await s.update('Item', bId, { status: 'prisometer', prisometer_activated_at: new Date(Date.now() - 2 * 3600e3).toISOString() });

@@ -1,4 +1,5 @@
 import { thumb } from "@/lib/utils";
+import { isTicking, livePriceAt } from "@/lib/prisometer";
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -15,18 +16,7 @@ const statusLabels = {
 
 function calcLivePrice(item) {
   if (item.status !== "prisometer") return item.prisometer_start_price;
-  if (!item.prisometer_activated_at || !item.prisometer_duration_hours || !item.prisometer_start_price) return item.prisometer_start_price;
-
-  const startTime = new Date(item.prisometer_activated_at).getTime();
-  const startPrice = item.prisometer_start_price;
-  const reservePrice = item.reserve_price || startPrice * 0.5;
-  const belowPercent = item.below_reserve_percent || 10;
-  const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
-  const durationMs = item.prisometer_duration_hours * 3600000;
-  const elapsed = Date.now() - startTime;
-  const progress = Math.min(elapsed / durationMs, 1);
-  const calculated = startPrice - (startPrice - floorPrice) * progress;
-  return Math.max(calculated, item.highest_bid || 0);
+  return Math.max(livePriceAt(item), item.highest_bid || 0);
 }
 
 export default function PriceAlertsTab({ userEmail }) {

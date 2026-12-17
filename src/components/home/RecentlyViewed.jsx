@@ -1,4 +1,5 @@
 import { thumb } from "@/lib/utils";
+import { isTicking, livePriceAt } from "@/lib/prisometer";
 import ItemCard from "@/components/shared/ItemCard";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
@@ -14,29 +15,12 @@ function useLivePrice(item) {
   const intervalRef = useRef(null);
 
   useEffect(() => {
-    const isActive =
-      item.status === "prisometer" &&
-      !item.make_it_mine_active &&
-      item.prisometer_activated_at &&
-      item.prisometer_duration_hours;
-
-    if (!isActive) {
+    if (!isTicking(item)) {
       setLivePrice(item.current_price || item.prisometer_start_price);
       return;
     }
 
-    const startTime = new Date(item.prisometer_activated_at).getTime();
-    const startPrice = item.prisometer_start_price;
-    const reservePrice = item.reserve_price || startPrice * 0.5;
-    const belowPercent = item.below_reserve_percent || 10;
-    const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
-    const durationMs = item.prisometer_duration_hours * 3600000;
-
-    const update = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / durationMs, 1);
-      setLivePrice(Math.max(startPrice - (startPrice - floorPrice) * progress, floorPrice));
-    };
+    const update = () => setLivePrice(livePriceAt(item));
     update();
     intervalRef.current = setInterval(update, 800);
     return () => clearInterval(intervalRef.current);

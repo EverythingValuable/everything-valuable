@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { isTicking, livePriceAt } from "@/lib/prisometer";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -12,20 +13,8 @@ function useLivePrice(item) {
   React.useEffect(() => {
     if (!item) return;
     const isActive = item.status === "prisometer" && !item.make_it_mine_active;
-    if (isActive && item.prisometer_activated_at && item.prisometer_duration_hours) {
-      const startTime = new Date(item.prisometer_activated_at).getTime();
-      const startPrice = item.prisometer_start_price;
-      const reservePrice = item.reserve_price || startPrice * 0.5;
-      const belowPercent = item.below_reserve_percent || 10;
-      const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
-      const durationMs = item.prisometer_duration_hours * 3600000;
-      const calc = () => {
-        const elapsed = Date.now() - startTime;
-        const progress = Math.min(elapsed / durationMs, 1);
-        const calculated = startPrice - (startPrice - floorPrice) * progress;
-        const effectiveFloor = Math.max(floorPrice, item.highest_bid || 0);
-        setLivePrice(Math.max(calculated, effectiveFloor));
-      };
+    if (isActive && isTicking(item)) {
+      const calc = () => setLivePrice(Math.max(livePriceAt(item), item.highest_bid || 0));
       calc();
       const t = setInterval(calc, 5000);
       return () => clearInterval(t);

@@ -1,5 +1,6 @@
 // Ported from base44/functions/placeBid/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
+import { openingBid } from '../permissions.js';
 
 
 // Places a bid on the server so the browser never writes Bid or Item records directly.
@@ -50,6 +51,11 @@ export default async function handler(req) {
     if (amount <= currentHigh) {
       return json({ error: `Bid must be higher than the current high bid of $${currentHigh.toLocaleString('en-US')}.` }, 409);
     }
+    // The first bid starts at the opening bid
+    const opening = openingBid(item);
+    if (!currentHigh && opening && amount < opening) {
+      return json({ error: `The opening bid is $${opening.toLocaleString('en-US')}.` }, 400);
+    }
 
     // Seller's increment tiers, same rule the bid form already shows
     const [seller] = await base44.asServiceRole.entities.SellerProfile.filter({ user_email: item.seller_email });
@@ -67,7 +73,7 @@ export default async function handler(req) {
     if (item.status !== 'first_bids') {
       const price = item.make_it_mine_active && item.current_price ? item.current_price : livePrice(item, now);
       if (amount > price) {
-        return json({ error: `Bids can't be above the current price of $${price.toLocaleString('en-US', { maximumFractionDigits: 2 })}. Use Make It Mine to buy at that price.` }, 409);
+        return json({ error: `Bids can't be above the current price of $${price.toLocaleString('en-US', { maximumFractionDigits: 2 })}.${item.status === 'buy_now' ? ' Use Make It Mine to buy at that price.' : ''}` }, 409);
       }
     }
 

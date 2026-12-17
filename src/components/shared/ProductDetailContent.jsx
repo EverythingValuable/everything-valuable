@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { isTicking, livePriceAt } from "@/lib/prisometer";
 import { base44 } from "@/api/base44Client";
 import { callFunction } from "@/lib/callFunction";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -35,21 +36,12 @@ function MobileStickyPrice({ item, demoPrice }) {
 
   useEffect(() => {
     if (demoPrice !== undefined) return; // demo price comes from the demo clock
-    if (item.status !== "prisometer" || !item.prisometer_activated_at || item.make_it_mine_active) {
+    if (!isTicking(item)) {
       setDisplayPrice(item.current_price || item.prisometer_start_price);
       return;
     }
-    const startTime = new Date(item.prisometer_activated_at).getTime();
-    const startPrice = item.prisometer_start_price;
-    const reservePrice = item.reserve_price || startPrice * 0.5;
-    const belowPercent = item.below_reserve_percent || 10;
-    const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
-    const durationMs = item.prisometer_duration_hours * 3600000;
-
     const update = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / durationMs, 1);
-      const price = Math.max(startPrice - (startPrice - floorPrice) * progress, floorPrice);
+      const price = livePriceAt(item);
       setDisplayPrice(price);
       setCents(Math.floor((price % 1) * 10000));
     };
@@ -129,22 +121,12 @@ function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
 
   useEffect(() => {
     if (demoPrice !== undefined) return; // demo price comes from the demo clock
-    if (isActive && item.prisometer_activated_at && item.prisometer_duration_hours) {
-      const startTime = new Date(item.prisometer_activated_at).getTime();
-      const startPrice = item.prisometer_start_price;
-      const reservePrice = item.reserve_price || startPrice * 0.5;
-      const belowPercent = item.below_reserve_percent || 10;
-      const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
-      const durationMs = item.prisometer_duration_hours * 3600000;
+    if (isActive && isTicking(item)) {
       const highestBid = item.highest_bid || 0;
 
       const updatePrice = () => {
-        const elapsed = Date.now() - startTime;
-        const progress = Math.min(elapsed / durationMs, 1);
-        const calculatedPrice = startPrice - (startPrice - floorPrice) * progress;
-        // Never drop below the highest bid
-        const effectiveFloor = Math.max(floorPrice, highestBid);
-        const currentPrice = Math.max(calculatedPrice, effectiveFloor);
+        // Never shown below the highest bid
+        const currentPrice = Math.max(livePriceAt(item), highestBid);
         setDisplayPrice(currentPrice);
         // 4 decimal places: value in 1/10000ths of a dollar
         setCents(Math.floor((currentPrice % 1) * 10000));

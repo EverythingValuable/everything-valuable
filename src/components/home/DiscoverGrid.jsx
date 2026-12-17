@@ -38,7 +38,7 @@ function priceOf(i) {
   if (i.status === "prisometer") return i.current_price || i.prisometer_start_price || 0;
   if (i.status === "buy_now") return i.prisometer_start_price || 0;
   if (i.highest_bid) return i.highest_bid;
-  const opening = [i.estimated_low, i.prisometer_start_price].filter(v => v > 0);
+  const opening = i.opening_bid > 0 ? [i.opening_bid] : [i.estimated_low, i.prisometer_start_price].filter(v => v > 0);
   return opening.length ? Math.min(...opening) : 0;
 }
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { isTicking, livePriceAt } from "@/lib/prisometer";
 import { Button } from "@/components/ui/button";
 import { Gavel, ShoppingBag, CheckCircle2, Clock, ChevronDown, ChevronUp, Crown, Store, CreditCard } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -19,8 +20,10 @@ import { callFunction } from "@/lib/callFunction";
 
 const CONFIRM_SECONDS = 120;
 
-// The lowest first bid: the low estimate, but never above the price the PRI$OMETER starts at
+// The lowest first bid. The server works it out (the seller's choice, else about half the
+// low estimate) and never lets it go above the PRI$OMETER price.
 function openingBid(item) {
+  if (item.opening_bid > 0) return item.opening_bid;
   const vals = [item.estimated_low, item.prisometer_start_price].filter(v => v > 0);
   return vals.length ? Math.min(...vals) : 0;
 }
@@ -165,19 +168,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
 
   const getLivePrice = () => {
     if (demo) return item.current_price || item.prisometer_start_price;
-    if (item.prisometer_activated_at && item.prisometer_duration_hours && item.prisometer_start_price) {
-      const startTime = new Date(item.prisometer_activated_at).getTime();
-      const startPrice = item.prisometer_start_price;
-      const reservePrice = item.reserve_price || startPrice * 0.5;
-      const belowPercent = item.below_reserve_percent || 10;
-      const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
-      const durationMs = item.prisometer_duration_hours * 3600000;
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / durationMs, 1);
-      const calculated = startPrice - (startPrice - floorPrice) * progress;
-      const effectiveFloor = Math.max(floorPrice, item.highest_bid || 0);
-      return Math.max(calculated, effectiveFloor);
-    }
+    if (isTicking(item)) return Math.max(livePriceAt(item), item.highest_bid || 0);
     return item.current_price || item.prisometer_start_price;
   };
 
@@ -393,23 +384,32 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
       {canMakeItMine && !showConfirm && !bidSuccess && (
         <Button
           onClick={handleOpenConfirm}
-          className="w-full h-14 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-base font-semibold gap-2"
+          className="w-full h-12 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-[15px] font-semibold gap-2"
         >
           <ShoppingBag className="w-5 h-5" />
-          Make It Mine
+          Make It Mine · ${Math.floor(item.current_price || item.prisometer_start_price || 0).toLocaleString("en-US")}
         </Button>
       )}
 
       {/* Phase 1: Make It Mine not open yet (the phase tracker says when it opens) */}
-      {false && buyNowDisabledPhase1 && !showConfirm && !bidSuccess && (
-        <Button
-          disabled
-          className="w-full h-14 bg-muted text-muted-foreground rounded-xl text-base font-semibold gap-2 cursor-not-allowed"
-        >
-          <ShoppingBag className="w-5 h-5" />
-          Make It Mine — Available Phase 2
-        </Button>
-      )}
+      {buyNowDisabledPhase1 && !showConfirm && !bidSuccess && (() => {
+        const opens = item.first_bids_end ? new Date(item.first_bids_end) : null;
+        const when = opens
+          ? `${opens.toLocaleDateString("en-US", { weekday: "short" })} ${opens.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`
+          : null;
+        return (
+          <div
+            aria-disabled="true"
+            className="w-full h-12 rounded-xl border border-dashed border-neutral-300 flex items-center justify-center gap-2 px-3 text-sm text-neutral-500"
+          >
+            <ShoppingBag className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              Make It Mine{item.prisometer_start_price ? ` at $${Math.floor(item.prisometer_start_price).toLocaleString("en-US")}` : ""}
+              {when ? ` · opens ${when}` : " · opens after the preview"}
+            </span>
+          </div>
+        );
+      })()}
 
       {/* Place a Bid */}
       {canBid && !showConfirm && !bidSuccess && (() => {

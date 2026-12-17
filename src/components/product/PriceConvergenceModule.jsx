@@ -152,7 +152,7 @@ function PhaseTracker({ item }) {
 
 // One block: phase and time left, the price, the high bid, a line on how it works.
 // No boxes inside boxes; the lot card around it is the container.
-function PriceBlock({ item, dotClass, phaseLabel, live = false, cd = null, priceLabel, displayPrice, cents, formatPrice, ticking,
+function PriceBlock({ item, dotClass, phaseLabel, live = false, cd = null, priceState = "active", priceHint = null, displayPrice, cents, formatPrice, ticking,
   isPaused, pauseTimeLeft, explanation, note = null, closingIn = false, gap = 0, showGap = false }) {
   const nowMs = Date.now();
   const expiresMs = item.make_it_mine_expires ? new Date(item.make_it_mine_expires).getTime() : 0;
@@ -198,14 +198,31 @@ function PriceBlock({ item, dotClass, phaseLabel, live = false, cd = null, price
         </div>
       )}
 
-      {/* The price */}
-      <p className="mt-4 text-xs text-neutral-500">{priceLabel}</p>
+      {/* The PRI$OMETER price: shown from the start as the asking price, dim until Make It Mine opens */}
+      <div className="mt-4 flex items-center gap-2">
+        <span className="text-xs text-neutral-500">PRI$OMETER price</span>
+        {priceState === "inactive" && (
+          <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">Not active yet</span>
+        )}
+        {priceState === "active" && (
+          <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" /> Active
+          </span>
+        )}
+        {priceState === "moving" && (
+          <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> Moving
+          </span>
+        )}
+      </div>
       <motion.p
         key={Math.floor(displayPrice)}
         initial={{ opacity: 0.75 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.3 }}
-        className="mt-0.5 text-4xl md:text-5xl font-semibold tracking-tight tabular-nums text-neutral-900"
+        className={`mt-1 text-4xl md:text-5xl font-semibold tracking-tight tabular-nums transition-colors duration-500 ${
+          priceState === "inactive" ? "text-neutral-300" : "text-neutral-900"
+        }`}
       >
         ${formatPrice(displayPrice)}
         {ticking && (
@@ -215,6 +232,7 @@ function PriceBlock({ item, dotClass, phaseLabel, live = false, cd = null, price
           </span>
         )}
       </motion.p>
+      {priceHint && <p className="mt-1.5 text-xs text-neutral-500 leading-relaxed">{priceHint}</p>}
 
       {closingIn && (
         <div className="mt-3 h-[3px] w-full bg-primary/15 overflow-hidden rounded-full">
@@ -222,16 +240,21 @@ function PriceBlock({ item, dotClass, phaseLabel, live = false, cd = null, price
         </div>
       )}
 
-      {/* High bid */}
-      <p className="mt-3 text-sm text-neutral-600">
-        {item.highest_bid > 0 ? (
-          <>High bid <span className="font-semibold text-neutral-900 tabular-nums">${item.highest_bid.toLocaleString("en-US")}</span>
-            <span className="text-neutral-400"> · {item.bid_count || 1} {(item.bid_count || 1) === 1 ? "bid" : "bids"}</span></>
-        ) : "No bids yet. Be the first."}
-        {showGap && offerGap > 0 && (
-          <span className="text-neutral-400"> · ${offerGap.toLocaleString("en-US", { maximumFractionDigits: 0 })} apart</span>
-        )}
-      </p>
+      {/* Highest offer */}
+      <div className="mt-4 flex items-end justify-between gap-3 rounded-xl bg-neutral-50 px-4 py-3">
+        <div>
+          <p className="text-xs text-neutral-500">{item.highest_bid > 0 ? "Highest offer" : "Opening bid"}</p>
+          <p className="text-2xl font-semibold tabular-nums text-neutral-900">
+            ${(item.highest_bid > 0 ? item.highest_bid : (item.opening_bid || 0)).toLocaleString("en-US")}
+          </p>
+        </div>
+        <p className="pb-1 text-xs text-neutral-500 text-right">
+          {item.highest_bid > 0
+            ? `${item.bid_count || 1} ${(item.bid_count || 1) === 1 ? "bid" : "bids"}`
+            : "No bids yet"}
+          {showGap && offerGap > 0 && <><br />${offerGap.toLocaleString("en-US", { maximumFractionDigits: 0 })} apart</>}
+        </p>
+      </div>
 
       {note && <p className="mt-1 text-xs text-neutral-500">{note}</p>}
       <PhaseTracker item={item} />
@@ -252,16 +275,18 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
   if (item.status === "first_bids") {
     return (
       <PriceBlock {...common} dotClass="bg-neutral-400" phaseLabel="1stBid$ Preview" cd={cd}
-        priceLabel="Preview price" ticking={false}
-        explanation="During the preview the price stays fixed. Place your best bid now: if it's above the displayed price when the preview ends, you can win before live pricing begins." />
+        priceState="inactive" ticking={false}
+        priceHint="The asking price. Bid up to it or above it: if the highest offer reaches it when the preview ends, that bidder wins."
+        explanation="Bid any amount from the opening bid up, including at or above the PRI$OMETER price. If the highest offer reaches the PRI$OMETER price when the preview ends, that bidder wins (a late qualifying bid adds a few minutes so others can answer). If no offer reaches it, Make It Mine opens at that price." />
     );
   }
 
   if (item.status === "buy_now") {
     return (
       <PriceBlock {...common} dotClass="bg-primary" phaseLabel="Make It Mine" live cd={cd}
-        priceLabel="Make It Mine price" ticking={false}
-        explanation="The price is fixed and Make It Mine is open: buy now at this price, or place a bid. Bidding carries on into the PRI$OMETER phase." />
+        priceState="active" ticking={false}
+        priceHint="Buy it now at this price with Make It Mine, or bid up to it."
+        explanation="The PRI$OMETER price is now active: Make It Mine buys the lot at this price straight away. You can also bid up to this price. If nobody makes it theirs before this phase ends, the PRI$OMETER starts moving the price toward the highest offer." />
     );
   }
 
@@ -270,7 +295,8 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
     const gapStep = Math.max(0, Math.round(offerGap / 1000) * 1000);
     return (
       <PriceBlock {...common} dotClass="bg-primary" phaseLabel="PRI$OMETER Live" live
-        priceLabel="Current price" ticking={isActive}
+        priceState="moving" ticking={isActive}
+        priceHint="The price is moving toward the highest offer. Bid up to the current price."
         closingIn={closingIn} gap={gapStep} showGap={demoMode}
         explanation="The price moves until it meets the highest bid. If that bid is at or above the seller's reserve, the sale completes automatically; if it's below, the seller decides." />
     );

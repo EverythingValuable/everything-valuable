@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { isTicking, livePriceAt } from "@/lib/prisometer";
 import { TrendingDown, Pause, Clock, Info } from "lucide-react";
 import { motion } from "framer-motion";
 import { callFunction } from "@/lib/callFunction";
@@ -37,18 +38,9 @@ export default function PrisometerWidget({ item, compact = false }) {
   }, [isPaused, item.make_it_mine_expires, item.id]);
 
   useEffect(() => {
-    if (isActive && item.prisometer_activated_at && item.prisometer_duration_hours) {
-      const startTime = new Date(item.prisometer_activated_at).getTime();
-      const startPrice = item.prisometer_start_price;
-      const reservePrice = item.reserve_price || startPrice * 0.5;
-      const belowPercent = item.below_reserve_percent || 10;
-      const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
-      const durationMs = item.prisometer_duration_hours * 3600000;
-
+    if (isActive && isTicking(item)) {
       const updatePrice = () => {
-        const elapsed = Date.now() - startTime;
-        const progress = Math.min(elapsed / durationMs, 1);
-        const calculatedPrice = Math.max(startPrice - (startPrice - floorPrice) * progress, floorPrice);
+        const calculatedPrice = livePriceAt(item);
         // Use server's current_price if available and lower than calculated, otherwise use calculated
         const currentPrice = item.current_price && item.current_price < calculatedPrice ? item.current_price : calculatedPrice;
         setDisplayPrice(currentPrice);

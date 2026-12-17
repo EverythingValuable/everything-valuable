@@ -1,5 +1,6 @@
 import { thumb } from "@/lib/utils";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
+import { isTicking, livePriceAt } from "@/lib/prisometer";
 import { Heart, MapPin, Clock } from "lucide-react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -8,32 +9,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 // ── live price (PRI$OMETER phase) ───────────────────────────────────
 function useLivePrice(item) {
-  const [livePrice, setLivePrice] = useState(item.current_price || item.prisometer_start_price);
-  const intervalRef = useRef(null);
-
+  const [livePrice, setLivePrice] = useState(() => livePriceAt(item));
   useEffect(() => {
-    const isActive = item.status === "prisometer" && !item.make_it_mine_active && item.prisometer_activated_at && item.prisometer_duration_hours;
-    if (!isActive) {
-      setLivePrice(item.current_price || item.prisometer_start_price);
-      return;
-    }
-    const startTime = new Date(item.prisometer_activated_at).getTime();
-    const startPrice = item.prisometer_start_price;
-    const reservePrice = item.reserve_price || startPrice * 0.5;
-    const belowPercent = item.below_reserve_percent || 10;
-    const floorPrice = item.prisometer_floor_price ?? reservePrice * (1 - belowPercent / 100); // the server sends the floor; the reserve stays private
-    const durationMs = item.prisometer_duration_hours * 3600000;
-
-    const update = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / durationMs, 1);
-      setLivePrice(Math.max(startPrice - (startPrice - floorPrice) * progress, floorPrice));
-    };
-    update();
-    intervalRef.current = setInterval(update, 800);
-    return () => clearInterval(intervalRef.current);
+    setLivePrice(livePriceAt(item));
+    if (!isTicking(item)) return;
+    const t = setInterval(() => setLivePrice(livePriceAt(item)), 800);
+    return () => clearInterval(t);
   }, [item]);
-
   return livePrice;
 }
 
@@ -142,7 +124,7 @@ export default function ItemCard({ item, index = 0 }) {
     label = "High bid"; amount = item.highest_bid;
   } else {
     // Same number the lot page shows before any bids: the lower of the low estimate and the start price
-    const opening = [item.estimated_low, item.prisometer_start_price].filter(v => v > 0);
+    const opening = item.opening_bid > 0 ? [item.opening_bid] : [item.estimated_low, item.prisometer_start_price].filter(v => v > 0);
     if (opening.length) { label = "Opening bid"; amount = Math.min(...opening); }
   }
 

@@ -220,6 +220,8 @@ export async function approveLots(db, user, sellerProfile, body) {
       prisometer_start_price: start || null,
       current_price: start || null,
       reserve_price: reserve || null,
+      // never above the reserve or the PRI$OMETER price
+      opening_bid: num(lot.opening_bid) ? Math.min(num(lot.opening_bid), reserve || Infinity, start || Infinity) : null,
       below_reserve_percent: below,
       first_bids_duration_hours: p1,
       phase_2_duration_hours: p2,

@@ -58,10 +58,36 @@ export function placeOf(profile) {
   return city || state || null;
 }
 
+// How fast the PRI$OMETER price moves, in dollars per hour. Buyers get this instead of the
+// floor and the length, either of which would give away the reserve or the end time.
+export function dropPerHour(item) {
+  const start = item.prisometer_start_price || 0;
+  const hours = item.prisometer_duration_hours || 0;
+  if (!start || !hours) return null;
+  return Math.round(((start - floorPrice(item)) / hours) * 10000) / 10000;
+}
+
+// Round down to a tidy number: $5 steps under $100, $25 under $1,000, $50 under $5,000, then $100 and $250
+export function tidyDown(n) {
+  const step = n < 100 ? 5 : n < 1000 ? 25 : n < 5000 ? 50 : n < 25000 ? 100 : 250;
+  return Math.max(step, Math.floor(n / step) * step);
+}
+
+// Lowest first bid: what the seller set, else half the low estimate; never above the PRI$OMETER price
+export function openingBid(item) {
+  const price = item.prisometer_start_price || 0;
+  let open = item.opening_bid > 0 ? item.opening_bid : (item.estimated_low > 0 ? tidyDown(item.estimated_low * 0.5) : 0);
+  if (price > 0 && (!open || open > price)) open = price;
+  return open || 0;
+}
+
 function itemView(doc, ctx) {
   const place = ctx.sellerPlaces?.[String(doc.seller_email || '').toLowerCase()] || null;
-  return { ...doc, prisometer_floor_price: floorPrice(doc), display_location: place };
+  return { ...doc, prisometer_floor_price: floorPrice(doc), prisometer_drop_per_hour: dropPerHour(doc), opening_bid: openingBid(doc), display_location: place };
 }
+
+// Kept from buyers: the floor and the PRI$OMETER length would reveal the reserve and the end time
+const ITEM_SELLER_ONLY = ['prisometer_floor_price', 'prisometer_duration_hours'];
 
 export function sanitize(entity, user, doc, ctx = {}) {
   if (isAdmin(user)) return entity === 'Item' ? itemView(doc, ctx) : doc;
@@ -69,6 +95,7 @@ export function sanitize(entity, user, doc, ctx = {}) {
     const out = itemView(doc, ctx);
     if (user && doc.seller_email === user.email) return out;
     for (const f of ITEM_PRIVATE) delete out[f];
+    for (const f of ITEM_SELLER_ONLY) delete out[f];
     for (const f of ITEM_EMAILS) {
       if (out[f] && (!user || out[f] !== user.email)) out[f] = 'another-buyer';
     }

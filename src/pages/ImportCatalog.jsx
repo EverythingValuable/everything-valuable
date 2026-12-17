@@ -36,6 +36,8 @@ export function guessCategory(text) {
 }
 
 // Round to tidy numbers without moving far from the estimate ($70 stays $70, $1,180 becomes $1,175)
+const FIELD = "h-9 w-full border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+
 const STEPS = [[100, 5], [1000, 25], [5000, 50], [25000, 100], [Infinity, 250]];
 const roundPrice = (v) => {
   if (!v || v <= 0) return "";
@@ -109,10 +111,27 @@ function rowsToLots(rows, fileName) {
   }).filter((l) => l.title);
 }
 
+// Prices come from the low estimate (or, with no estimate, from the PRI$OMETER price)
+function pricesFor(l, rules) {
+  const base = l.estimated_low || 0;
+  const start = base ? roundPrice(base * rules.startPct / 100) : "";
+  const reserve = base ? roundPrice(base * rules.reservePct / 100) : "";
+  return { start, reserve };
+}
+
+// Opening bid: a share of the low estimate, never above the reserve
+function openingFor(l, rules) {
+  const base = l.estimated_low || num(l.start) || 0;
+  let open = num(roundPrice(base * rules.openPct / 100));
+  if (num(l.reserve)) open = Math.min(open, num(l.reserve));
+  return open || null;
+}
+
 function withDefaults(lots, rules) {
   return lots.map((l) => {
-    const start = l.start_hint ? String(l.start_hint) : roundPrice((l.estimated_low || 0) * rules.startPct / 100);
-    const reserve = l.reserve_hint ? String(l.reserve_hint) : roundPrice(num(start) * rules.reservePct / 100);
+    const p = pricesFor(l, rules);
+    const start = l.start_hint ? String(l.start_hint) : p.start;
+    const reserve = l.reserve_hint ? String(l.reserve_hint) : (p.reserve || roundPrice(num(start) * rules.reservePct / 100));
     return { ...l, selected: !l.sold, category: CATEGORIES.some(([c]) => c === l.category_hint) ? l.category_hint : guessCategory(`${l.title} ${l.short_description || ""}`), start, reserve };
   });
 }
@@ -136,7 +155,7 @@ export default function ImportCatalog() {
   const [lots, setLots] = useState([]);
   const [show, setShow] = useState("unsold");
   const [confirmOwn, setConfirmOwn] = useState(false);
-  const [rules, setRules] = useState({ startPct: 100, reservePct: 70 });
+  const [rules, setRules] = useState({ startPct: 100, openPct: 50, reservePct: 70 });
   const [timing, setTiming] = useState({ p1: 72, p2: 72, p3: 72, below: 10, startMode: "now", startAt: "" });
   const [progress, setProgress] = useState("");
   const [sorting, setSorting] = useState("");
@@ -160,8 +179,9 @@ export default function ImportCatalog() {
   const selectAll = (on) => setLots((ls) => ls.map((l) => (show === "all" || !l.sold ? { ...l, selected: on } : l)));
   const applyRules = () => setLots((ls) => ls.map((l) => {
     if (!l.selected) return l;
-    const start = roundPrice((l.estimated_low || num(l.start)) * rules.startPct / 100) || l.start;
-    return { ...l, start, reserve: roundPrice(num(start) * rules.reservePct / 100) };
+    const base = l.estimated_low || num(l.start);
+    if (!base) return l;
+    return { ...l, start: roundPrice(base * rules.startPct / 100), reserve: roundPrice(base * rules.reservePct / 100) };
   }));
 
   // Category, subcategory, period and maker for each lot, 10 at a time, 3 requests in parallel
@@ -242,7 +262,7 @@ export default function ImportCatalog() {
           source: l.source, source_id: l.source_id, lot_number: l.lot_number, title: l.title, category: l.category,
           description, keywords: d.keywords || "", dimensions: d.dimensions || l.dimensions || "", condition_notes: d.condition_notes || "", provenance: d.provenance || "",
           maker: l.maker || "", subcategory: l.subcategory || null, period: l.period || null, style: l.style || null, images: l.images, estimated_low: l.estimated_low, estimated_high: l.estimated_high,
-          prisometer_start_price: num(l.start), reserve_price: num(l.reserve), below_reserve_percent: Number(timing.below),
+          prisometer_start_price: num(l.start), reserve_price: num(l.reserve), opening_bid: openingFor(l, rules), below_reserve_percent: Number(timing.below),
           first_bids_duration_hours: Number(timing.p1), phase_2_duration_hours: Number(timing.p2), prisometer_duration_hours: Number(timing.p3),
           start_at: startAt,
         };
@@ -275,7 +295,7 @@ export default function ImportCatalog() {
     );
   }
 
-  const field = "h-9 w-full border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+  const field = FIELD;
 
   return (
     <div className="min-h-screen bg-background pb-32">
@@ -349,20 +369,27 @@ export default function ImportCatalog() {
 
             {/* ── 3. prices and timing ──────────────────────────────── */}
             <section className="grid gap-6 md:grid-cols-2 border border-border p-6">
-              <div className="space-y-3">
-                <h3 className="font-semibold">Prices</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1"><Label htmlFor="sp">Start price, % of low estimate</Label><input id="sp" type="number" min="1" className={field} value={rules.startPct} onChange={(e) => setRules({ ...rules, startPct: +e.target.value })} /></div>
-                  <div className="space-y-1"><Label htmlFor="rp">Reserve, % of start price</Label><input id="rp" type="number" min="1" max="100" className={field} value={rules.reservePct} onChange={(e) => setRules({ ...rules, reservePct: +e.target.value })} /></div>
+              <div className="space-y-4">
+                <div>
+                  <h3 className="font-semibold">Prices</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Set once for the whole catalog from each lot’s low estimate. You can change any lot below.</p>
                 </div>
-                <div className="space-y-1 max-w-[50%]">
-                  <Label htmlFor="bp">Falling price can go below the reserve by</Label>
-                  <select id="bp" className={field} value={timing.below} onChange={(e) => setTiming({ ...timing, below: +e.target.value })}>
-                    {[10, 15, 20].map((p) => <option key={p} value={p}>{p}%</option>)}
-                  </select>
+                <div className="space-y-3">
+                  <RuleRow id="sp" label="PRI$OMETER price" hint="The asking price buyers see from the start. Make It Mine buys at this price." value={rules.startPct} onChange={(v) => setRules({ ...rules, startPct: v })} />
+                  <RuleRow id="op" label="Opening bid" hint="The lowest first bid. Kept below the reserve." value={rules.openPct} onChange={(v) => setRules({ ...rules, openPct: v })} />
+                  <RuleRow id="rp" label="Reserve" hint="The least you’ll accept. Buyers never see it." value={rules.reservePct} onChange={(v) => setRules({ ...rules, reservePct: v })} />
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <Label htmlFor="bp">How far under the reserve the price can go</Label>
+                      <p className="text-xs text-muted-foreground">Offers down there come to you to accept or decline.</p>
+                    </div>
+                    <select id="bp" className={cn(field, "w-24 shrink-0")} value={timing.below} onChange={(e) => setTiming({ ...timing, below: +e.target.value })}>
+                      {[10, 15, 20].map((p) => <option key={p} value={p}>{p}%</option>)}
+                    </select>
+                  </div>
                 </div>
+                <PriceLadder rules={rules} below={timing.below} />
                 <Button type="button" variant="outline" size="sm" onClick={applyRules}>Apply to selected lots</Button>
-                <p className="text-xs text-muted-foreground">You can still change any lot’s price in the list below. The reserve is never shown to buyers.</p>
               </div>
               <div className="space-y-3">
                 <h3 className="font-semibold">Timing</h3>
@@ -402,7 +429,7 @@ export default function ImportCatalog() {
               </div>
 
               <div className="hidden md:grid grid-cols-[28px_72px_minmax(0,1fr)_180px_120px_110px_110px] gap-4 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <span /><span /><span>Lot</span><span>Category</span><span>Estimate</span><span>Start price</span><span>Reserve</span>
+                <span /><span /><span>Lot</span><span>Category</span><span>Estimate</span><span>PRI$OMETER price</span><span>Reserve</span>
               </div>
               <ul className="border-t border-border">
                 {visible.map((l) => {
@@ -434,7 +461,7 @@ export default function ImportCatalog() {
                         {l.period && <p className="text-[11px] text-muted-foreground">{l.period}{l.style ? ` · ${l.style}` : ""}</p>}
                       </div>
                       <p className="col-start-3 md:col-start-auto text-sm text-muted-foreground tabular-nums">{money(l.estimated_low)}{l.estimated_high ? ` – ${money(l.estimated_high)}` : ""}</p>
-                      <input aria-label="Start price" inputMode="numeric" className={cn(field, "col-start-3 md:col-start-auto tabular-nums", bad && "border-destructive")} value={l.start} onChange={(e) => setLot(l.i, { start: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="$" />
+                      <input aria-label="PRI$OMETER price" inputMode="numeric" className={cn(field, "col-start-3 md:col-start-auto tabular-nums", bad && "border-destructive")} value={l.start} onChange={(e) => setLot(l.i, { start: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="$" />
                       <input aria-label="Reserve" inputMode="numeric" className={cn(field, "col-start-3 md:col-start-auto tabular-nums", bad && "border-destructive")} value={l.reserve} onChange={(e) => setLot(l.i, { reserve: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="$" />
                     </li>
                   );
@@ -474,7 +501,7 @@ export default function ImportCatalog() {
               {progress || sorting || (
                 <>
                   <b>{selected.length}</b> selected
-                  {problems.length > 0 && <span className="text-destructive"> · {problems.length} need a start price and a reserve no higher than it</span>}
+                  {problems.length > 0 && <span className="text-destructive"> · {problems.length} need a PRI$OMETER price and a reserve no higher than it</span>}
                   {!confirmOwn && <span className="text-destructive"> · confirm the catalog is yours</span>}
                 </>
               )}
@@ -486,6 +513,58 @@ export default function ImportCatalog() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function RuleRow({ id, label, hint, value, onChange }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0">
+        <Label htmlFor={id}>{label}</Label>
+        <p className="text-xs text-muted-foreground">{hint}</p>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        <input id={id} type="number" min="1" className={cn(FIELD, "w-20 text-right tabular-nums")} value={value} onChange={(e) => onChange(+e.target.value)} />
+        <span className="text-xs text-muted-foreground whitespace-nowrap">% of low est.</span>
+      </div>
+    </div>
+  );
+}
+
+// What the rules mean for a lot estimated at $1,000, highest first
+function PriceLadder({ rules, below }) {
+  const base = 1000;
+  const start = num(roundPrice(base * rules.startPct / 100));
+  const reserve = num(roundPrice(base * rules.reservePct / 100));
+  const open = Math.min(num(roundPrice(base * rules.openPct / 100)), reserve || Infinity);
+  const floor = Math.round(reserve * (1 - below / 100));
+  const rows = [
+    { k: "PRI$OMETER price", v: start, pub: true, note: "asking · Make It Mine" },
+    { k: "Reserve", v: reserve, pub: false, note: "sells automatically at or above" },
+    { k: "Lowest it can go", v: floor, pub: false, note: "below the reserve, you decide" },
+    { k: "Opening bid", v: open, pub: true, note: "lowest first bid" },
+  ];
+  const wrong = reserve > start ? "The reserve is above the PRI$OMETER price, so these lots could never sell at the reserve." : null;
+  return (
+    <div className="rounded-lg bg-neutral-50 p-4">
+      <p className="text-xs font-medium text-neutral-700 mb-2">For a lot estimated at $1,000:</p>
+      <ol className="divide-y divide-neutral-200/70">
+        {rows.map((r) => (
+          <li key={r.k} className="flex items-center gap-3 py-1.5 text-sm">
+            <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", r.pub ? "bg-neutral-900" : "border-2 border-neutral-400")} aria-hidden />
+            <span className={cn("min-w-0 flex-1", r.pub ? "font-medium text-neutral-900" : "text-neutral-600")}>
+              {r.k} <span className="text-xs font-normal text-neutral-400">· {r.note}</span>
+            </span>
+            <span className={cn("tabular-nums", r.pub ? "font-semibold text-neutral-900" : "text-neutral-600")}>${r.v.toLocaleString("en-US")}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-[11px] text-neutral-500">
+        <span className="inline-block h-2 w-2 rounded-full bg-neutral-900 mr-1 align-middle" />Buyers see it
+        <span className="inline-block h-2 w-2 rounded-full border border-neutral-400 ml-3 mr-1 align-middle" />Only you see it
+      </p>
+      {wrong && <p className="mt-2 text-xs text-destructive">{wrong}</p>}
     </div>
   );
 }
