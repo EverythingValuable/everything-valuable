@@ -304,7 +304,7 @@ export default function ProductDetailContent({ itemId }) {
       {/* Sticky compact price bar for phones during open phases */}
       {isMobile && isOpen && (
         <div className="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-neutral-200 px-4 py-2.5 flex items-center justify-between gap-3">
-          <StatusChip status={item.status} />
+          <StatusChip status={outcome ? "sold" : item.status} />
           {item.status === "first_bids" && (
             <span className="text-base font-semibold tabular-nums text-neutral-900">
               {item.highest_bid > 0 ? `High bid $${item.highest_bid.toLocaleString("en-US")}` : "No bids yet"}
@@ -333,7 +333,7 @@ export default function ProductDetailContent({ itemId }) {
                     <Link to={`/browse?category=${item.category}`} className="inline-flex rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:border-neutral-400">
                       {CATEGORY_LABELS[item.category] || "Other"}
                     </Link>
-                    <StatusChip status={item.status} />
+                    <StatusChip status={outcome ? "sold" : item.status} />
                   </div>
                   <h1 className="mt-3 text-2xl md:text-[28px] font-semibold leading-tight tracking-tight text-neutral-900 [overflow-wrap:anywhere]">
                     {item.title}
