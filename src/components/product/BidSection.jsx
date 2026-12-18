@@ -153,7 +153,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
       }
 
       if (demo) {
-        demo.actions.simulateBid(amount);
+        demo.actions.simulateBid(amount, true);
         return;
       }
 
@@ -185,7 +185,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
 
   const handleOpenConfirm = async () => {
     if (demo) {
-      demo.actions.converge();
+      demo.actions.makeItMine();
       return;
     }
     // The server freezes the price for this buyer only, so two people can't buy the same item

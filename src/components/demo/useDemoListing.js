@@ -19,6 +19,9 @@ function buildInitial(listing) {
     reserve: listing?.reserve_price || Math.round(startPrice * 0.85),
     minutes: 60,
     outcome: null, // null | "above" | "below"
+    salePrice: null, // what the lot sold (or was offered) for
+    via: null, // "bid" | "make_it_mine"
+    mine: false, // whether the high bid (or the purchase) is the person watching the demo
   };
 }
 
@@ -50,7 +53,7 @@ export default function useDemoListing(listing) {
       const amount = Math.max(1000, Math.round(gap / 6 / 1000) * 1000);
       const next = Math.max(s.highest, s.price - amount);
       if (next <= s.highest) {
-        return { ...s, price: s.highest, outcome: outcomeFor(s.highest, s.reserve) };
+        return { ...s, price: s.highest, outcome: outcomeFor(s.highest, s.reserve), salePrice: s.highest, via: "bid" };
       }
       return { ...s, price: next };
     });
@@ -63,7 +66,7 @@ export default function useDemoListing(listing) {
   }, [state.phase, state.outcome]);
 
   const actions = {
-    setPhase: (phase) => setState((s) => ({ ...s, phase, price: startPrice, outcome: null })),
+    setPhase: (phase) => setState((s) => ({ ...s, phase, price: startPrice, outcome: null, salePrice: null, via: null })),
     setPrice: (price) => setState((s) => ({ ...s, price: Math.max(price, s.highest), outcome: null })),
     setHighest: (highest) =>
       setState((s) => ({ ...s, highest: Math.max(0, Math.min(highest, s.price)), outcome: null })),
@@ -73,21 +76,25 @@ export default function useDemoListing(listing) {
         return { ...s, reserve: next, outcome: s.outcome ? outcomeFor(s.price, next) : null };
       }),
     setMinutes: (minutes) => setState((s) => ({ ...s, minutes })),
-    simulateBid: (amount) =>
+    // mine: true when the bid comes from the bid box (the person watching), false from the demo panel
+    simulateBid: (amount, mine = false) =>
       setState((s) => {
         const next = Math.min(s.price, amount ?? s.highest + BID_INCREMENT);
         const bidCount = s.bidCount + 1;
         if (next >= s.price) {
-          return { ...s, highest: next, bidCount, outcome: outcomeFor(s.price, s.reserve) };
+          return { ...s, highest: next, bidCount, mine, outcome: outcomeFor(s.price, s.reserve), salePrice: s.price, via: "bid" };
         }
-        return { ...s, highest: next, bidCount };
+        return { ...s, highest: next, bidCount, mine };
       }),
+    // Make It Mine buys at the price shown now, whatever the high bid is
+    makeItMine: () =>
+      setState((s) => ({ ...s, outcome: "above", salePrice: s.price, via: "make_it_mine", mine: true })),
     tickDown,
     // Convergence happens at the highest offer — that offer is the sale price.
     converge: () =>
       setState((s) => {
         const salePrice = s.highest > 0 ? Math.min(s.price, s.highest) : s.price;
-        return { ...s, price: salePrice, outcome: outcomeFor(salePrice, s.reserve) };
+        return { ...s, price: salePrice, outcome: outcomeFor(salePrice, s.reserve), salePrice, via: "bid" };
       }),
     reset: () => setState(buildInitial(listing)),
   };

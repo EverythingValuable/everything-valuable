@@ -19,13 +19,12 @@ import SimilarLots from "@/components/product/SimilarLots";
 import SetPriceAlertModal from "@/components/product/SetPriceAlertModal";
 import ContactSupportModal from "@/components/shared/ContactSupportModal";
 import { useIsMobile } from "@/hooks/use-mobile";
-import WinCelebration from "@/components/product/WinCelebration";
+import LotOutcome from "@/components/product/LotOutcome";
 import { formatDimensions } from "@/lib/dimensionsParser";
 import { useDemoMode } from "@/hooks/useDemoMode";
 import useDemoTickingPrice from "@/hooks/useDemoTickingPrice";
 import useDemoListing from "@/components/demo/useDemoListing";
 import DemoControls from "@/components/demo/DemoControls";
-import DemoConvergenceMoment from "@/components/demo/DemoConvergenceMoment";
 
 // Small live price display for the sticky mobile bar
 function MobileStickyPrice({ item, demoPrice }) {
@@ -167,8 +166,6 @@ export default function ProductDetailContent({ itemId }) {
   const [user, setUser] = useState(null);
   const [priceAlertOpen, setPriceAlertOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
-  const [showWinCelebration, setShowWinCelebration] = useState(false);
-  const prevStatusRef = useRef(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const isMobile = useIsMobile();
@@ -189,16 +186,6 @@ export default function ProductDetailContent({ itemId }) {
   const item = demoOn && demo.item ? demo.item : loadedItem;
   const demoOutcome = demoOn ? demo.state.outcome : null;
 
-  // Watch for convergence → trigger celebration for the winner
-  useEffect(() => {
-    if (!item || !user) return;
-    const wasActive = prevStatusRef.current === "prisometer" || prevStatusRef.current === "first_bids" || prevStatusRef.current === "buy_now";
-    const justSold = item.status === "sold" && wasActive;
-    if (justSold && item.sold_to_email === user.email) {
-      setShowWinCelebration(true);
-    }
-    prevStatusRef.current = item.status;
-  }, [item?.status, item?.sold_to_email, user?.email]);
 
   const { data: sellerProfile } = useQuery({
     queryKey: ["seller-profile", item?.seller_email],
@@ -268,6 +255,14 @@ export default function ProductDetailContent({ itemId }) {
   };
 
   const isOpen = ["first_bids", "buy_now", "prisometer"].includes(item.status);
+  // Once bidding is over: the sale (or the offer waiting on the seller), from the demo or the real lot
+  const outcome = demoOutcome
+    ? { kind: demoOutcome === "above" ? "sold" : "offer", price: demo.state.salePrice ?? demo.state.price, via: demo.state.via, mine: demo.state.mine }
+    : item.status === "sold" && item.sold_price
+      ? { kind: "sold", price: item.sold_price, via: item.sold_via, mine: !!user && item.sold_to_email === user.email }
+      : item.status === "pending_review" && item.pending_offer_amount
+        ? { kind: "offer", price: item.pending_offer_amount, mine: !!user && item.pending_offer_email === user.email }
+        : null;
   const sellerName = sellerProfile?.display_name || item.seller_name;
   const iconBtn = "flex-1 inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white text-sm font-medium text-neutral-800 hover:border-neutral-400 transition-colors";
 
@@ -357,7 +352,7 @@ export default function ProductDetailContent({ itemId }) {
                 )}
                 {isOpen && !demoOutcome && <BidSection item={item} demo={demoOn ? demo : null} />}
                 {isOpen && !demoOutcome && <BidIncrements tiers={sellerProfile?.bid_increment_tiers} />}
-                {demoOutcome && <DemoConvergenceMoment outcome={demoOutcome} price={demo.state.price} highest={demo.state.highest} />}
+                {outcome && <LotOutcome {...outcome} sellerName={sellerName} />}
 
                 <div className="flex gap-2">
                   <button type="button" className={`${iconBtn} ${isSaved ? "border-primary/40 text-primary" : ""}`} onClick={() => user ? saveMutation.mutate() : base44.auth.redirectToLogin()} disabled={saveMutation.isPending}>
@@ -421,9 +416,6 @@ export default function ProductDetailContent({ itemId }) {
         <SimilarLots item={item} />
       </div>
 
-      {showWinCelebration && (
-        <WinCelebration item={item} onDismiss={() => setShowWinCelebration(false)} />
-      )}
       {demoOn && loadedItem && <DemoControls listing={loadedItem} demo={demo} />}
       <ContactSupportModal open={supportOpen} onClose={() => setSupportOpen(false)} user={user} item={item} />
       <SetPriceAlertModal
