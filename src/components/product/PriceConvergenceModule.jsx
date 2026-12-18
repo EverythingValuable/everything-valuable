@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Clock, Info, ChevronDown, Pause, Check } from "lucide-react";
+import { Clock, Pause, Check } from "lucide-react";
+import HowBuyingWorks from "@/components/product/HowBuyingWorks";
 
 const COLOR_MAP = {
   gray: { text: "text-neutral-500", bg: "bg-neutral-50", border: "border-neutral-200", dot: "bg-neutral-400", price: "text-neutral-500", label: "text-neutral-500" },
@@ -42,26 +43,6 @@ function formatCountdown(cd) {
   return `${cd.days > 0 ? `${cd.days}d ` : ""}${cd.hours.toString().padStart(2, "0")}h ${cd.minutes.toString().padStart(2, "0")}m ${cd.seconds.toString().padStart(2, "0")}s`;
 }
 
-function ExpandableInfoBox({ explanation }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="w-full overflow-hidden">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-900 transition-colors mt-2"
-      >
-        <Info className="w-3 h-3" />
-        <span>{open ? "Hide" : "How this works"}</span>
-        <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <p className="mt-2 text-xs text-neutral-700 leading-relaxed bg-neutral-50 rounded-lg px-3 py-2 break-words w-full">
-          {explanation}
-        </p>
-      )}
-    </div>
-  );
-}
 
 function formatShort(cd) {
   if (!cd) return "Ending";
@@ -171,6 +152,7 @@ function PriceBlock({ item, dotClass, phaseLabel, live = false, cd = null, price
             <span className={`w-2 h-2 rounded-full shrink-0 ${dotClass}`} />
           )}
           <span className="text-sm font-semibold text-neutral-900 truncate">{closingIn ? "Closing in on the high bid" : phaseLabel}</span>
+          <HowBuyingWorks status={item.status} explanation={explanation} />
         </div>
         {cd !== null && (
           <span className="flex items-center gap-1.5 text-sm tabular-nums text-neutral-600 shrink-0">
@@ -258,7 +240,7 @@ function PriceBlock({ item, dotClass, phaseLabel, live = false, cd = null, price
 
       {note && <p className="mt-1 text-xs text-neutral-500">{note}</p>}
       <PhaseTracker item={item} />
-      <ExpandableInfoBox explanation={explanation} />
+      <HowBuyingWorks status={item.status} explanation={explanation} variant="link" />
     </div>
   );
 }

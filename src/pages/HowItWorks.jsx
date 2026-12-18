@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import Walkthrough from "../components/hiw/Walkthrough";
+import HowItWorksVideo from "../components/hiw/HowItWorksVideo";
 
 // How buying works, in the order a lot moves: 1stBid$ Preview, Make It Mine, PRI$OMETER.
 const STAGES = [
@@ -64,6 +65,15 @@ export default function HowItWorks() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* The one-minute video */}
+      <section className="border-b border-neutral-200">
+        <div className="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
+          <h2 className="text-3xl font-semibold tracking-tight text-neutral-900">Watch it in a minute</h2>
+          <p className="mt-3 max-w-2xl text-neutral-600">One lot, from the first bid to the sale.</p>
+          <div className="mt-8 shadow-[0_20px_60px_rgba(0,0,0,0.08)] rounded-2xl"><HowItWorksVideo /></div>
         </div>
       </section>
 
