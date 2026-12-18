@@ -1,8 +1,8 @@
 import React from "react";
 
 // The one-minute buyer walkthrough, served from the site itself (public/media).
-export const VIDEO_SRC = "/media/how-it-works.mp4";
-export const VIDEO_POSTER = "/media/how-it-works-poster.jpg";
+export const VIDEO_SRC = "/media/how-it-works-v4.mp4";
+export const VIDEO_POSTER = "/media/how-it-works-v4-poster.jpg";
 
 export default function HowItWorksVideo({ autoPlay = false, className = "" }) {
   return (
