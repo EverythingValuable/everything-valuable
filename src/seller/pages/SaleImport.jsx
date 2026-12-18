@@ -343,16 +343,20 @@ export default function SaleImport() {
               <span className="ml-auto hidden text-xs text-[#6b6b6b] md:inline">Tab moves across · Enter moves down · the list holds still while you type</span>
             </div>
             <div className="overflow-x-auto" data-grid>
-              <table className="w-full min-w-[920px] text-sm">
+              <table className="w-full min-w-[940px] table-fixed text-sm">
+                <colgroup>
+                  <col className="w-14" /><col className="w-[104px]" /><col />
+                  <col className="w-[124px]" /><col className="w-[124px]" /><col className="w-[124px]" /><col className="w-[150px]" />
+                </colgroup>
                 <thead>
                   <tr className="bg-[#fafaf9] text-left text-xs text-[#6b6b6b]">
-                    <th scope="col" className="w-14 px-4 py-3 font-semibold">Lot</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Lot</th>
+                    <th scope="col" className="px-2 py-3 font-semibold"><span className="sr-only">Photo</span></th>
                     <th scope="col" className="px-3 py-3 font-semibold">Item</th>
-                    <th scope="col" className="w-[150px] whitespace-nowrap px-3 py-3 text-right font-semibold">Your estimate</th>
-                    <th scope="col" className="w-[112px] px-3 py-3 text-right font-semibold">Opening bid</th>
-                    <th scope="col" className="w-[112px] px-3 py-3 text-right font-semibold">PRI$OMETER</th>
-                    <th scope="col" className="w-[112px] px-3 py-3 text-right font-semibold">Reserve</th>
-                    <th scope="col" className="w-[200px] px-4 py-3 font-semibold">Check</th>
+                    <th scope="col" className="px-3 py-3 text-right font-semibold">Opening bid</th>
+                    <th scope="col" className="px-3 py-3 text-right font-semibold">PRI$OMETER</th>
+                    <th scope="col" className="px-3 py-3 text-right font-semibold">Reserve</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Check</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -361,19 +365,22 @@ export default function SaleImport() {
                     const p = priceProblem(lotPrices(l));
                     return (
                       <tr key={l.source_id} className={cn("border-t border-[#f0efed]", p && "bg-[#fffcf7]")}>
-                        <td className="px-4 py-2.5 tabular-nums text-[#525252]">{l.lot_number}</td>
-                        <th scope="row" className="px-3 py-2.5 text-left font-normal">
-                          <div className="flex items-center gap-3"><Thumb item={l} size={36} />
-                            <span className="min-w-0"><span className="block truncate font-medium">{l.title}</span><span className="block truncate text-xs text-[#6b6b6b]">{[CATEGORY_LABELS[l.category], l.subcategory].filter(Boolean).join(" · ")}</span></span>
-                          </div>
+                        <td className="px-4 py-3 align-top tabular-nums text-[#525252]">{l.lot_number}</td>
+                        <td className="px-2 py-3 align-top"><Thumb item={l} size={88} /></td>
+                        <th scope="row" className="px-3 py-3 text-left align-top font-normal">
+                          <span className="line-clamp-2 font-medium leading-snug">{l.title}</span>
+                          {l.dimensions && <span className="mt-1 line-clamp-1 block text-xs text-[#6b6b6b]">{l.dimensions}</span>}
+                          <span className="mt-1 block text-xs text-[#6b6b6b]">
+                            {[CATEGORY_LABELS[l.category], l.subcategory].filter(Boolean).join(" · ")}
+                            {l.estimated_low ? <> · <span className="tabular-nums">Est. {money(l.estimated_low)}{l.estimated_high ? `–${money(l.estimated_high)}` : ""}</span></> : null}
+                          </span>
                         </th>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[#6b6b6b]">{l.estimated_low ? `${money(l.estimated_low)}${l.estimated_high ? `–${money(l.estimated_high)}` : ""}` : "—"}</td>
                         {[["opening", "Opening bid"], ["start", "PRI$OMETER price"], ["reserve", "Reserve"]].map(([f, label]) => (
-                          <td key={f} className="px-3 py-2 text-right">
-                            <PriceInput label={`${label}, lot ${l.lot_number || l.title}`} data-col={f} value={l[f]} onChange={(v) => setLot(l.i, { [f]: v })} onKeyDown={gridKeyDown} onFocus={selectOnFocus} />
+                          <td key={f} className="px-3 py-3 text-right align-top">
+                            <PriceInput label={`${label}, lot ${l.lot_number || l.title}`} data-col={f} value={l[f]} onChange={(v) => setLot(l.i, { [f]: v })} onKeyDown={gridKeyDown} onFocus={selectOnFocus} className="w-full" />
                           </td>
                         ))}
-                        <td className={cn("px-4 py-2.5 text-xs", p ? "text-[#8a4207]" : "text-[#1d6b3d]")}>{p || "Ready"}</td>
+                        <td className={cn("px-4 py-3 align-top text-xs leading-snug", p ? "text-[#8a4207]" : "text-[#1d6b3d]")}>{p || "Ready"}</td>
                       </tr>
                     );
                   })}

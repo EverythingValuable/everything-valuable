@@ -89,13 +89,16 @@ function ShellInner() {
           <span className="text-sm font-semibold">Everything Valuable</span>
           <Link to="/seller/add" aria-label="Add items" className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#D60A1B] text-white"><Plus className="h-4 w-4" /></Link>
         </div>
-        <main className="mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-4 pb-14 pt-6 sm:px-6 md:px-10 md:pt-8">
+        <main className={cn("mx-auto flex w-full flex-col gap-6 px-4 pb-14 pt-6 sm:px-6 md:px-10 md:pt-8", WIDE.some((w) => pathname.startsWith(w)) ? "max-w-[1760px]" : "max-w-[1320px]")}>
           <Outlet />
         </main>
       </div>
     </div>
   );
 }
+
+// Table-heavy pages get the whole screen on wide monitors
+const WIDE = ["/seller/import", "/seller/inventory"];
 
 export default function SellerShell() {
   return (
