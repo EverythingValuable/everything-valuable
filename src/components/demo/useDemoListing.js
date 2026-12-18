@@ -7,7 +7,8 @@ export const DEMO_PHASES = [
 ];
 
 const BID_INCREMENT = 5000;
-const AUTO_TICK_MS = 3000;
+const GLIDE_MS = 100;
+const DESCENT_SECONDS = 40;
 
 function buildInitial(listing) {
   const startPrice = listing?.prisometer_start_price || 0;
@@ -58,12 +59,21 @@ export default function useDemoListing(listing) {
       return { ...s, price: next };
     });
 
-  // Phase 3 descends on its own, one step at a time, so the price visibly walks down.
+  // Phase 3 glides down on its own, like a real PRI$OMETER sped up: from the start price to the
+  // highest offer in about DESCENT_SECONDS, then it converges. "Tick $1,000" in the panel still jumps.
   useEffect(() => {
     if (state.phase !== "phase3" || state.outcome) return;
-    const timer = setInterval(tickDown, AUTO_TICK_MS);
+    const timer = setInterval(() => {
+      setState((s) => {
+        if (s.phase !== "phase3" || s.outcome) return s;
+        const step = Math.max(0.5, (startPrice - s.highest) / (DESCENT_SECONDS * 1000 / GLIDE_MS));
+        const next = Math.round((s.price - step) * 100) / 100;
+        if (next <= s.highest) return { ...s, price: s.highest, outcome: outcomeFor(s.highest, s.reserve), salePrice: s.highest, via: "bid" };
+        return { ...s, price: next };
+      });
+    }, GLIDE_MS);
     return () => clearInterval(timer);
-  }, [state.phase, state.outcome]);
+  }, [state.phase, state.outcome, startPrice]);
 
   const actions = {
     setPhase: (phase) => setState((s) => ({ ...s, phase, price: startPrice, outcome: null, salePrice: null, via: null })),
