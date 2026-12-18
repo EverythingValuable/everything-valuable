@@ -31,7 +31,7 @@ export default function HowBuyingWorks({ status, explanation, variant = "icon" }
       )}
 
       <Dialog open={open} onOpenChange={change}>
-        <DialogContent className={`${watching ? "max-w-3xl" : "max-w-md"} rounded-2xl p-0 overflow-hidden gap-0`}>
+        <DialogContent className={`${watching ? "w-[94vw] max-w-4xl" : "w-[94vw] max-w-lg"} rounded-2xl p-0 overflow-hidden gap-0`}>
           {watching ? (
             <div className="p-4 sm:p-5">
               <DialogTitle className="text-base font-semibold text-neutral-900 pr-8">How buying works</DialogTitle>
@@ -66,7 +66,7 @@ export default function HowBuyingWorks({ status, explanation, variant = "icon" }
               <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                 <button type="button" onClick={() => setWatching(true)}
                   className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-neutral-900 text-sm font-semibold text-white hover:bg-neutral-800">
-                  <Play className="h-4 w-4" /> Watch the 1-minute video
+                  <Play className="h-4 w-4" /> Watch the video (1 min)
                 </button>
                 <Link to="/how-it-works" onClick={() => change(false)}
                   className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-neutral-200 text-sm font-semibold text-neutral-900 hover:bg-neutral-50">
