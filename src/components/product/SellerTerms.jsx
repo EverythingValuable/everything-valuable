@@ -28,7 +28,7 @@ export function PickupShipping({ profile, item }) {
   const nothingSet = !pickup && !ships && !shippers.length && !profile?.shipping_info;
 
   return (
-    <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 md:p-6 space-y-3">
+    <div className="space-y-3 border-t border-neutral-200 pt-6">
       <div className="flex items-center gap-2">
         <Truck className="w-4 h-4 text-neutral-700" />
         <h2 className="text-[15px] font-semibold text-neutral-900">Pickup and shipping</h2>
@@ -71,7 +71,7 @@ export function TermsOfSale({ profile, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const terms = String(profile?.terms_and_conditions || "").trim();
   return (
-    <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 md:p-6">
+    <div className="border-t border-neutral-200 pt-6">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="w-full flex items-center justify-between text-left">
         <span className="flex items-center gap-2">
           <FileText className="w-4 h-4 text-neutral-700" />

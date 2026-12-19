@@ -121,26 +121,26 @@ export default function Browse() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f5f4]">
+    <div className="min-h-screen bg-white">
       {/* Header */}
       <div className="border-b border-border bg-white">
-        <div className="max-w-screen-2xl mx-auto px-4 md:px-6 py-8 md:py-10">
-          <h1 className="font-serif text-3xl md:text-4xl font-semibold text-foreground">
-            {activeLabel ? activeLabel : "Browse the Marketplace"}
+        <div className="mx-auto max-w-[1600px] px-4 md:px-10 py-8 md:py-12">
+          <h1 className="text-3xl md:text-5xl text-foreground">
+            {activeLabel ? activeLabel : "All lots"}
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {filtered.length} {filtered.length === 1 ? "object" : "objects"} available
+            {filtered.length} {filtered.length === 1 ? "lot" : "lots"} open now
           </p>
         </div>
       </div>
 
-      <div className="max-w-screen-2xl mx-auto px-4 md:px-6 py-8">
+      <div className="mx-auto max-w-[1600px] px-4 md:px-10 py-8">
         {/* Top filter bar */}
         <div className="flex flex-wrap items-center gap-3 mb-6">
           <div className="relative flex-1 min-w-[200px] max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search objects, artists, sellers..."
+              placeholder="Search lots, makers, artists"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10 h-10 bg-card"
@@ -160,10 +160,10 @@ export default function Browse() {
 
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-44 h-10 bg-card">
-              <SelectValue placeholder="All Status" />
+              <SelectValue placeholder="Every stage" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="all">Every stage</SelectItem>
               {Object.entries(statusLabels).map(([k, v]) => (
                 <SelectItem key={k} value={k}>{v}</SelectItem>
               ))}
@@ -176,9 +176,9 @@ export default function Browse() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="-created_date">Newest</SelectItem>
-              <SelectItem value="price_asc">Price: Low → High</SelectItem>
-              <SelectItem value="price_desc">Price: High → Low</SelectItem>
-              <SelectItem value="bids">Most Bids</SelectItem>
+              <SelectItem value="price_asc">Price, low to high</SelectItem>
+              <SelectItem value="price_desc">Price, high to low</SelectItem>
+              <SelectItem value="bids">Most bids</SelectItem>
             </SelectContent>
           </Select>
 
@@ -237,7 +237,7 @@ export default function Browse() {
               </div>
               <BrowseSidebar {...sidebarProps} />
               <Button className="w-full mt-6" onClick={() => setShowMobileFilters(false)}>
-                View {filtered.length} Results
+                Show {filtered.length} lots
               </Button>
             </div>
           )}
@@ -245,10 +245,10 @@ export default function Browse() {
           {/* Grid */}
           <div className="flex-1 min-w-0">
             {isLoading ? (
-              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
                 {Array(8).fill(0).map((_, i) => (
-                  <div key={i} className="rounded-xl border border-neutral-200/80 bg-white p-3 space-y-3 animate-pulse">
-                    <div className="aspect-square rounded-lg bg-muted" />
+                  <div key={i} className="space-y-3 animate-pulse">
+                    <div className="aspect-square bg-muted" />
                     <div className="h-4 w-3/4 bg-muted rounded" />
                     <div className="h-3 w-1/2 bg-muted rounded" />
                     <div className="h-6 w-1/3 bg-muted rounded" />
@@ -257,12 +257,12 @@ export default function Browse() {
               </div>
             ) : filtered.length === 0 ? (
               <div className="text-center py-20">
-                <p className="font-serif text-2xl text-muted-foreground mb-2">No items found</p>
-                <p className="text-sm text-muted-foreground">Try adjusting your filters or search terms</p>
+                <p className="font-serif text-2xl text-muted-foreground mb-2">No lots match</p>
+                <p className="text-sm text-muted-foreground">Try fewer filters or a different search.</p>
                 <button onClick={clearAll} className="mt-4 text-sm text-primary hover:underline">Clear all filters</button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-5">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
                 {filtered.map((item, i) => (
                   <ItemCard key={item.id} item={item} index={i} />
                 ))}

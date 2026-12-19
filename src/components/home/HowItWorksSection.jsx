@@ -6,27 +6,27 @@ import { motion } from "framer-motion";
 const STEPS = [
   {
     n: "1",
-    title: "Preview and bid early",
-    body: "Every lot opens with a 1stBid$ preview. The price holds steady while you place your best bid.",
+    title: "1stBid$ Preview",
+    body: "Bidding opens with the seller's asking price showing. Bid any amount from the opening bid up.",
   },
   {
     n: "2",
-    title: "Make it yours",
-    body: "When the preview ends, Make It Mine lets you buy at the set price before anyone else. Or keep bidding.",
+    title: "Make It Mine",
+    body: "When the preview ends, buy the lot outright at the asking price, first come, first served. Or keep bidding.",
   },
   {
     n: "3",
-    title: "Price meets the market",
-    body: "The PRI$OMETER moves the price toward the highest bid. When the two meet, the lot sells.",
+    title: "PRI$OMETER",
+    body: "The price comes down toward the highest bid. When the two meet, the lot sells. It never shows when it will stop.",
   },
 ];
 
 export default function HowItWorksSection() {
   return (
-    <section className="bg-white py-16 md:py-24">
-      <div className="max-w-6xl mx-auto px-4 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+    <section className="mt-16 border-t border-neutral-200 py-16 md:mt-24 md:py-24">
+      <div className="mx-auto max-w-[1600px] px-4 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
         <div className="lg:col-span-7">
-          <h2 className="text-3xl md:text-4xl font-semibold tracking-tight text-neutral-900">How it works</h2>
+          <h2 className="text-3xl md:text-4xl text-neutral-900">How it works</h2>
           <p className="mt-3 text-neutral-600 max-w-lg">
             No auctioneer, no guessing. Every lot moves through the same three steps, and you can see where it stands at any moment.
           </p>

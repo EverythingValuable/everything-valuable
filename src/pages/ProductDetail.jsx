@@ -40,8 +40,8 @@ export default function ProductDetail() {
   }, [itemId]);
 
   return (
-    <div className="w-full bg-[#f5f5f4] min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex items-center gap-4 min-w-0">
+    <div className="w-full bg-white min-h-screen">
+      <div className="mx-auto flex min-w-0 max-w-[1440px] items-center gap-4 px-4 py-4 md:px-10">
         <button
           onClick={() => navigate(-1)}
           className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900 transition-colors"
@@ -53,7 +53,7 @@ export default function ProductDetail() {
         <nav className="flex items-center gap-1.5 text-xs text-neutral-500 min-w-0">
           <Link to="/" className="hover:text-neutral-900 shrink-0">Home</Link>
           <ChevronRight className="w-3 h-3 shrink-0" />
-          <Link to="/browse" className="hover:text-neutral-900 shrink-0">Browse</Link>
+          <Link to="/browse" className="hover:text-neutral-900 shrink-0">All lots</Link>
           {item && (
             <>
               <ChevronRight className="w-3 h-3 shrink-0" />

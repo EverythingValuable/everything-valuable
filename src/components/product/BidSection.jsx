@@ -477,9 +477,9 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
             <Button
               onClick={() => placeBidMutation.mutate()}
               disabled={!bidAmount || placeBidMutation.isPending}
-              className={`w-full h-12 font-semibold text-[15px] rounded-xl ${canMakeItMine ? "bg-neutral-900 text-white hover:bg-neutral-800" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
+              className="h-12 w-full rounded-full bg-neutral-900 text-[15px] font-medium text-white hover:bg-black disabled:bg-neutral-200 disabled:text-neutral-500 disabled:opacity-100"
             >
-              {placeBidMutation.isPending ? "Placing..." : "Place Bid"}
+              {placeBidMutation.isPending ? "Placing…" : bidAmount ? "Place bid" : "Choose an amount to bid"}
             </Button>
 
             {bidAmount && (

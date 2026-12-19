@@ -304,25 +304,24 @@ export default function ProductDetailContent({ itemId }) {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 md:px-6 pb-14 space-y-5 md:space-y-6">
+      <div className="mx-auto max-w-[1440px] px-4 pb-16 md:px-10">
+        {/* One page, two columns: photos and the description on the left; price, bidding, seller and shipping on the right.
+            On a phone the order is photos, bidding, description, then the seller. */}
+        <div className="grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-12">
+          <div className="order-1 min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-1">
+            <ProductGallery images={item.images || []} />
+          </div>
 
-        {/* ── The lot: photos, price and bidding in one card ───────────── */}
-        <div className="rounded-2xl border border-neutral-200/80 bg-white p-4 md:p-6 lg:p-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
-            <div className="lg:col-span-7 min-w-0">
-              <ProductGallery images={item.images || []} />
-            </div>
-
-            <div className="lg:col-span-5 min-w-0">
-              <div className="lg:sticky lg:top-24 space-y-5">
+          <div className="contents lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:block lg:space-y-8">
+            <div className="order-2 min-w-0 space-y-5">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link to={`/browse?category=${item.category}`} className="inline-flex rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:border-neutral-400">
+                    <Link to={`/browse?category=${item.category}`} className="text-sm text-neutral-500 underline-offset-4 hover:text-neutral-900 hover:underline">
                       {CATEGORY_LABELS[item.category] || "Other"}
                     </Link>
-                    <StatusChip status={outcome ? "sold" : item.status} />
+                    {item.ev_id && <span className="text-sm text-neutral-400">· {item.ev_id}</span>}
                   </div>
-                  <h1 className="mt-3 text-2xl md:text-[28px] font-semibold leading-tight tracking-tight text-neutral-900 [overflow-wrap:anywhere]">
+                  <h1 className="mt-2 text-3xl md:text-[38px] leading-[1.15] text-neutral-900 [overflow-wrap:anywhere]">
                     {item.title}
                   </h1>
                   {item.display_location && (
@@ -343,7 +342,7 @@ export default function ProductDetailContent({ itemId }) {
                 {outcome && <LotOutcome {...outcome} sellerName={sellerName} />}
 
                 <div className="flex gap-2">
-                  <button type="button" className={`${iconBtn} ${isSaved ? "border-primary/40 text-primary" : ""}`} onClick={() => user ? saveMutation.mutate() : base44.auth.redirectToLogin()} disabled={saveMutation.isPending}>
+                  <button type="button" className={`${iconBtn} ${isSaved ? "border-neutral-900" : ""}`} onClick={() => user ? saveMutation.mutate() : base44.auth.redirectToLogin()} disabled={saveMutation.isPending}>
                     <Heart className={`w-4 h-4 ${isSaved ? "fill-primary" : ""}`} /> {isSaved ? "Saved" : "Save"}
                   </button>
                   <button type="button" className={iconBtn} onClick={shareLot}>
@@ -353,24 +352,11 @@ export default function ProductDetailContent({ itemId }) {
                     <Bell className="w-4 h-4" /> Alert
                   </button>
                 </div>
-              </div>
             </div>
-          </div>
-        </div>
 
-        {/* ── Everything else about the lot ────────────────────────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-6">
-          <div className="lg:col-span-7 rounded-2xl border border-neutral-200/80 bg-white px-5 md:px-8 py-2">
-            {details.length ? details.map((d, i) => (
-              <CollapsibleSection key={d.key} title={d.title} defaultOpen={d.open} first={i === 0}>{d.body}</CollapsibleSection>
-            )) : (
-              <p className="py-6 text-sm text-neutral-500">The seller hasn't added a description yet.</p>
-            )}
-          </div>
-
-          <div className="lg:col-span-5 space-y-5 md:space-y-6">
+            <div className="order-4 min-w-0 space-y-6 lg:border-t lg:border-neutral-200 lg:pt-8">
             {sellerName && (
-              <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 md:p-6 flex items-center gap-4">
+              <div className="flex items-center gap-4">
                 {sellerProfile?.logo_url ? (
                   <img src={sellerProfile.logo_url} alt="" className="w-12 h-12 rounded-full object-cover border border-neutral-200" />
                 ) : (
@@ -392,12 +378,21 @@ export default function ProductDetailContent({ itemId }) {
             <PickupShipping profile={sellerProfile} item={item} />
             <TermsOfSale profile={sellerProfile} />
 
-            <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 md:p-6 space-y-4">
+            <div className="space-y-4 border-t border-neutral-200 pt-6">
               <ItemMessaging item={item} user={user} />
               <button onClick={() => setSupportOpen(true)} className="text-xs text-neutral-500 hover:text-neutral-900 underline underline-offset-2">
                 Contact support about this lot
               </button>
             </div>
+            </div>
+          </div>
+
+          <div className="order-3 min-w-0 border-t border-neutral-200 lg:col-span-7 lg:col-start-1 lg:row-start-2">
+            {details.length ? details.map((d, i) => (
+              <CollapsibleSection key={d.key} title={d.title} defaultOpen={d.open} first={i === 0}>{d.body}</CollapsibleSection>
+            )) : (
+              <p className="py-6 text-sm text-neutral-500">The seller hasn't added a description yet.</p>
+            )}
           </div>
         </div>
 

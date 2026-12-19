@@ -77,18 +77,10 @@ export default function Navbar() {
 
   const headerClass = isLanding
     ? "absolute top-0 left-0 right-0 z-50 bg-transparent"
-    : "sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border";
+    : "sticky top-0 z-50 border-b border-neutral-200 bg-white";
 
   const navLinkClass = (active = false) =>
-    `whitespace-nowrap text-sm font-semibold transition-colors ${
-      isLanding
-        ? active
-          ? "text-white"
-          : "text-white/80 hover:text-white"
-        : active
-        ? "text-primary"
-        : "text-muted-foreground hover:text-foreground"
-    }`;
+    `whitespace-nowrap text-[15px] transition-colors ${active ? "text-neutral-900 underline underline-offset-[6px] decoration-1" : "text-neutral-700 hover:text-neutral-900"}`;
 
   const iconLinkClass = isLanding
     ? "p-2 rounded-full hover:bg-white/10 transition-colors hidden md:flex items-center text-white/80 hover:text-white"
@@ -103,7 +95,7 @@ export default function Navbar() {
         </div>
       )}
       {/* Main nav bar */}
-      <div className="flex items-center justify-between px-5 md:px-10 h-16 md:h-20">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between px-4 md:h-[72px] md:px-10">
         <div className="flex items-center gap-8">
           {/* Mobile hamburger */}
           <button
@@ -126,29 +118,23 @@ export default function Navbar() {
             />
           </Link>
 
-          {/* Desktop nav links */}
-          <nav className="hidden md:flex items-center gap-6">
-            <Link to="/browse" className={navLinkClass(location.pathname.startsWith("/browse"))}>Browse</Link>
-            <Link to="/dealers" className={navLinkClass(location.pathname === "/dealers")}>Dealers</Link>
-            <Link to="/how-it-works" className={navLinkClass(location.pathname === "/how-it-works")}>How it works</Link>
-          </nav>
         </div>
+
+        {/* Search: the biggest thing in the header, as on the sites auction people already use */}
+        <form onSubmit={handleSearch} role="search" className="mx-6 hidden h-11 max-w-3xl flex-1 items-center gap-3 border border-neutral-300 px-4 focus-within:border-neutral-900 md:flex">
+          <input
+            type="search"
+            placeholder="Search lots, makers and artists"
+            aria-label="Search lots"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-full flex-1 bg-transparent text-[15px] text-foreground placeholder:text-neutral-500 outline-none"
+          />
+          <button type="submit" aria-label="Search" className="text-neutral-500 hover:text-neutral-900"><Search className="h-4 w-4" /></button>
+        </form>
 
         {/* Right side actions */}
         <div className="flex items-center gap-2 md:gap-3">
-          {/* Search bar — desktop only, hidden on landing and personal property (search is in hero there) */}
-          {!isLanding && !isPersonalProperty && (
-            <form onSubmit={handleSearch} className="hidden lg:flex items-center gap-2 bg-muted border border-border rounded-lg px-3 h-9 w-56 xl:w-72 focus-within:ring-1 focus-within:ring-primary focus-within:border-primary transition-all">
-              <Search className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-              <input
-                type="text"
-                placeholder="Search Everything Valuable…"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
-              />
-            </form>
-          )}
 
           <Link to="/buyer" className={iconLinkClass} aria-label="Watchlist">
             <Heart className="w-4 h-4" />
@@ -159,11 +145,7 @@ export default function Navbar() {
             <Button
               variant="outline"
               size="sm"
-              className={`text-xs font-semibold transition-all ${
-                isLanding
-                  ? "border-white/40 text-white bg-white/10 hover:bg-white hover:text-foreground"
-                  : "border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground"
-              }`}
+              className="h-9 rounded-full border-neutral-900 px-4 text-[13px] font-medium text-neutral-900 hover:bg-neutral-900 hover:text-white"
             >
               {isSeller ? "Seller Dashboard" : "Sell with us"}
             </Button>
@@ -173,11 +155,7 @@ export default function Navbar() {
           {!user && (
             <button
               onClick={() => base44.auth.redirectToLogin(window.location.href)}
-              className={`hidden md:inline-flex items-center justify-center h-9 px-4 text-xs font-bold transition-colors ${
-                isLanding
-                  ? "bg-white text-foreground hover:bg-white/90"
-                  : "bg-primary text-primary-foreground hover:bg-primary/90"
-              }`}
+              className="hidden h-9 items-center justify-center rounded-full bg-neutral-900 px-5 text-[13px] font-medium text-white hover:bg-black md:inline-flex"
             >
               Sign in
             </button>
@@ -279,6 +257,17 @@ export default function Navbar() {
           </div>
         </div>
       </div>
+
+      {/* Menu row */}
+      <nav className="mx-auto hidden max-w-[1600px] items-center gap-7 px-10 pb-3 md:flex" aria-label="Main">
+        <Link to="/browse" className={navLinkClass(location.pathname.startsWith("/browse") && !location.search.includes("status="))}>All lots</Link>
+        <Link to="/browse?status=first_bids" className={navLinkClass(location.search.includes("status=first_bids"))}>1stBid$ Preview</Link>
+        <Link to="/browse?status=buy_now" className={navLinkClass(location.search.includes("status=buy_now"))}>Make It Mine</Link>
+        <Link to="/browse?status=prisometer" className={navLinkClass(location.search.includes("status=prisometer"))}>PRI$OMETER</Link>
+        <Link to="/dealers" className={navLinkClass(location.pathname === "/dealers")}>Dealers</Link>
+        <Link to="/how-it-works" className={navLinkClass(location.pathname === "/how-it-works")}>How it works</Link>
+        <Link to="/pricing" className={navLinkClass(location.pathname === "/pricing")}>Pricing and fees</Link>
+      </nav>
 
       {/* Mobile menu */}
       <AnimatePresence>

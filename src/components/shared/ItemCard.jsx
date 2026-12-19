@@ -1,7 +1,8 @@
 import { thumb } from "@/lib/utils";
 import React, { useEffect, useState } from "react";
 import { isTicking, livePriceAt } from "@/lib/prisometer";
-import { Heart, MapPin, Clock } from "lucide-react";
+import { Heart } from "lucide-react";
+import StageInfo from "@/components/shared/StageInfo";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
@@ -122,7 +123,7 @@ export default function ItemCard({ item, index = 0 }) {
   if (item.status === "prisometer") {
     label = "Current price"; amount = livePrice; ticking = !item.make_it_mine_active;
   } else if (item.status === "buy_now") {
-    label = "Make It Mine"; amount = item.prisometer_start_price;
+    label = "Asking price"; amount = item.prisometer_start_price;
   } else if (hasBid) {
     label = "High bid"; amount = item.highest_bid;
   } else {
@@ -133,91 +134,59 @@ export default function ItemCard({ item, index = 0 }) {
 
   const photo = item.images?.[0];
   const photo2 = item.images?.[1];
+  const bids = Number(item.bid_count || 0);
+  const live = item.status === "prisometer" || item.status === "buy_now";
+  // What the countdown is counting to. The PRI$OMETER never gets one.
+  const ends = countdown ? (item.status === "first_bids" ? `Preview ends in ${countdown}` : `Make It Mine for ${countdown}`) : null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
+    <motion.article
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: Math.min(index, 12) * 0.03 }}
-      className="group h-full cursor-pointer rounded-xl border border-neutral-200/80 bg-white p-2.5 sm:p-3 transition-all duration-300 hover:border-neutral-300 hover:shadow-[0_10px_30px_-14px_rgba(0,0,0,0.25)]"
+      transition={{ duration: 0.3, delay: Math.min(index, 12) * 0.03 }}
+      className="group cursor-pointer"
       onClick={() => navigate(`/item/${item.id}`)}
     >
-      {/* Photo, shown whole on a soft gray square; white photo backgrounds blend into it */}
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-[#f3f3f1]" onContextMenu={e => e.preventDefault()}>
+      {/* The photo, whole, on a quiet tile. No frame around the card: the object is the card. */}
+      <div className="relative aspect-square overflow-hidden bg-[#f4f3f1]" onContextMenu={e => e.preventDefault()}>
         {photo ? (
           <>
-            <img
-              src={thumb(photo)}
-              alt={item.title}
-              loading="lazy"
-              draggable="false"
-              className={`absolute inset-0 h-full w-full object-contain p-4 mix-blend-multiply transition-opacity duration-500 ${photo2 ? "group-hover:opacity-0" : ""}`}
-            />
+            <img src={thumb(photo)} alt={item.title} loading="lazy" draggable="false"
+              className={`absolute inset-0 h-full w-full object-contain p-5 mix-blend-multiply transition-all duration-500 group-hover:scale-[1.03] ${photo2 ? "group-hover:opacity-0" : ""}`} />
             {photo2 && (
-              <img
-                src={thumb(photo2)}
-                alt=""
-                loading="lazy"
-                draggable="false"
-                className="absolute inset-0 h-full w-full object-contain p-4 mix-blend-multiply opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-              />
+              <img src={thumb(photo2)} alt="" loading="lazy" draggable="false"
+                className="absolute inset-0 h-full w-full object-contain p-5 mix-blend-multiply opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
             )}
           </>
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-neutral-300">
-            <span className="font-serif text-4xl">EV</span>
-          </div>
+          <div className="absolute inset-0 flex items-center justify-center text-neutral-300"><span className="font-serif text-4xl">EV</span></div>
         )}
-
-        <button
-          type="button"
-          onClick={toggleSave}
-          aria-label={saved ? "Remove from saves" : "Save"}
-          className="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm transition-transform hover:scale-105"
-        >
-          <Heart className={`h-[18px] w-[18px] transition-colors ${saved ? "fill-primary text-primary" : "text-neutral-700"}`} />
+        <button type="button" onClick={toggleSave} aria-label={saved ? "Remove from saves" : "Save"}
+          className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 opacity-100 transition md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 aria-pressed:opacity-100"
+          aria-pressed={!!saved}>
+          <Heart className={`h-[18px] w-[18px] ${saved ? "fill-neutral-900 text-neutral-900" : "text-neutral-700"}`} />
         </button>
       </div>
 
-      <div className="px-1 pt-3">
-        <h3 title={item.title} className="truncate text-sm sm:text-[15px] font-semibold leading-snug text-neutral-900">
+      <div className="pt-3">
+        <StageInfo status={item.status} live={live} className="text-xs text-neutral-500" />
+        <h3 title={item.title} className="mt-1 line-clamp-2 font-serif text-[17px] leading-snug text-neutral-900 group-hover:underline group-hover:underline-offset-2">
           {item.title}
         </h3>
-
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-          <span className="flex min-w-0 items-center gap-1 text-xs text-neutral-500">
-            {item.display_location && (
-              <>
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{item.display_location}</span>
-              </>
-            )}
-          </span>
-          <StatusChip status={item.status} />
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-x-2 gap-y-1 border-t border-neutral-100 pt-3">
-          <div className="min-w-0">
-            {label && <p className="text-[11px] text-neutral-500">{label}</p>}
-            {amount ? (
-              <p className="text-lg sm:text-xl font-semibold leading-tight tabular-nums text-neutral-900">
-                {money(amount)}
-                {ticking && (
-                  <span className="text-sm text-primary animate-price-tick">
-                    .{Math.floor((amount % 1) * 100).toString().padStart(2, "0")}
-                  </span>
-                )}
-              </p>
-            ) : null}
-          </div>
-          {countdown && (
-            <span className="flex shrink-0 items-center gap-1 pb-0.5 text-xs tabular-nums text-neutral-600">
-              <Clock className="h-3.5 w-3.5" />
-              {countdown}
+        {amount ? (
+          <p className="mt-2 text-sm text-neutral-600">
+            {label}{" "}
+            <span className="font-semibold tabular-nums text-neutral-900">
+              {money(amount)}
+              {ticking && <span className="animate-price-tick">.{Math.floor((amount % 1) * 100).toString().padStart(2, "0")}</span>}
             </span>
-          )}
-        </div>
+            {item.status === "first_bids" && bids > 0 && <span> · {bids} {bids === 1 ? "bid" : "bids"}</span>}
+          </p>
+        ) : null}
+        <p className="mt-0.5 text-xs text-neutral-500">
+          {[ends, item.display_location].filter(Boolean).join(" · ")}
+        </p>
       </div>
-    </motion.div>
+    </motion.article>
   );
 }
