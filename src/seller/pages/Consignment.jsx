@@ -69,17 +69,17 @@ export default function Consignment() {
       ) : (
         <div className="flex flex-wrap items-start gap-6">
           <Card className="flex min-w-0 flex-[1_1_300px] flex-col overflow-hidden">
-            <label className="m-4 flex h-9 items-center gap-2 rounded-[10px] border border-[#e4e1d8] px-3 text-sm text-[#6b6b6b]">
+            <label className="m-4 flex h-9 items-center gap-2 rounded-[10px] border border-[#e5e5e5] px-3 text-sm text-[#6b6b6b]">
               <Search className="h-4 w-4" aria-hidden="true" />
               <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a consignor" placeholder="Find a consignor" className="min-w-0 flex-1 border-0 bg-transparent text-[#171717] outline-none" />
             </label>
-            <ul className="m-0 list-none border-t border-[#eeebe3] p-0">
+            <ul className="m-0 list-none border-t border-[#efefef] p-0">
               {list.map((c) => {
                 const o = owed(c), n = lotsOf(c).length;
                 return (
                   <li key={c.id}>
                     <button type="button" onClick={() => setPick(c.id)} aria-current={current?.id === c.id ? "true" : undefined}
-                      className={cn("flex w-full items-center gap-3 border-b border-[#eeebe3] px-4 py-3 text-left", current?.id === c.id ? "bg-[#f5f5f4]" : "hover:bg-[#faf9f6]")}>
+                      className={cn("flex w-full items-center gap-3 border-b border-[#efefef] px-4 py-3 text-left", current?.id === c.id ? "bg-[#f5f5f4]" : "hover:bg-[#fafafa]")}>
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ece9e4] text-xs font-semibold">{initials(c.name)}</span>
                       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{c.name}</span><span className="block truncate text-xs text-[#6b6b6b]">{n} {n === 1 ? "item" : "items"}{c.default_commission_percent != null ? ` · ${c.default_commission_percent}%` : ""}</span></span>
                       <span className={cn("text-[13px] tabular-nums", o > 0 ? "font-semibold" : "text-[#6b6b6b]")}>{o > 0 ? money(o) : "Paid up"}</span>
@@ -109,7 +109,7 @@ export default function Consignment() {
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   {[["Live", lots.filter((i) => LIVE.includes(i.status)).length], ["Sold", lots.filter((i) => i.status === "sold").length], ["You owe", money(owed(current)) || "$0"]].map(([l, v]) => (
-                    <div key={l} className="rounded-[10px] bg-[#faf9f6] px-4 py-3"><p className="m-0 text-xs text-[#6b6b6b]">{l}</p><p className="m-0 mt-0.5 text-xl font-semibold tabular-nums">{v}</p></div>
+                    <div key={l} className="rounded-[10px] bg-[#fafafa] px-4 py-3"><p className="m-0 text-xs text-[#6b6b6b]">{l}</p><p className="m-0 mt-0.5 text-xl font-semibold tabular-nums">{v}</p></div>
                   ))}
                 </div>
                 <div>
@@ -118,16 +118,16 @@ export default function Consignment() {
                     <span className="text-xs text-[#6b6b6b]">Pay out once the buyer’s invoice is paid</span>
                   </div>
                   {due.length === 0 ? <p className="m-0 text-sm text-[#6b6b6b]">Nothing owed right now.</p> : (
-                    <div className="overflow-x-auto rounded-[10px] border border-[#eeebe3]">
+                    <div className="overflow-x-auto rounded-[10px] border border-[#efefef]">
                       <table className="w-full min-w-[560px] text-sm">
-                        <thead><tr className="bg-[#faf9f6] text-left text-xs text-[#6b6b6b]">
+                        <thead><tr className="bg-[#fafafa] text-left text-xs text-[#6b6b6b]">
                           <th scope="col" className="px-4 py-2.5 font-semibold">Item</th><th scope="col" className="px-3 py-2.5 text-right font-semibold">Sold for</th>
                           <th scope="col" className="px-3 py-2.5 text-right font-semibold">Commission</th><th scope="col" className="px-3 py-2.5 text-right font-semibold">Consignor gets</th>
                           <th scope="col" className="px-4 py-2.5 font-semibold">Buyer paid</th>
                         </tr></thead>
                         <tbody>
                           {due.map((i) => (
-                            <tr key={i.id} className="border-t border-[#eeebe3]">
+                            <tr key={i.id} className="border-t border-[#efefef]">
                               <th scope="row" className="px-4 py-2.5 text-left font-medium">{i.title} <span className="font-normal text-[#6b6b6b]">{itemNo(i)}</span></th>
                               <td className="px-3 py-2.5 text-right tabular-nums">{money(i.sold_price)}</td>
                               <td className="px-3 py-2.5 text-right tabular-nums">{money((i.sold_price || 0) * rate(current, i))}</td>
@@ -136,7 +136,7 @@ export default function Consignment() {
                             </tr>
                           ))}
                         </tbody>
-                        <tfoot><tr className="border-t border-[#e4e1d8] font-semibold">
+                        <tfoot><tr className="border-t border-[#e5e5e5] font-semibold">
                           <th scope="row" className="px-4 py-2.5 text-left">Total</th>
                           <td className="px-3 py-2.5 text-right tabular-nums">{money(sum((i) => i.sold_price || 0))}</td>
                           <td className="px-3 py-2.5 text-right tabular-nums">{money(sum((i) => (i.sold_price || 0) * rate(current, i)))}</td>

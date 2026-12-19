@@ -49,8 +49,8 @@ export default function CoverStudio({ cover, original, onUse, onRestore }) {
   // Not switched on yet: the panel tells sellers it's coming. Set SOON to false to turn the studio on.
   if (SOON) {
     return (
-      <div className="mt-4 rounded-[10px] border border-[#e5e5e5] bg-[#faf9f6] p-4">
-        <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold">Cover photo cutout <span className="rounded-full bg-[#e4e1d8] px-2 py-0.5 text-[11px] font-medium text-[#404040]">Coming soon</span></p>
+      <div className="mt-4 rounded-[10px] border border-[#e5e5e5] bg-[#fafafa] p-4">
+        <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold">Cover photo cutout <span className="rounded-full bg-[#e5e5e5] px-2 py-0.5 text-[11px] font-medium text-[#404040]">Coming soon</span></p>
         <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">The background of your cover photo will be removed automatically and the item centred on a clean, plain background, so every item on the site matches.</p>
       </div>
     );
@@ -86,7 +86,7 @@ export default function CoverStudio({ cover, original, onUse, onRestore }) {
 
   const btn = "inline-flex h-9 items-center rounded-lg px-3 text-[13px] font-medium disabled:opacity-50";
   return (
-    <div className="mt-4 rounded-[10px] border border-[#e5e5e5] bg-[#faf9f6] p-4">
+    <div className="mt-4 rounded-[10px] border border-[#e5e5e5] bg-[#fafafa] p-4">
       <p className="m-0 text-sm font-semibold">Cover photo studio</p>
       <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">
         Put the cover photo on a clean, plain background, centred, so your items match every other item on the site. Only the cover changes.
@@ -109,7 +109,7 @@ export default function CoverStudio({ cover, original, onUse, onRestore }) {
       {preview && (
         <div className="mt-4">
           <div className="grid max-w-xl grid-cols-2 gap-3">
-            <figure className="m-0"><div className="aspect-square bg-[#eeebe3]"><img src={cover} alt="" className="h-full w-full object-contain" /></div><figcaption className="mt-1 text-xs text-[#6b6b6b]">Now</figcaption></figure>
+            <figure className="m-0"><div className="aspect-square bg-[#efefef]"><img src={cover} alt="" className="h-full w-full object-contain" /></div><figcaption className="mt-1 text-xs text-[#6b6b6b]">Now</figcaption></figure>
             <figure className="m-0"><div className="aspect-square bg-[#f4f3f1]"><img src={preview.url} alt="" className="h-full w-full object-contain mix-blend-multiply" /></div><figcaption className="mt-1 text-xs text-[#6b6b6b]">Studio version, as it will look on the site</figcaption></figure>
           </div>
           <label className="mt-3 flex items-center gap-2 text-[13px]">

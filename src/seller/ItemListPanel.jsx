@@ -36,17 +36,17 @@ export default function ItemListPanel({ activeId }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
-        <h2 className="m-0 text-sm font-semibold">Items <span className="font-normal text-[#8a8780]">{rows.length}</span></h2>
-        <Link to="/seller/item/new" className="flex h-7 items-center gap-1 rounded-full border border-[#e4e1d8] bg-white px-2.5 text-xs font-medium text-[#171717] no-underline hover:bg-[#faf9f6]">
+        <h2 className="m-0 text-sm font-semibold">Items <span className="font-normal text-[#8a8a8a]">{rows.length}</span></h2>
+        <Link to="/seller/item/new" className="flex h-7 items-center gap-1 rounded-full border border-[#e5e5e5] bg-white px-2.5 text-xs font-medium text-[#171717] no-underline hover:bg-[#fafafa]">
           <Plus className="h-3.5 w-3.5" aria-hidden="true" /> New
         </Link>
       </div>
       <div className="flex flex-col gap-2 px-3 pb-2">
-        <label className="flex h-9 items-center gap-2 rounded-full border border-[#e4e1d8] bg-white px-3 text-[13px] text-[#8a8780] focus-within:border-[#171717]">
+        <label className="flex h-9 items-center gap-2 rounded-full border border-[#e5e5e5] bg-white px-3 text-[13px] text-[#8a8a8a] focus-within:border-[#171717]">
           <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search items" aria-label="Search items" className="min-w-0 flex-1 border-0 bg-transparent text-[#171717] outline-none placeholder:text-[#a3a09a]" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search items" aria-label="Search items" className="min-w-0 flex-1 border-0 bg-transparent text-[#171717] outline-none placeholder:text-[#a3a3a3]" />
         </label>
-        <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Show" className="h-8 rounded-lg border border-[#e4e1d8] bg-white px-2 text-[13px] text-[#404040]">
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Show" className="h-8 rounded-lg border border-[#e5e5e5] bg-white px-2 text-[13px] text-[#404040]">
           {FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </div>
@@ -57,11 +57,11 @@ export default function ItemListPanel({ activeId }) {
           return (
             <li key={i.id}>
               <Link ref={on ? active : null} to={`/seller/item/${i.id}`} aria-current={on ? "page" : undefined}
-                className={cn("flex items-center gap-2.5 rounded-[10px] px-2 py-2 no-underline", on ? "bg-white shadow-[0_0_0_1px_#e4e1d8]" : "hover:bg-[#ebe8df]")}>
+                className={cn("flex items-center gap-2.5 rounded-[10px] px-2 py-2 no-underline", on ? "bg-white shadow-[0_0_0_1px_#e5e5e5]" : "hover:bg-[#ececec]")}>
                 <Thumb item={i} size={40} />
                 <span className="min-w-0 flex-1">
                   <span className={cn("block truncate text-[13px] text-[#171717]", on ? "font-semibold" : "font-medium")}>{i.title || "Untitled"}</span>
-                  <span className="flex items-center gap-1.5 truncate text-xs text-[#8a8780]">
+                  <span className="flex items-center gap-1.5 truncate text-xs text-[#8a8a8a]">
                     {warn && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#d97706]" aria-label="needs attention" />}
                     <span className="truncate">{[STATUS[i.status]?.label || i.status, itemNo(i)].filter(Boolean).join(" · ")}</span>
                   </span>
@@ -70,9 +70,9 @@ export default function ItemListPanel({ activeId }) {
             </li>
           );
         })}
-        {!isLoading && rows.length === 0 && <li className="px-2 py-6 text-center text-[13px] text-[#8a8780]">{items.length ? "Nothing matches." : "Your items will list here."}</li>}
+        {!isLoading && rows.length === 0 && <li className="px-2 py-6 text-center text-[13px] text-[#8a8a8a]">{items.length ? "Nothing matches." : "Your items will list here."}</li>}
         {rows.length > visible.length && (
-          <li className="px-2 pt-2"><button type="button" onClick={() => setShown((s) => s + SHOW)} className="h-8 w-full rounded-lg border border-[#e4e1d8] bg-white text-[13px] font-medium text-[#404040] hover:bg-[#faf9f6]">Show more ({rows.length - visible.length})</button></li>
+          <li className="px-2 pt-2"><button type="button" onClick={() => setShown((s) => s + SHOW)} className="h-8 w-full rounded-lg border border-[#e5e5e5] bg-white text-[13px] font-medium text-[#404040] hover:bg-[#fafafa]">Show more ({rows.length - visible.length})</button></li>
         )}
       </ul>
     </div>

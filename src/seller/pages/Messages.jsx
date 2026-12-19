@@ -67,10 +67,10 @@ export default function Messages() {
       ) : (
         <div className="flex flex-wrap items-start gap-6">
           <Card className="flex min-w-0 flex-[1_1_320px] flex-col overflow-hidden" aria-label="Conversations">
-            <div className="flex gap-2 border-b border-[#eeebe3] p-3">
+            <div className="flex gap-2 border-b border-[#efefef] p-3">
               {[["needs", "Needs a reply", needs.length], ["all", "All", threads.length]].map(([k, l, c]) => (
                 <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}
-                  className={cn("h-8 rounded-2xl border px-3 text-[13px] font-medium", filter === k ? "border-[#171717] bg-[#171717] text-white" : "border-[#e4e1d8] text-[#404040]")}>{l} <span className="opacity-60">{c}</span></button>
+                  className={cn("h-8 rounded-2xl border px-3 text-[13px] font-medium", filter === k ? "border-[#171717] bg-[#171717] text-white" : "border-[#e5e5e5] text-[#404040]")}>{l} <span className="opacity-60">{c}</span></button>
               ))}
             </div>
             {shown.length === 0 && <p className="m-0 px-4 py-6 text-sm text-[#6b6b6b]">You’re all caught up.</p>}
@@ -80,7 +80,7 @@ export default function Messages() {
                 return (
                   <li key={t.key}>
                     <button type="button" onClick={() => setOpenKey(t.key)} aria-current={thread?.key === t.key ? "true" : undefined}
-                      className={cn("flex w-full items-start gap-3 border-b border-[#eeebe3] px-4 py-3 text-left", thread?.key === t.key ? "bg-[#f5f5f4]" : "hover:bg-[#faf9f6]")}>
+                      className={cn("flex w-full items-start gap-3 border-b border-[#efefef] px-4 py-3 text-left", thread?.key === t.key ? "bg-[#f5f5f4]" : "hover:bg-[#fafafa]")}>
                       <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", t.needsReply ? "bg-[#D60A1B]" : "bg-transparent")} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
                         <span className="flex justify-between gap-2"><span className="text-sm font-semibold">{name(t)}</span><span className="text-xs text-[#6b6b6b]">{when(t.last.created_date)}</span></span>
@@ -96,7 +96,7 @@ export default function Messages() {
 
           {thread && (
             <Card className="flex min-w-0 flex-[999_1_520px] flex-col" aria-label={`Conversation with ${name(thread)}`}>
-              <div className="flex items-center gap-3 border-b border-[#eeebe3] px-5 py-4">
+              <div className="flex items-center gap-3 border-b border-[#efefef] px-5 py-4">
                 {item && <Thumb item={item} size={44} />}
                 <div className="min-w-0 flex-1">
                   <p className="m-0 truncate text-sm font-semibold">{item?.title || "General question"}</p>
@@ -115,7 +115,7 @@ export default function Messages() {
                   );
                 })}
               </div>
-              <div className="flex flex-col gap-3 border-t border-[#eeebe3] px-5 py-4">
+              <div className="flex flex-col gap-3 border-t border-[#efefef] px-5 py-4">
                 <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[#404040]">Your reply
                   <textarea className={TEXTAREA} rows={3} value={reply} onChange={(e) => setReply(e.target.value)} />
                 </label>

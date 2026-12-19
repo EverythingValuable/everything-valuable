@@ -28,10 +28,10 @@ export default function SectionJump({ sections, variant = "side" }) {
   const current = useSectionInView(sections.map((s) => s.id));
   if (variant === "top") {
     return (
-      <nav aria-label="Jump to a section" className="sticky top-14 z-20 -mx-1 flex gap-1.5 overflow-x-auto bg-[#f4f2ec]/95 md:top-11 px-1 py-2 backdrop-blur lg:hidden">
+      <nav aria-label="Jump to a section" className="sticky top-14 z-20 -mx-1 flex gap-1.5 overflow-x-auto bg-[#f6f6f6]/95 md:top-11 px-1 py-2 backdrop-blur lg:hidden">
         {sections.map((s) => (
           <button key={s.id} type="button" onClick={() => go(s.id)} aria-current={current === s.id ? "true" : undefined}
-            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium ${current === s.id ? "border-[#171717] bg-[#171717] text-white" : "border-[#e4e1d8] bg-white text-[#404040]"}`}>
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium ${current === s.id ? "border-[#171717] bg-[#171717] text-white" : "border-[#e5e5e5] bg-white text-[#404040]"}`}>
             {s.label}{s.todo && <span className="h-1.5 w-1.5 rounded-full bg-[#d97706]" aria-label="needs attention" />}
           </button>
         ))}
@@ -39,13 +39,13 @@ export default function SectionJump({ sections, variant = "side" }) {
     );
   }
   return (
-    <nav aria-label="Jump to a section" className="hidden rounded-[14px] border border-[#e4e1d8] bg-white p-3 lg:block">
+    <nav aria-label="Jump to a section" className="hidden rounded-[14px] border border-[#e5e5e5] bg-white p-3 lg:block">
       <p className="m-0 px-2 pb-1.5 text-xs font-medium uppercase tracking-wider text-[#6b6b6b]">Jump to</p>
       <ul className="m-0 list-none p-0">
         {sections.map((s) => (
           <li key={s.id}>
             <button type="button" onClick={() => go(s.id)} aria-current={current === s.id ? "true" : undefined}
-              className={`flex w-full items-center justify-between gap-2 rounded-[8px] px-2 py-1.5 text-left text-sm ${current === s.id ? "bg-[#f5f5f4] font-semibold text-[#171717]" : "text-[#404040] hover:bg-[#faf9f6]"}`}>
+              className={`flex w-full items-center justify-between gap-2 rounded-[8px] px-2 py-1.5 text-left text-sm ${current === s.id ? "bg-[#f5f5f4] font-semibold text-[#171717]" : "text-[#404040] hover:bg-[#fafafa]"}`}>
               <span>{s.label}</span>
               {s.todo && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#d97706]" aria-label="needs attention" />}
             </button>

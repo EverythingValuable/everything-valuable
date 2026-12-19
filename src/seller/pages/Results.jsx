@@ -104,7 +104,7 @@ export default function Results() {
                       <Link to={`/seller/item/${item.id}`} className="m-0 line-clamp-2 text-[15px] font-semibold text-[#171717] hover:underline">{item.title}</Link>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3 rounded-[10px] bg-[#faf9f6] px-4 py-3">
+                  <div className="grid grid-cols-2 gap-3 rounded-[10px] bg-[#fafafa] px-4 py-3">
                     <div><p className="m-0 text-xs text-[#6b6b6b]">Highest offer</p><p className="m-0 mt-0.5 text-xl font-semibold tabular-nums">{money(amount)}</p></div>
                     <div><p className="m-0 text-xs text-[#6b6b6b]">Your reserve</p><p className="m-0 mt-0.5 text-xl font-semibold tabular-nums text-[#525252]">{money(item.reserve_price)}</p></div>
                   </div>
@@ -132,12 +132,12 @@ export default function Results() {
           <Notice className="mx-5 mb-4">{held.length === 1 ? `The buyer’s card was declined for the service fee on “${held[0].title}”. They have until ${dueLabel(held[0].fee_due_by)} to update it. Hold your invoice: we’ll email you when it’s paid, or if the sale is cancelled and the item comes back to you.` : `${held.length} buyers’ cards were declined for the service fee. Hold those invoices: each buyer has 48 hours to update their card, and we’ll email you either way.`}</Notice>
         )}
         {sold.length === 0 ? (
-          <p className="m-0 border-t border-[#eeebe3] px-5 py-6 text-sm text-[#6b6b6b]">Nothing has sold yet.</p>
+          <p className="m-0 border-t border-[#efefef] px-5 py-6 text-sm text-[#6b6b6b]">Nothing has sold yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-t border-[#eeebe3] text-sm">
+            <table className="w-full min-w-[760px] border-t border-[#efefef] text-sm">
               <thead>
-                <tr className="bg-[#faf9f6] text-left text-xs text-[#6b6b6b]">
+                <tr className="bg-[#fafafa] text-left text-xs text-[#6b6b6b]">
                   <th scope="col" className="px-5 py-3 font-semibold">Item</th>
                   <th scope="col" className="px-3 py-3 text-right font-semibold">Sold for</th>
                   <th scope="col" className="px-3 py-3 font-semibold">How it sold</th>
@@ -151,7 +151,7 @@ export default function Results() {
                   const inv = invoiceFor(item);
                   const receive = fees(item.sold_price || 0).receive;
                   return (
-                    <tr key={item.id} className="border-b border-[#eeebe3] last:border-0">
+                    <tr key={item.id} className="border-b border-[#efefef] last:border-0">
                       <th scope="row" className="px-5 py-3 text-left font-medium">{item.title} <span className="font-normal text-[#6b6b6b]">{itemNo(item)}</span></th>
                       <td className="px-3 py-3 text-right tabular-nums">{money(item.sold_price)}</td>
                       <td className="px-3 py-3 text-[#525252]">{howSold(item)}</td>
@@ -168,18 +168,18 @@ export default function Results() {
             </table>
           </div>
         )}
-        <p className="m-0 border-t border-[#eeebe3] px-5 py-3 text-xs text-[#6b6b6b]">You receive = sale price minus the half of the buyer’s service fee credited back to them. The buyer pays the full fee up front. Several wins by the same buyer go on one invoice.</p>
+        <p className="m-0 border-t border-[#efefef] px-5 py-3 text-xs text-[#6b6b6b]">You receive = sale price minus the half of the buyer’s service fee credited back to them. The buyer pays the full fee up front. Several wins by the same buyer go on one invoice.</p>
       </Card>
 
       <Card id="unsold" aria-labelledby="unsold-h" className="overflow-hidden">
-        <div className="flex flex-wrap items-baseline gap-3 border-b border-[#eeebe3] px-5 py-4">
+        <div className="flex flex-wrap items-baseline gap-3 border-b border-[#efefef] px-5 py-4">
           <h2 id="unsold-h" className="m-0 text-base font-semibold">Didn’t sell</h2>
           <span className="text-[13px] text-[#6b6b6b]">{unsold.length ? `${unsold.length} ${unsold.length === 1 ? "item" : "items"} reached the end without a sale` : "None"}</span>
         </div>
         {unsold.length === 0 ? <p className="m-0 px-5 py-6 text-sm text-[#6b6b6b]">Items that end without a sale wait here, ready to relist with new prices.</p> : (
           <ul className="m-0 list-none p-0">
             {unsold.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-3 border-b border-[#eeebe3] px-5 py-3 last:border-0">
+              <li key={item.id} className="flex flex-wrap items-center gap-3 border-b border-[#efefef] px-5 py-3 last:border-0">
                 <Thumb item={item} size={40} />
                 <span className="min-w-0 flex-1 text-sm font-medium">{item.title} <span className={`block text-xs font-normal ${saleCancelled(item) ? "text-[#8a4207]" : "text-[#6b6b6b]"}`}>{[itemNo(item), saleCancelled(item) ? "Sale cancelled: the buyer didn’t pay the fee within 48 hours" : item.prisometer_start_price ? `PRI$OMETER was ${money(item.prisometer_start_price)}` : null].filter(Boolean).join(" · ")}</span></span>
                 <Btn size="sm" variant="dark" to={`/seller/item/${item.id}?relist=1`}>Relist with new prices</Btn>

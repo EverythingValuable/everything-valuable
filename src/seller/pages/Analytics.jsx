@@ -54,7 +54,7 @@ export default function Analytics() {
               {ways.map(([w, n]) => (
                 <li key={w} className="grid grid-cols-[120px_1fr_32px] items-center gap-3 text-sm">
                   <span className="text-[#525252]">{w}</span>
-                  <span className="h-2.5 overflow-hidden rounded-full bg-[#eeebe3]"><span className="block h-full rounded-full bg-[#171717]" style={{ width: `${(n / maxWay) * 100}%` }} /></span>
+                  <span className="h-2.5 overflow-hidden rounded-full bg-[#efefef]"><span className="block h-full rounded-full bg-[#171717]" style={{ width: `${(n / maxWay) * 100}%` }} /></span>
                   <span className="text-right font-semibold tabular-nums">{n}</span>
                 </li>
               ))}
@@ -67,7 +67,7 @@ export default function Analytics() {
           {watched.length === 0 ? <p className="m-0 mt-4 text-sm text-[#6b6b6b]">Saves on live items show up here.</p> : (
             <ol className="m-0 mt-3 flex list-none flex-col p-0">
               {watched.map((i, k) => (
-                <li key={i.id} className="flex items-center gap-3 border-b border-[#eeebe3] py-2.5 text-sm last:border-0">
+                <li key={i.id} className="flex items-center gap-3 border-b border-[#efefef] py-2.5 text-sm last:border-0">
                   <span className="w-5 text-[#6b6b6b] tabular-nums">{k + 1}</span>
                   <Link to={`/seller/item/${i.id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{i.title}</Link>
                   <span className="text-[#525252] tabular-nums">{i.watcher_count} saves</span>
@@ -80,17 +80,17 @@ export default function Analytics() {
 
       <Card className="overflow-hidden">
         <h2 className="m-0 px-5 py-4 text-base font-semibold">By sale</h2>
-        {sales.size === 0 ? <p className="m-0 border-t border-[#eeebe3] px-5 py-6 text-sm text-[#6b6b6b]">Nothing listed yet.</p> : (
+        {sales.size === 0 ? <p className="m-0 border-t border-[#efefef] px-5 py-6 text-sm text-[#6b6b6b]">Nothing listed yet.</p> : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] border-t border-[#eeebe3] text-sm">
-              <thead><tr className="bg-[#faf9f6] text-left text-xs text-[#6b6b6b]">
+            <table className="w-full min-w-[560px] border-t border-[#efefef] text-sm">
+              <thead><tr className="bg-[#fafafa] text-left text-xs text-[#6b6b6b]">
                 <th scope="col" className="px-5 py-3 font-semibold">Sale</th><th scope="col" className="px-3 py-3 text-right font-semibold">Items</th>
                 <th scope="col" className="px-3 py-3 text-right font-semibold">Sold</th><th scope="col" className="px-3 py-3 text-right font-semibold">Total</th>
                 <th scope="col" className="px-5 py-3 text-right font-semibold">Sell-through</th>
               </tr></thead>
               <tbody>
                 {[...sales.values()].map((s) => (
-                  <tr key={s.key} className="border-t border-[#eeebe3]">
+                  <tr key={s.key} className="border-t border-[#efefef]">
                     <th scope="row" className="px-5 py-3 text-left font-medium">{s.title}</th>
                     <td className="px-3 py-3 text-right tabular-nums">{s.lots}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{s.sold}</td>

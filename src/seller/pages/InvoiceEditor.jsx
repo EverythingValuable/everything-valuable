@@ -127,7 +127,7 @@ export default function InvoiceEditor() {
               <span className="inline-flex items-center gap-1.5 text-xs text-[#6b6b6b]"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> Sale prices and the fee credit are locked</span>
             </div>
             {lines.length > 1 && <p className="m-0 text-[13px] text-[#525252]">Everything {firstName} won from you since the last invoice is on this one.</p>}
-            <ul className="m-0 list-none divide-y divide-[#eeebe3] p-0">
+            <ul className="m-0 list-none divide-y divide-[#efefef] p-0">
               {lines.map((l) => (
                 <li key={l.item_id} className="flex items-center justify-between gap-3 py-3 text-sm">
                   <span className="min-w-0">
@@ -209,7 +209,7 @@ export default function InvoiceEditor() {
 
           <div>
             <p className="m-0 mb-2 text-[13px] font-medium text-[#525252]">Preview</p>
-            <div className="overflow-hidden rounded-[14px] border border-[#e4e1d8]">
+            <div className="overflow-hidden rounded-[14px] border border-[#e5e5e5]">
               <InvoiceDocument view={draftView} compact />
             </div>
           </div>

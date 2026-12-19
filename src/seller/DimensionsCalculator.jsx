@@ -37,7 +37,7 @@ export default function DimensionsCalculator({ open, onClose, onUse }) {
           <button type="button" onClick={onClose} aria-label="Close" className="text-xl leading-none text-[#6b6b6b] hover:text-black">×</button>
         </div>
 
-        <div className="mt-4 inline-flex rounded-[10px] border border-[#e4e1d8] p-0.5 text-[13px]" role="group" aria-label="I measured in">
+        <div className="mt-4 inline-flex rounded-[10px] border border-[#e5e5e5] p-0.5 text-[13px]" role="group" aria-label="I measured in">
           {[["in", "Inches"], ["cm", "Centimetres"]].map(([k, l]) => (
             <button key={k} type="button" aria-pressed={unit === k} onClick={() => setUnit(k)} className={`h-8 rounded-[8px] px-3 font-medium ${unit === k ? "bg-[#171717] text-white" : "text-[#404040]"}`}>{l}</button>
           ))}
@@ -46,7 +46,7 @@ export default function DimensionsCalculator({ open, onClose, onUse }) {
 
         <div className="mt-4 space-y-4">
           {sets.map((s, i) => (
-            <fieldset key={i} className="m-0 rounded-[10px] border border-[#e4e1d8] p-3">
+            <fieldset key={i} className="m-0 rounded-[10px] border border-[#e5e5e5] p-3">
               <div className="flex items-center gap-2">
                 <label className="text-[13px] font-medium" htmlFor={`dim-label-${i}`}>Label</label>
                 <input id={`dim-label-${i}`} list="dim-labels" value={s.label} onChange={(e) => change(i, "label", e.target.value)} placeholder={i === 0 ? "Optional" : "Frame"} className={`${INPUT} h-9 flex-1`} />

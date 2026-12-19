@@ -39,7 +39,7 @@ function StepBar({ step, onGo, maxStep }) {
           <li key={s} aria-current={cur ? "step" : undefined}>
             <button type="button" disabled={!reachable || cur} onClick={() => onGo(k)}
               className={cn("flex h-8 items-center gap-1.5 rounded-2xl px-3 text-[13px] font-medium",
-                cur ? "bg-[#171717] text-white" : done ? "bg-white text-[#171717] ring-1 ring-[#e4e1d8] hover:ring-[#a3a3a3]" : "bg-transparent text-[#6b6b6b] ring-1 ring-[#e4e1d8]")}>
+                cur ? "bg-[#171717] text-white" : done ? "bg-white text-[#171717] ring-1 ring-[#e5e5e5] hover:ring-[#a3a3a3]" : "bg-transparent text-[#6b6b6b] ring-1 ring-[#e5e5e5]")}>
               {done ? <span aria-hidden="true" className="text-[#1d6b3d]">✓</span> : <span>{k + 1} ·</span>}{s}
             </button>
           </li>
@@ -272,7 +272,7 @@ export default function SaleImport() {
 
       {step === 0 && (
         <Card className="flex max-w-3xl flex-col gap-5 p-6">
-          <div role="tablist" aria-label="Where the sale is" className="flex w-fit rounded-[10px] border border-[#e4e1d8] p-1">
+          <div role="tablist" aria-label="Where the sale is" className="flex w-fit rounded-[10px] border border-[#e5e5e5] p-1">
             {[["link", "LiveAuctioneers link"], ["sheet", "Spreadsheet (CSV)"]].map(([k, l]) => (
               <button key={k} role="tab" type="button" aria-selected={mode === k} onClick={() => { setMode(k); setError(""); }}
                 className={cn("h-9 rounded-[7px] px-4 text-sm font-medium", mode === k ? "bg-[#171717] text-white" : "text-[#525252] hover:text-[#171717]")}>{l}</button>
@@ -316,7 +316,7 @@ export default function SaleImport() {
                 <input type="checkbox" checked={useStart} onChange={(e) => { setUseStart(e.target.checked); if (reserveFile) loadReserves(reserveFile.file, e.target.checked); }} />
                 If an item has no reserve, use its starting bid from the file
               </label>
-              <label className="inline-flex h-9 w-fit cursor-pointer items-center rounded-[9px] border border-[#e4e1d8] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#faf9f6] focus-within:ring-2 focus-within:ring-[#171717]">
+              <label className="inline-flex h-9 w-fit cursor-pointer items-center rounded-[9px] border border-[#e5e5e5] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#fafafa] focus-within:ring-2 focus-within:ring-[#171717]">
                 {reserveFile ? "Replace file" : "Choose reserves CSV"}
                 <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { loadReserves(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
@@ -325,20 +325,20 @@ export default function SaleImport() {
               <p className="m-0 text-sm font-semibold">Set many at once</p>
               <p className="m-0 text-[13px] text-[#6b6b6b]">Fills the price for every item in the list below.</p>
               <div className="flex flex-wrap gap-2">
-                <select aria-label="Which price" value={bulkField} onChange={(e) => setBulkField(e.target.value)} className="h-9 rounded-[9px] border border-[#e4e1d8] bg-white px-2.5 text-sm">
+                <select aria-label="Which price" value={bulkField} onChange={(e) => setBulkField(e.target.value)} className="h-9 rounded-[9px] border border-[#e5e5e5] bg-white px-2.5 text-sm">
                   <option value="opening">Opening bid</option><option value="start">PRI$OMETER price</option><option value="reserve">Reserve</option>
                 </select>
-                <input aria-label="Amount" inputMode="numeric" placeholder="$" value={bulkValue} onChange={(e) => setBulkValue(e.target.value.replace(/[^0-9.,]/g, ""))} className="h-9 w-28 rounded-[9px] border border-[#e4e1d8] px-2.5 text-right text-sm" />
+                <input aria-label="Amount" inputMode="numeric" placeholder="$" value={bulkValue} onChange={(e) => setBulkValue(e.target.value.replace(/[^0-9.,]/g, ""))} className="h-9 w-28 rounded-[9px] border border-[#e5e5e5] px-2.5 text-right text-sm" />
                 <Btn size="sm" variant="dark" onClick={applyBulk} disabled={!num(bulkValue)}>Apply to {priceRows.length}</Btn>
               </div>
             </div>
           </Card>
 
           <Card className="overflow-hidden">
-            <div className="flex flex-wrap items-center gap-2 border-b border-[#eeebe3] px-5 py-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[#efefef] px-5 py-3">
               {[["needs", "Needs prices", issues.length], ["ready", "Ready", chosen.length - issues.length], ["all", "All", chosen.length]].map(([k, l, c]) => (
                 <button key={k} type="button" onClick={() => pickView(k)} aria-pressed={view === k}
-                  className={cn("h-8 rounded-2xl border px-3 text-[13px] font-medium", view === k ? "border-[#171717] bg-[#171717] text-white" : "border-[#e4e1d8] text-[#404040]")}>{l} <span className="opacity-60">{c}</span></button>
+                  className={cn("h-8 rounded-2xl border px-3 text-[13px] font-medium", view === k ? "border-[#171717] bg-[#171717] text-white" : "border-[#e5e5e5] text-[#404040]")}>{l} <span className="opacity-60">{c}</span></button>
               ))}
               <span className="ml-auto hidden text-xs text-[#6b6b6b] md:inline">Tab moves across · Enter moves down · the list holds still while you type</span>
             </div>
@@ -349,7 +349,7 @@ export default function SaleImport() {
                   <col className="w-[124px]" /><col className="w-[124px]" /><col className="w-[124px]" /><col className="w-[150px]" />
                 </colgroup>
                 <thead>
-                  <tr className="bg-[#faf9f6] text-left text-xs text-[#6b6b6b]">
+                  <tr className="bg-[#fafafa] text-left text-xs text-[#6b6b6b]">
                     <th scope="col" className="px-4 py-3 font-semibold">Item</th>
                     <th scope="col" className="px-2 py-3 font-semibold"><span className="sr-only">Photo</span></th>
                     <th scope="col" className="px-3 py-3 font-semibold">Item</th>
@@ -364,7 +364,7 @@ export default function SaleImport() {
                   {priceRows.map((l) => {
                     const p = priceProblem(lotPrices(l));
                     return (
-                      <tr key={l.source_id} className={cn("border-t border-[#eeebe3]", p && "bg-[#fffcf7]")}>
+                      <tr key={l.source_id} className={cn("border-t border-[#efefef]", p && "bg-[#fffcf7]")}>
                         <td className="px-4 py-3 align-top tabular-nums text-[#525252]">{l.lot_number}</td>
                         <td className="px-2 py-3 align-top"><Thumb item={l} size={88} /></td>
                         <th scope="row" className="px-3 py-3 text-left align-top font-normal">
@@ -453,15 +453,15 @@ function ChooseLots({ lots, setLots, q, setQ, catalog, saleName, setSaleName, on
         <Btn variant="dark" onClick={onNext} disabled={!chosen}>Next: prices for {chosen}</Btn>
       </Card>
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#eeebe3] px-5 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b border-[#efefef] px-5 py-3">
           <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={allOn} onChange={(e) => setAll(e.target.checked)} /> {allOn ? "Unselect" : "Select"} {needle ? "these" : "all"}</label>
           <span className="text-[13px] text-[#6b6b6b]">{chosen} of {lots.length} chosen</span>
-          <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-[10px] border border-[#e4e1d8] px-3 text-sm text-[#6b6b6b] sm:w-72">
+          <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-[10px] border border-[#e5e5e5] px-3 text-sm text-[#6b6b6b] sm:w-72">
             <Search className="h-4 w-4" aria-hidden="true" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an item" aria-label="Find an item" className="min-w-0 flex-1 border-0 bg-transparent text-[#171717] outline-none" />
           </label>
         </div>
-        <ul className="m-0 grid list-none gap-px bg-[#eeebe3] p-0 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="m-0 grid list-none gap-px bg-[#efefef] p-0 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((l) => (
             <li key={l.source_id} className="bg-white">
               <label className={cn("flex cursor-pointer items-center gap-3 px-4 py-3", !l.selected && "opacity-60")}>
