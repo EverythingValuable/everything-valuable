@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AdminShell from '@/components/admin/AdminShell';
 import { ev } from '@/api/evClient';
+import { base44 } from '@/api/base44Client';
 
 // Email: a button that sends a test to the signed-in admin, to check that sending works end to end
 function EmailCheck() {
@@ -132,6 +133,49 @@ function FullTest() {
   );
 }
 
+// Photo cutouts: shows each live item's first photo as it is now and with its background removed, so we can judge
+// whether automatic cutouts are good enough to use. Nothing is saved or changed.
+function CutoutTest() {
+  const [rows, setRows] = React.useState(null);
+  const [error, setError] = React.useState("");
+  const start = async () => {
+    setError("");
+    try {
+      const items = await base44.entities.Item.filter({ status: ["first_bids", "buy_now", "prisometer"] }, "-created_date", 50);
+      const own = (items || []).filter((i) => /\/api\/files\//.test(i.images?.[0] || "")).slice(0, 12);
+      if (!own.length) { setError("No items with photos stored on the site."); return; }
+      const probe = await fetch(`/api/admin/cutout/${own[0].images[0].split("/").pop()}`, { credentials: "include" });
+      if (!probe.ok) { setError((await probe.json().catch(() => ({}))).error || `Cloudflare answered ${probe.status}.`); return; }
+      setRows(own);
+    } catch (e) { setError(e.message); }
+  };
+  return (
+    <section className="rounded-xl border border-border bg-white p-6">
+      <h2 className="text-lg font-semibold">Photo cutout test</h2>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">See your item photos with the background removed automatically. This is only a preview: nothing is saved and the site keeps using the original photos.</p>
+      {!rows && <button type="button" onClick={start} className="mt-4 inline-flex h-9 items-center rounded-lg bg-neutral-900 px-4 text-sm font-medium text-white hover:bg-black">Try cutouts on live items</button>}
+      {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
+      {rows && (
+        <ul className="mt-5 space-y-6">
+          {rows.map((i) => {
+            const id = i.images[0].split("/").pop();
+            return (
+              <li key={i.id}>
+                <p className="mb-2 text-sm font-medium">{i.title}</p>
+                <div className="grid grid-cols-3 gap-3">
+                  <figure><div className="aspect-square bg-[#f4f3f1]"><img src={i.images[0]} alt="" className="h-full w-full object-contain p-4 mix-blend-multiply" /></div><figcaption className="mt-1 text-xs text-muted-foreground">Now (original, blended)</figcaption></figure>
+                  <figure><div className="aspect-square bg-[#f4f3f1]"><img src={`/api/admin/cutout/${id}`} alt="" loading="lazy" className="h-full w-full object-contain p-4" /></div><figcaption className="mt-1 text-xs text-muted-foreground">Cutout on the grey tile</figcaption></figure>
+                  <figure><div className="aspect-square border border-border bg-white"><img src={`/api/admin/cutout/${id}`} alt="" loading="lazy" className="h-full w-full object-contain p-4" /></div><figcaption className="mt-1 text-xs text-muted-foreground">Cutout on white</figcaption></figure>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function AdminSettings() {
   return (
     <AdminShell
@@ -142,6 +186,7 @@ export default function AdminSettings() {
         <EmailCheck />
         <TestAccounts />
         <FullTest />
+        <CutoutTest />
       </div>
     </AdminShell>
   );

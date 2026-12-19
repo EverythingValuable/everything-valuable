@@ -325,6 +325,22 @@ export async function handle(request, env, ctx) {
       const r = await takeDown(db, s, user, await readJson(request));
       return r.error ? fail(400, r.error) : json(r);
     }
+    // Admin › Settings › Photo cutout test: one stored photo with its background removed (Cloudflare Images).
+    // Nothing is saved; this only shows what a cutout would look like.
+    if (parts[0] === 'admin' && parts[1] === 'cutout' && parts[2] && method === 'GET') {
+      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      if (!env.IMAGES) return fail(501, 'Cutouts are not connected yet: the site needs an Images binding named IMAGES in Cloudflare.');
+      let bytes;
+      if (env.FILES) { const obj = await env.FILES.get(parts[2]); bytes = obj ? new Uint8Array(await obj.arrayBuffer()) : null; }
+      else { const r = await db.prepare('SELECT data FROM files WHERE id = ?').bind(parts[2]).first(); bytes = r ? (r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : Uint8Array.from(r.data || [])) : null; }
+      if (!bytes) return fail(404, 'Photo not found');
+      try {
+        const stream = new Blob([bytes]).stream();
+        const out = await env.IMAGES.input(stream).transform({ segment: 'foreground' }).transform({ width: 1000, height: 1000, fit: 'scale-down' }).output({ format: 'image/png' });
+        const res = out.response();
+        return new Response(res.body, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=3600' } });
+      } catch (e) { return fail(502, `Cloudflare could not cut this photo out: ${e.message}`); }
+    }
     // Admin › Marketplace Health: when the sale clock last ran, and email delivery
     if (parts[0] === 'admin' && parts[1] === 'health' && method === 'GET') {
       if (!isAdmin(user)) return fail(403, 'Not allowed');
