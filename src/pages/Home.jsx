@@ -71,7 +71,7 @@ export default function Home() {
             ))}
           </ul>
           <Link to="/browse" className="mt-8 inline-flex h-12 items-center rounded-full border border-neutral-900 px-8 text-sm font-medium hover:bg-neutral-900 hover:text-white">
-            See all {items.length} lots
+            See all {items.length} items
           </Link>
         </section>
       )}

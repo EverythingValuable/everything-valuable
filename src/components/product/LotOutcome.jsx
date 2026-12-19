@@ -80,8 +80,8 @@ export default function LotOutcome({ kind, price, via, mine, sellerName }) {
           <span className="text-xs text-neutral-500">{how}</span>
         </div>
         <div className="mt-4"><PriceTiles amount={price} locked /></div>
-        <p className="mt-4 text-lg font-semibold text-neutral-900">{mine ? "It's yours." : "This lot has sold."}</p>
-        {!mine && <p className="mt-1 text-sm text-neutral-600">Sold for {usd(price)}. Save a search or set an alert to hear about similar lots.</p>}
+        <p className="mt-4 text-lg font-semibold text-neutral-900">{mine ? "It's yours." : "This item has sold."}</p>
+        {!mine && <p className="mt-1 text-sm text-neutral-600">Sold for {usd(price)}. Save a search or set an alert to hear about similar items.</p>}
       </div>
       {mine && (
         <div className="border-t border-neutral-100 bg-neutral-50/70 px-6 py-5">

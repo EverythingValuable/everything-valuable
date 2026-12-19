@@ -5,7 +5,7 @@ export const EV_TERMS_VERSION = "2026-12-19";
 // Everything Valuable's buying rules, in plain words. A lawyer should review these before launch.
 export const BUYING_RULES = [
   "A bid is a promise to buy the item at that price if you win.",
-  "You can't take a bid back once it is placed, with one exception: if the seller changes the lot's description after you bid, you can withdraw that bid for 48 hours after the change (or until the current stage ends, if that's sooner). If a change comes near the end of a stage, the stage is extended so at least 24 hours remain.",
+  "You can't take a bid back once it is placed, with one exception: if the seller changes the item's description after you bid, you can withdraw that bid for 48 hours after the change (or until the current stage ends, if that's sooner). If a change comes near the end of a stage, the stage is extended so at least 24 hours remain.",
   "Make It Mine buys the item at the price shown when you confirm.",
   "When you win, your card on file is charged the Everything Valuable service fee right away: 10% of the price plus $30. Half of it is credited against the price you owe the seller.",
   "If the fee can't be charged, you have 48 hours to update your card. After that the sale is cancelled.",

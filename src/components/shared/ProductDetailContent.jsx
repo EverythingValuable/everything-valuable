@@ -254,7 +254,7 @@ export default function ProductDetailContent({ itemId }) {
   const iconBtn = "flex-1 inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white text-sm font-medium text-neutral-800 hover:border-neutral-400 transition-colors";
 
   const details = [
-    item.description && { key: "about", title: "About this lot", open: true, body: (
+    item.description && { key: "about", title: "About this item", open: true, body: (
       <div className="text-sm text-neutral-700 leading-relaxed prose prose-sm max-w-none break-words [overflow-wrap:anywhere]">
         <ReactMarkdown skipHtml={false} components={mdComponents}>{item.description}</ReactMarkdown>
       </div>
@@ -381,7 +381,7 @@ export default function ProductDetailContent({ itemId }) {
             <div className="space-y-4 border-t border-neutral-200 pt-6">
               <ItemMessaging item={item} user={user} />
               <button onClick={() => setSupportOpen(true)} className="text-xs text-neutral-500 hover:text-neutral-900 underline underline-offset-2">
-                Contact support about this lot
+                Contact support about this item
               </button>
             </div>
             </div>

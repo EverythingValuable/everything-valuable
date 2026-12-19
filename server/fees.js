@@ -67,7 +67,7 @@ export async function chargeBuyerFee(base44, item, { price, buyer, how }) {
     await send(base44, buyer, `Action needed: update your card for "${item.title}"`,
       `You won "${item.title}" for ${money(price)}, but your card was declined for Everything Valuable's service fee of ${money(fee)}.\n\n`
       + `Update your card by ${when(dueBy)} to keep your win: ${SITE}/buyer?tab=settings\n\n`
-      + `If the fee isn't paid by then, the sale is cancelled and the lot goes back to the seller.`);
+      + `If the fee isn't paid by then, the sale is cancelled and the item goes back to the seller.`);
     await send(base44, item.seller_email, `Buyer's card declined: "${item.title}"`,
       `"${item.title}" sold for ${money(price)}, but the buyer's card was declined for the service fee. They have until ${when(dueBy)} to update it.\n\n`
       + `Hold your invoice for now. We'll email you when the fee is paid, or if the sale is cancelled and the lot comes back to you.`);

@@ -40,7 +40,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
   const [showAddCard, setShowAddCard] = useState(false);
   const [livePriceTick, setLivePriceTick] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [agreeBid, setAgreeBid] = useState(false);   // terms ticked for this lot's first bid
+  const [agreeBid, setAgreeBid] = useState(false);   // terms ticked for this item's first bid
   const [agreeMim, setAgreeMim] = useState(false);   // terms ticked for this Make It Mine
   const [askTermsAgain, setAskTermsAgain] = useState(false); // the server asked (the seller changed their terms)
   const timerRef = useRef(null);
@@ -300,7 +300,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
   if (item.status === "withdrawn") {
     return (
       <div className="rounded-xl bg-neutral-50 p-4 text-sm">
-        <p className="font-semibold text-foreground">This lot was withdrawn</p>
+        <p className="font-semibold text-foreground">This item was withdrawn</p>
         <p className="mt-0.5 text-muted-foreground">It's no longer for sale. Any bids on it were cancelled, and nobody is charged.</p>
       </div>
     );

@@ -12,12 +12,12 @@ const STEPS = [
   {
     n: "2",
     title: "Make It Mine",
-    body: "When the preview ends, buy the lot outright at the asking price, first come, first served. Or keep bidding.",
+    body: "When the preview ends, buy the item outright at the asking price, first come, first served. Or keep bidding.",
   },
   {
     n: "3",
     title: "PRI$OMETER",
-    body: "The price comes down toward the highest bid. When the two meet, the lot sells. It never shows when it will stop.",
+    body: "The price comes down toward the highest bid. When the two meet, the item sells. It never shows when it will stop.",
   },
 ];
 
@@ -28,7 +28,7 @@ export default function HowItWorksSection() {
         <div className="lg:col-span-7">
           <h2 className="text-3xl md:text-4xl text-neutral-900">How it works</h2>
           <p className="mt-3 text-neutral-600 max-w-lg">
-            No auctioneer, no guessing. Every lot moves through the same three steps, and you can see where it stands at any moment.
+            No auctioneer, no guessing. Every item moves through the same three steps, and you can see where it stands at any moment.
           </p>
 
           <ol className="mt-10 space-y-8">
@@ -61,7 +61,7 @@ export default function HowItWorksSection() {
           <div className="w-full max-w-sm rounded-3xl bg-[#f5f5f4] p-6 md:p-8">
             <img
               src="/media/site/485f64f2c_680F99DC-F429-4F97-91AE-A2AB2C37AF08.png"
-              alt="A lot on Everything Valuable shown on a phone, with the price and the high bid"
+              alt="An item on Everything Valuable shown on a phone, with the price and the high bid"
               loading="lazy"
               className="w-full h-auto mix-blend-multiply"
             />

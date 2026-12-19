@@ -162,7 +162,7 @@ export default function ItemPreviewModal({ item: initialItem, onClose }) {
               {/* Collapsible details — shown below images on desktop */}
               <div className="px-6 pb-6 hidden lg:block">
                 {item.description && (
-                  <CollapsibleSection title="About This Lot">
+                  <CollapsibleSection title="About This Item">
                     <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{item.description}</p>
                   </CollapsibleSection>
                 )}
@@ -221,7 +221,7 @@ export default function ItemPreviewModal({ item: initialItem, onClose }) {
               {/* Mobile details */}
               <div className="lg:hidden">
                 {item.description && (
-                  <CollapsibleSection title="About This Lot">
+                  <CollapsibleSection title="About This Item">
                     <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{item.description}</p>
                   </CollapsibleSection>
                 )}

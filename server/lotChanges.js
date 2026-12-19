@@ -105,9 +105,9 @@ export async function notifyLotChange(db, s, item, update) {
       to,
       kind: 'lot_changed',
       subject: `The description of "${item.title}" changed`,
-      body: `The seller changed the description of a lot you ${bid ? 'bid on' : 'saved'}: "${item.title}".\n\n${what}\n\n`
-        + (bid ? `Because you bid before this change, you can withdraw your bid until ${until}. Open the lot to review it or withdraw: ${lotLink(item.id)}`
-          : `See the lot: ${lotLink(item.id)}`),
+      body: `The seller changed the description of an item you ${bid ? 'bid on' : 'saved'}: "${item.title}".\n\n${what}\n\n`
+        + (bid ? `Because you bid before this change, you can withdraw your bid until ${until}. Open the item to review it or withdraw: ${lotLink(item.id)}`
+          : `See the item: ${lotLink(item.id)}`),
     });
   }
   return everyone.size;

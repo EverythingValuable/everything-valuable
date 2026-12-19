@@ -31,8 +31,8 @@ export async function takeDown(db, s, admin, { id, reason }) {
   for (const email of [...new Set(bids.map((b) => b.bidder_email).filter(Boolean))]) {
     await deliver(db, {
       to: email, kind: 'lot_taken_down_bidder',
-      subject: `A lot you bid on was withdrawn: ${item.title}`,
-      body: `The lot "${item.title}" was withdrawn from Everything Valuable, so your bid on it is cancelled. You won't be charged anything.\n\n${lotLink(id)}`,
+      subject: `An item you bid on was withdrawn: ${item.title}`,
+      body: `"${item.title}" was withdrawn from Everything Valuable, so your bid on it is cancelled. You won't be charged anything.\n\n${lotLink(id)}`,
     }, admin.email);
   }
   return { item: updated, bids_cancelled: bids.length };

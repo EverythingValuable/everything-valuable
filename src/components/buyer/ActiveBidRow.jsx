@@ -103,7 +103,7 @@ export default function ActiveBidRow({ bid, currentUser }) {
     },
     onError: (err) => {
       if (err.data?.needsTerms) {
-        toast({ title: "The seller updated their terms", description: "Agree to them on the lot page to keep bidding." });
+        toast({ title: "The seller updated their terms", description: "Agree to them on the item page to keep bidding." });
         navigate(`/item/${bid.item_id}`);
         return;
       }

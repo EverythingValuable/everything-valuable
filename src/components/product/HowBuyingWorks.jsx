@@ -35,7 +35,7 @@ export default function HowBuyingWorks({ status, explanation, variant = "icon" }
           {watching ? (
             <div className="p-4 sm:p-5">
               <DialogTitle className="text-base font-semibold text-neutral-900 pr-8">How buying works</DialogTitle>
-              <DialogDescription className="sr-only">A one-minute video of a lot going through all three stages.</DialogDescription>
+              <DialogDescription className="sr-only">A one-minute video of an item going through all three stages.</DialogDescription>
               <HowItWorksVideo autoPlay className="mt-3" />
               <button type="button" onClick={() => setWatching(false)} className="mt-3 text-sm text-neutral-600 underline underline-offset-2 hover:text-neutral-900">
                 Back to the summary
@@ -44,7 +44,7 @@ export default function HowBuyingWorks({ status, explanation, variant = "icon" }
           ) : (
             <div className="p-6">
               <DialogTitle className="text-lg font-semibold text-neutral-900 pr-8">How buying works</DialogTitle>
-              <DialogDescription className="mt-1 text-sm text-neutral-600">Every lot goes through the same three stages.</DialogDescription>
+              <DialogDescription className="mt-1 text-sm text-neutral-600">Every item goes through the same three stages.</DialogDescription>
               <ol className="mt-5 space-y-3">
                 {STAGES.map((s, i) => {
                   const now = s.key === status;
@@ -53,7 +53,7 @@ export default function HowBuyingWorks({ status, explanation, variant = "icon" }
                       <div className="flex items-center gap-2">
                         <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${now ? "bg-primary text-white" : "border border-neutral-300 text-neutral-600"}`}>{i + 1}</span>
                         <span className="font-semibold text-neutral-900">{s.name}</span>
-                        {now && <span className="ml-auto text-[11px] font-semibold uppercase tracking-wider text-primary">This lot now</span>}
+                        {now && <span className="ml-auto text-[11px] font-semibold uppercase tracking-wider text-primary">This item now</span>}
                       </div>
                       <p className="mt-2 text-sm leading-relaxed text-neutral-600">{now && explanation ? explanation : s.body}</p>
                     </li>

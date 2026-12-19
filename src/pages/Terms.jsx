@@ -10,8 +10,8 @@ export default function Terms() {
       <h1 className="font-serif text-3xl md:text-4xl font-semibold text-neutral-900">Buying rules</h1>
       <p className="mt-3 text-sm text-neutral-500">Last updated {updated}</p>
       <p className="mt-6 text-neutral-700 leading-relaxed">
-        You agree to these rules, and to the seller's own terms of sale, before you bid on a lot or use Make It Mine.
-        Each seller's terms are on their lot pages and their storefront.
+        You agree to these rules, and to the seller's own terms of sale, before you bid on an item or use Make It Mine.
+        Each seller's terms are on their item pages and their storefront.
       </p>
       <ol className="mt-8 space-y-4 list-decimal pl-5 text-neutral-800 leading-relaxed">
         {BUYING_RULES.map((r) => <li key={r} className="pl-1">{r}</li>)}

@@ -53,7 +53,7 @@ export default function ProductDetail() {
         <nav className="flex items-center gap-1.5 text-xs text-neutral-500 min-w-0">
           <Link to="/" className="hover:text-neutral-900 shrink-0">Home</Link>
           <ChevronRight className="w-3 h-3 shrink-0" />
-          <Link to="/browse" className="hover:text-neutral-900 shrink-0">All lots</Link>
+          <Link to="/browse" className="hover:text-neutral-900 shrink-0">All items</Link>
           {item && (
             <>
               <ChevronRight className="w-3 h-3 shrink-0" />

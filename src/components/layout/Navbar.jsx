@@ -91,7 +91,7 @@ export default function Navbar() {
       {/* A test account (Admin › Settings › Test accounts) sees test lots, on a fast clock, with pretend cards */}
       {user?.is_test && (
         <div className="bg-amber-100 px-4 py-1 text-center text-xs font-medium text-amber-900">
-          Test account: you see test lots, an hour passes in a minute, and cards are pretend (ending 0002 declines).
+          Test account: you see test items, an hour passes in a minute, and cards are pretend (ending 0002 declines).
         </div>
       )}
       {/* Main nav bar */}
@@ -124,8 +124,8 @@ export default function Navbar() {
         <form onSubmit={handleSearch} role="search" className="mx-6 hidden h-11 max-w-3xl flex-1 items-center gap-3 border border-neutral-300 px-4 focus-within:border-neutral-900 md:flex">
           <input
             type="search"
-            placeholder="Search lots, makers and artists"
-            aria-label="Search lots"
+            placeholder="Search items, makers and artists"
+            aria-label="Search items"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-full flex-1 bg-transparent text-[15px] text-foreground placeholder:text-neutral-500 outline-none"
@@ -260,7 +260,7 @@ export default function Navbar() {
 
       {/* Menu row */}
       <nav className="mx-auto hidden max-w-[1600px] items-center gap-7 px-10 pb-3 md:flex" aria-label="Main">
-        <Link to="/browse" className={navLinkClass(location.pathname.startsWith("/browse") && !location.search.includes("status="))}>All lots</Link>
+        <Link to="/browse" className={navLinkClass(location.pathname.startsWith("/browse") && !location.search.includes("status="))}>All items</Link>
         <Link to="/browse?status=first_bids" className={navLinkClass(location.search.includes("status=first_bids"))}>1stBid$ Preview</Link>
         <Link to="/browse?status=buy_now" className={navLinkClass(location.search.includes("status=buy_now"))}>Make It Mine</Link>
         <Link to="/browse?status=prisometer" className={navLinkClass(location.search.includes("status=prisometer"))}>PRI$OMETER</Link>

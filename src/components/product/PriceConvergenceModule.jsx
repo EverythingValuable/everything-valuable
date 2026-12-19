@@ -269,7 +269,7 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
       <PriceBlock {...common} dotClass="bg-primary" phaseLabel="Make It Mine" live cd={cd}
         priceState="active" ticking={false}
         priceHint="Buy it now at this price with Make It Mine, or bid up to it."
-        explanation="The PRI$OMETER price is now active: Make It Mine buys the lot at this price straight away. You can also bid up to this price. If nobody makes it theirs before this phase ends, the PRI$OMETER starts moving the price toward the highest offer." />
+        explanation="The PRI$OMETER price is now active: Make It Mine buys the item at this price straight away. You can also bid up to this price. If nobody makes it theirs before this phase ends, the PRI$OMETER starts moving the price toward the highest offer." />
     );
   }
 

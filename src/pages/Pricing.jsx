@@ -9,10 +9,10 @@ const EXAMPLES = [1000, 5000, 20000].map((price) => {
 const usd = (n) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 const BUYERS = [
-  ["One service fee", "10% of the price plus $30, on every lot you win, however you win it."],
+  ["One service fee", "10% of the price plus $30, on every item you win, however you win it."],
   ["Half comes back", "Half of the fee is taken off the amount you owe the seller."],
   ["Charged when you win", "The fee goes on your card on file when you win. Nothing is charged for bidding, saving or browsing."],
-  ["You pay the seller for the lot", "The seller sends an invoice and you pay them directly. Shipping and sales tax, if any, are on that invoice."],
+  ["You pay the seller for the item", "The seller sends an invoice and you pay them directly. Shipping and sales tax, if any, are on that invoice."],
 ];
 const SELLERS = [
   ["Free to list", "No listing fee, no monthly fee, no charge for photos or imports."],
@@ -92,7 +92,7 @@ export default function Pricing() {
 
       <section>
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-14 flex flex-wrap items-center gap-3">
-          <Link to="/browse" className="inline-flex h-11 items-center rounded-lg bg-neutral-900 px-5 text-sm font-medium text-white hover:bg-black">Browse lots</Link>
+          <Link to="/browse" className="inline-flex h-11 items-center rounded-lg bg-neutral-900 px-5 text-sm font-medium text-white hover:bg-black">Browse items</Link>
           <Link to="/sell" className="inline-flex h-11 items-center rounded-lg border border-neutral-300 px-5 text-sm font-medium text-neutral-900 hover:bg-neutral-50">Sell with us</Link>
           <Link to="/how-it-works" className="ml-1 text-sm text-neutral-600 underline underline-offset-2">How buying works</Link>
         </div>

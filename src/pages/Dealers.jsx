@@ -41,10 +41,10 @@ function DealerCard({ profile, itemCount, onContact }) {
           )}
         </div>
 
-        {/* Active lots badge */}
+        {/* Active items badge */}
         {itemCount > 0 && (
           <div className="absolute top-3 right-3 bg-primary text-primary-foreground text-[10px] font-bold px-2 py-0.5 tracking-wide">
-            {itemCount} LIVE {itemCount === 1 ? "LOT" : "LOTS"}
+            {itemCount} LIVE {itemCount === 1 ? "ITEM" : "ITEMS"}
           </div>
         )}
       </Link>
@@ -119,7 +119,7 @@ function DealerCard({ profile, itemCount, onContact }) {
           to={`/seller/profile?seller=${profile.user_email}`}
           className="flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium text-primary hover:bg-primary/5 transition-colors border-r border-border"
         >
-          <ChevronRight className="w-3.5 h-3.5" /> View Lots
+          <ChevronRight className="w-3.5 h-3.5" /> View Items
         </Link>
         <button
           onClick={() => onContact(profile)}
@@ -204,7 +204,7 @@ export default function Dealers() {
             Our Dealers &amp; Sellers
           </h1>
           <p className="text-muted-foreground mt-2 max-w-xl text-sm md:text-base">
-            The galleries, auction houses and dealers who sell on Everything Valuable. Each one is reviewed before their lots go up.
+            The galleries, auction houses and dealers who sell on Everything Valuable. Each one is reviewed before their items go up.
           </p>
         </div>
       </div>
@@ -239,8 +239,8 @@ export default function Dealers() {
         <div className="max-w-screen-2xl mx-auto px-4 md:px-8 py-6 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
           {[
             { icon: Search, title: "Find a specialist", desc: "Search sellers by name, specialty or location." },
-            { icon: MessageCircle, title: "Ask them directly", desc: "Send a seller a message about consigning or about a lot." },
-            { icon: Star, title: "See how they sell", desc: "Each storefront shows the seller's lots, shipping and terms of sale." },
+            { icon: MessageCircle, title: "Ask them directly", desc: "Send a seller a message about consigning or about an item." },
+            { icon: Star, title: "See how they sell", desc: "Each storefront shows the seller's items, shipping and terms of sale." },
           ].map(({ icon: Icon, title, desc }) => (
             <div key={title} className="flex flex-col items-center gap-2 px-4">
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">

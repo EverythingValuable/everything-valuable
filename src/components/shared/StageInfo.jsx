@@ -14,7 +14,7 @@ export const STAGES = {
   buy_now: {
     name: "Make It Mine",
     short: "Buy it now at the asking price",
-    body: "You can buy the lot outright at the asking price, first come, first served. You can also still bid, up to that price.",
+    body: "You can buy the item outright at the asking price, first come, first served. You can also still bid, up to that price.",
   },
   prisometer: {
     name: "PRI$OMETER",

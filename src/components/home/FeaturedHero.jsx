@@ -43,8 +43,8 @@ export default function FeaturedHero({ items }) {
     return (
       <section className="border-b border-neutral-200">
         <div className="mx-auto max-w-[1600px] px-4 py-20 md:px-10">
-          <h1 className="text-4xl md:text-6xl">Art, antiques and jewelry, one lot at a time.</h1>
-          <p className="mt-4 max-w-xl text-lg text-neutral-600">New lots are on their way. <Link to="/how-it-works" className="underline underline-offset-4">See how it works</Link> while you wait.</p>
+          <h1 className="text-4xl md:text-6xl">Art, antiques and jewelry, one item at a time.</h1>
+          <p className="mt-4 max-w-xl text-lg text-neutral-600">New items are on their way. <Link to="/how-it-works" className="underline underline-offset-4">See how it works</Link> while you wait.</p>
         </div>
       </section>
     );
@@ -61,7 +61,7 @@ export default function FeaturedHero({ items }) {
           <img key={item.id} src={thumb(item.images[0], 1400)} alt="" className="absolute inset-0 h-full w-full animate-in fade-in object-contain p-8 mix-blend-multiply duration-700 md:p-14" />
         </Link>
         <div className="flex flex-col justify-center px-4 py-10 md:px-14 md:py-16">
-          <p className="text-sm text-neutral-500">Every lot is its own auction. No waiting through a sale.</p>
+          <p className="text-sm text-neutral-500">Every item is its own auction. No waiting through a sale.</p>
           <StageInfo status={item.status} live={item.status !== "first_bids"} className="mt-8 text-sm text-neutral-600" />
           <h1 className="mt-2 text-3xl leading-tight md:text-[44px] md:leading-[1.1]">
             <Link to={`/item/${item.id}`} className="hover:underline hover:underline-offset-4">{item.title}</Link>
@@ -71,20 +71,20 @@ export default function FeaturedHero({ items }) {
             {left && <span className="text-neutral-500"> · {item.status === "first_bids" ? "preview ends" : "Make It Mine ends"} in {left}</span>}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link to={`/item/${item.id}`} className="inline-flex h-12 items-center rounded-full bg-neutral-900 px-8 text-sm font-medium text-white hover:bg-black">View lot</Link>
+            <Link to={`/item/${item.id}`} className="inline-flex h-12 items-center rounded-full bg-neutral-900 px-8 text-sm font-medium text-white hover:bg-black">View item</Link>
             <Link to="/how-it-works" className="text-sm text-neutral-600 underline underline-offset-4 hover:text-neutral-900">New here? How it works</Link>
           </div>
           {picks.length > 1 && (
             <div className="mt-12 flex items-center gap-3">
-              <div className="flex flex-1 gap-2" role="tablist" aria-label="Featured lots">
+              <div className="flex flex-1 gap-2" role="tablist" aria-label="Featured items">
                 {picks.map((p, i) => (
-                  <button key={p.id} type="button" role="tab" aria-selected={i === at} aria-label={`Lot ${i + 1} of ${picks.length}`} onClick={() => setAt(i)} className="h-6 flex-1">
+                  <button key={p.id} type="button" role="tab" aria-selected={i === at} aria-label={`Item ${i + 1} of ${picks.length}`} onClick={() => setAt(i)} className="h-6 flex-1">
                     <span className={`block h-px w-full ${i === at ? "bg-neutral-900" : "bg-neutral-300"}`} />
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={() => go(-1)} aria-label="Previous lot" className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 hover:border-neutral-900"><ChevronLeft className="h-4 w-4" /></button>
-              <button type="button" onClick={() => go(1)} aria-label="Next lot" className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 hover:border-neutral-900"><ChevronRight className="h-4 w-4" /></button>
+              <button type="button" onClick={() => go(-1)} aria-label="Previous item" className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 hover:border-neutral-900"><ChevronLeft className="h-4 w-4" /></button>
+              <button type="button" onClick={() => go(1)} aria-label="Next item" className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 hover:border-neutral-900"><ChevronRight className="h-4 w-4" /></button>
             </div>
           )}
         </div>

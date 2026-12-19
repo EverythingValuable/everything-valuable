@@ -126,10 +126,10 @@ export default function Browse() {
       <div className="border-b border-border bg-white">
         <div className="mx-auto max-w-[1600px] px-4 md:px-10 py-8 md:py-12">
           <h1 className="text-3xl md:text-5xl text-foreground">
-            {activeLabel ? activeLabel : "All lots"}
+            {activeLabel ? activeLabel : "All items"}
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {filtered.length} {filtered.length === 1 ? "lot" : "lots"} open now
+            {filtered.length} {filtered.length === 1 ? "item" : "items"} open now
           </p>
         </div>
       </div>
@@ -140,7 +140,7 @@ export default function Browse() {
           <div className="relative flex-1 min-w-[200px] max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search lots, makers, artists"
+              placeholder="Search items, makers, artists"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10 h-10 bg-card"
@@ -237,7 +237,7 @@ export default function Browse() {
               </div>
               <BrowseSidebar {...sidebarProps} />
               <Button className="w-full mt-6" onClick={() => setShowMobileFilters(false)}>
-                Show {filtered.length} lots
+                Show {filtered.length} items
               </Button>
             </div>
           )}
@@ -257,7 +257,7 @@ export default function Browse() {
               </div>
             ) : filtered.length === 0 ? (
               <div className="text-center py-20">
-                <p className="font-serif text-2xl text-muted-foreground mb-2">No lots match</p>
+                <p className="font-serif text-2xl text-muted-foreground mb-2">No items match</p>
                 <p className="text-sm text-muted-foreground">Try fewer filters or a different search.</p>
                 <button onClick={clearAll} className="mt-4 text-sm text-primary hover:underline">Clear all filters</button>
               </div>

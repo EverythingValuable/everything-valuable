@@ -9,12 +9,12 @@ const WHY = [
   ["You set every price", "An opening bid, your asking price and a hidden reserve. Nothing sells under your reserve unless you say yes."],
   ["Buyers see your asking price from day one", "They can bid under it during the preview, or pay it with Make It Mine as soon as the preview ends."],
   ["The PRI$OMETER does the negotiating", "If nobody pays the asking price, it comes down until it meets the highest bid. Buyers never see when it stops, so they can't work out your reserve."],
-  ["Bring a whole sale over", "Paste a LiveAuctioneers link or upload a spreadsheet. Unsold lots come over with photos and descriptions; you add prices and publish."],
+  ["Bring a whole sale over", "Paste a LiveAuctioneers link or upload a spreadsheet. Unsold items come over with photos and descriptions; you add prices and publish."],
 ];
 
 const STEPS = [
   ["Apply", "Tell us who you are and what you sell. We reply within two business days."],
-  ["List", "Add lots one at a time or in bulk. Set your prices and how long each stage runs."],
+  ["List", "Add items one at a time or in bulk. Set your prices and how long each stage runs."],
   ["Sell", "1stBid$ Preview, then Make It Mine, then the PRI$OMETER. Offers under your reserve come to you to accept or decline."],
   ["Get paid", "You invoice the buyer and they pay you directly. Pickup and shipping follow your own terms of sale."],
 ];
@@ -83,7 +83,7 @@ function ApplyForm() {
       <div className="rounded-xl border border-neutral-200 bg-white p-6">
         <p className="font-medium text-neutral-900">Application received</p>
         <p className="mt-1 text-sm text-neutral-600">We've emailed {me.email} to confirm. We review applications within two business days and email you the decision.</p>
-        <Link to="/browse" className="mt-4 inline-block text-sm underline underline-offset-2">Browse lots</Link>
+        <Link to="/browse" className="mt-4 inline-block text-sm underline underline-offset-2">Browse items</Link>
       </div>
     );
   }
@@ -101,7 +101,7 @@ function ApplyForm() {
           </select>
         </Field>
         <Field label="What you sell" optional><input className={input} placeholder="For example: post-war painting, Victorian jewelry" value={form.specialty} onChange={(e) => set("specialty", e.target.value)} /></Field>
-        <Field label="Typical value of a lot" optional>
+        <Field label="Typical value of an item" optional>
           <select className={input} value={form.value_range} onChange={(e) => set("value_range", e.target.value)}>
             <option value="">Choose…</option>
             {VALUE_RANGES.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -165,7 +165,7 @@ export default function SellWithUs() {
       <section id="apply" className="scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-6 py-14">
           <h2 className="text-xl font-semibold text-neutral-900">Apply to sell</h2>
-          <p className="mt-2 mb-6 text-neutral-600">We review every seller before their lots go up.</p>
+          <p className="mt-2 mb-6 text-neutral-600">We review every seller before their items go up.</p>
           <ApplyForm />
         </div>
       </section>

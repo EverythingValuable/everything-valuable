@@ -41,7 +41,7 @@ export default function LotChanges({ item, user }) {
   const { bids: canWithdraw, until } = live ? retractableBids(shown, myBids, user?.email) : { bids: [] };
 
   const withdraw = async () => {
-    if (!window.confirm("Withdraw your bid on this lot? This can’t be undone, but you can bid again.")) return;
+    if (!window.confirm("Withdraw your bid on this item? This can’t be undone, but you can bid again.")) return;
     setBusy(true); setMsg(null);
     try {
       await callFunction("retractBid", { itemId: item.id });
@@ -56,7 +56,7 @@ export default function LotChanges({ item, user }) {
 
   return (
     <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-neutral-800">
-      <p className="font-semibold text-neutral-900">The seller changed this lot’s description after bidding started</p>
+      <p className="font-semibold text-neutral-900">The seller changed this item’s description after bidding started</p>
       <p className="mt-1 text-neutral-700">Last changed {when(shown[0].changed_at)}. Read what changed before you bid.</p>
       <details className="mt-2">
         <summary className="cursor-pointer font-medium text-neutral-900">See what changed</summary>

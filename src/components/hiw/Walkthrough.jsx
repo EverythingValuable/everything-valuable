@@ -13,7 +13,7 @@ const STAGES = [
     tab: "1stBid$ Preview",
     title: "Bid early while the price is shown",
     body: [
-      `The lot opens at ${usd(LOT.opening)}. You can see the seller's PRI$OMETER price, ${usd(LOT.price)}, but it isn't active yet.`,
+      `The item opens at ${usd(LOT.opening)}. You can see the seller's PRI$OMETER price, ${usd(LOT.price)}, but it isn't active yet.`,
       "Bid any amount from the opening bid up, even past the PRI$OMETER price. If the high bid is at or above that price when the preview ends, that bidder wins.",
     ],
   },
@@ -32,7 +32,7 @@ const STAGES = [
     title: "The price comes down to meet the bids",
     body: [
       "The PRI$OMETER lowers the price, little by little. There's no countdown: nobody knows exactly when it stops.",
-      "Make It Mine still works at the current price, and you can raise your bid up to it. When the price meets the high bid, the lot sells to that bidder, as long as the bid is at or above the seller's hidden reserve.",
+      "Make It Mine still works at the current price, and you can raise your bid up to it. When the price meets the high bid, the item sells to that bidder, as long as the bid is at or above the seller's hidden reserve.",
     ],
   },
   {
@@ -141,7 +141,7 @@ function PrisometerPanel() {
           {sold ? "Replay" : "Play"}
         </button>
       </div>
-      <p className="mt-2 text-[11px] text-neutral-400">Demo only. On a real lot the price moves on its own.</p>
+      <p className="mt-2 text-[11px] text-neutral-400">Demo only. On a real item the price moves on its own.</p>
     </LotFrame>
   );
 }

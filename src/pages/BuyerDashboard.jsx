@@ -205,7 +205,7 @@ export default function BuyerDashboard() {
             lines={<ItemLine id={w.id} title={w.title} evId={w.ev_id} price={w.sold_price} image={w.images?.[0]} />} />
         );
       })}
-      {!wins.length && !invoices.length && <Empty title="Nothing won yet">Lots you win or buy with Make It Mine show up here, with their invoices. <Link to="/browse" className="underline">Browse lots</Link></Empty>}
+      {!wins.length && !invoices.length && <Empty title="Nothing won yet">Items you win or buy with Make It Mine show up here, with their invoices. <Link to="/browse" className="underline">Browse items</Link></Empty>}
     </div>
   );
 
@@ -215,7 +215,7 @@ export default function BuyerDashboard() {
       {offers.map((i) => (
         <Order key={`o-${i.id}`} header={[STAGE.prisometer, i.seller_name]} status={`Your offer of ${money(i.pending_offer_amount)} is with the seller`}
           note="It came in under the reserve, so the seller decides. We’ll email you their answer. Nothing is charged unless they accept."
-          links={<Link to={`/item/${i.id}`} className={sideLink}>View lot</Link>}
+          links={<Link to={`/item/${i.id}`} className={sideLink}>View item</Link>}
           lines={<ItemLine id={i.id} title={i.title} evId={i.ev_id} price={i.pending_offer_amount} image={i.images?.[0]} />} />
       ))}
       {liveBids.map(({ bid, item }) => {
@@ -226,13 +226,13 @@ export default function BuyerDashboard() {
             status={leading ? "You’re the high bidder" : `Outbid: the high bid is ${money(item.highest_bid)}`}
             note={`Your bid: ${money(bid.amount)}`}
             action={leading ? null : <Link to={`/item/${item.id}`} className={button}>BID AGAIN</Link>}
-            links={<Link to={`/item/${item.id}`} className={sideLink}>View lot</Link>}
+            links={<Link to={`/item/${item.id}`} className={sideLink}>View item</Link>}
             lines={<ItemLine id={item.id} title={item.title} evId={item.ev_id} price={item.highest_bid} image={item.images?.[0]} />} />
         );
       })}
-      {!liveBids.length && !offers.length && <Empty title="No bids on open lots">Lots you bid on show up here while they’re open. <Link to="/browse" className="underline">Browse lots</Link></Empty>}
+      {!liveBids.length && !offers.length && <Empty title="No bids on open items">Items you bid on show up here while they’re open. <Link to="/browse" className="underline">Browse items</Link></Empty>}
       {myBids.some((b) => bidItems.find((i) => i.id === b.item_id && ENDED.includes(i.status) && i.sold_to_email !== email && i.pending_offer_email !== email)) && (
-        <p className="text-sm text-neutral-500">Lots you bid on that have ended without you winning aren’t listed.</p>
+        <p className="text-sm text-neutral-500">Items you bid on that have ended without you winning aren’t listed.</p>
       )}
     </div>
   );
@@ -242,7 +242,7 @@ export default function BuyerDashboard() {
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">{liveSaved.map((i) => <ItemCard key={i.id} item={i} />)}</div>
       <RecommendedItems watchlist={watchlist} bids={rawBids} userEmail={email} />
     </>
-  ) : <Empty title="Nothing saved yet">Tap the heart on any lot to keep it here. <Link to="/browse" className="underline">Browse lots</Link></Empty>;
+  ) : <Empty title="Nothing saved yet">Tap the heart on any item to keep it here. <Link to="/browse" className="underline">Browse items</Link></Empty>;
 
   const body = { won: wonSection, bids: bidsSection, saved: savedSection, alerts: <PriceAlertsTab userEmail={email} />, account: <BuyerProfileForm user={user} /> }[section];
   const title = SECTIONS.find(([k]) => k === section)[1];
@@ -278,12 +278,12 @@ export default function BuyerDashboard() {
 
         <main className="min-w-0 flex-1">
           <h1 className="text-2xl font-normal text-neutral-950">{title}</h1>
-          {section === "won" && <p className="mt-1 text-sm text-neutral-500">{wins.length} {wins.length === 1 ? "lot" : "lots"}</p>}
+          {section === "won" && <p className="mt-1 text-sm text-neutral-500">{wins.length} {wins.length === 1 ? "item" : "items"}</p>}
 
           {changedLots.length > 0 && (
             <div className="mt-5 border border-amber-300 bg-amber-50 p-4 text-sm text-neutral-800">
-              <p className="font-semibold text-neutral-900">A seller changed the description of {changedLots.length === 1 ? "a lot" : `${changedLots.length} lots`} you follow</p>
-              <p className="mt-1">If you bid before the change, you can withdraw your bid from the lot page for 48 hours.</p>
+              <p className="font-semibold text-neutral-900">A seller changed the description of {changedLots.length === 1 ? "an item" : `${changedLots.length} items`} you follow</p>
+              <p className="mt-1">If you bid before the change, you can withdraw your bid from the item page for 48 hours.</p>
               <ul className="mt-2 space-y-1">{changedLots.map((i) => <li key={i.id}><Link to={`/item/${i.id}`} className="font-medium underline underline-offset-2">{i.title}</Link></li>)}</ul>
             </div>
           )}

@@ -16,8 +16,8 @@ const SECTIONS = [
       "Your account: name, email address and password. We store the password only in scrambled (hashed) form, never as you typed it.",
       "Details you add: phone number, address, and for sellers the business profile, pickup and shipping options and terms of sale.",
       "Your card on file: we keep the card label and the last four digits so you can recognize it. We do not keep full card numbers. When card payments are switched on, card details will go straight to our payment processor.",
-      "What you do on the site: bids, Make It Mine purchases, offers, saved lots, price alerts, messages to sellers, and each time you agree to the buying rules and a seller's terms (with the date and time).",
-      "For sellers: lot photos and descriptions, prices you set, and invoices. If you fill a lot from a screenshot, the image is read once to fill the form and is not stored.",
+      "What you do on the site: bids, Make It Mine purchases, offers, saved items, price alerts, messages to sellers, and each time you agree to the buying rules and a seller's terms (with the date and time).",
+      "For sellers: item photos and descriptions, prices you set, and invoices. If you fill an item from a screenshot, the image is read once to fill the form and is not stored.",
       "Basic technical data: your IP address and browser type, which our hosting provider records to keep the site running and secure.",
     ],
   },
@@ -30,9 +30,9 @@ const SECTIONS = [
   {
     title: "How we use it",
     list: [
-      "To run the marketplace: show lots, take bids, complete purchases and send invoices.",
+      "To run the marketplace: show items, take bids, complete purchases and send invoices.",
       "To charge the buyer's service fee when you win, and to credit half of it on the seller's invoice.",
-      "To let buyers and sellers reach each other about a lot.",
+      "To let buyers and sellers reach each other about an item.",
       "To keep the site secure, prevent fraud and fix problems.",
       "To meet legal, tax and accounting requirements.",
     ],
@@ -40,7 +40,7 @@ const SECTIONS = [
   {
     title: "Who we share it with",
     list: [
-      "The seller: when you win a lot, buy with Make It Mine or make an offer, that seller gets your name and contact details so they can invoice you and arrange pickup or shipping. Sellers handle their own payments and follow their own terms.",
+      "The seller: when you win an item, buy with Make It Mine or make an offer, that seller gets your name and contact details so they can invoice you and arrange pickup or shipping. Sellers handle their own payments and follow their own terms.",
       "Service providers who run the site for us: Cloudflare (hosting, database and image processing) and, once connected, our payment and email providers. They may use your information only to provide that service.",
       "Authorities, when the law requires it or to protect people from fraud or harm.",
     ],

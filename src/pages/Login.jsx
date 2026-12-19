@@ -46,7 +46,7 @@ export default function Login() {
         <div className="text-center space-y-1">
           <h1 className="font-serif text-2xl font-semibold">{mode === "signin" ? "Sign in" : mode === "forgot" ? "Reset your password" : "Create your account"}</h1>
           <p className="text-sm text-muted-foreground">
-            {mode === "signin" ? "Galleries, dealers and buyers all sign in here." : mode === "forgot" ? "We’ll email you a link to choose a new password." : "Bid, save lots and set price alerts."}
+            {mode === "signin" ? "Galleries, dealers and buyers all sign in here." : mode === "forgot" ? "We’ll email you a link to choose a new password." : "Bid, save items and set price alerts."}
           </p>
         </div>
         {mode === "forgot" && sent ? (

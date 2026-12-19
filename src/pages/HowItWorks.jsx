@@ -8,12 +8,12 @@ const STAGES = [
   {
     n: "1",
     name: "1stBid$ Preview",
-    body: "The lot opens with a starting bid and the seller's PRI$OMETER price on show. Bid any amount. A high bid at or above the PRI$OMETER price when the preview ends wins.",
+    body: "The item opens with a starting bid and the seller's PRI$OMETER price on show. Bid any amount. A high bid at or above the PRI$OMETER price when the preview ends wins.",
   },
   {
     n: "2",
     name: "Make It Mine",
-    body: "The price lights up. Buy the lot outright at that price, first come, first served. You can still bid, up to the price.",
+    body: "The price lights up. Buy the item outright at that price, first come, first served. You can still bid, up to the price.",
   },
   {
     n: "3",
@@ -25,20 +25,20 @@ const STAGES = [
 const ENDINGS = [
   ["A preview bid wins", "The high bid is at or above the PRI$OMETER price when the 1stBid$ Preview ends."],
   ["Someone uses Make It Mine", "During Make It Mine or the PRI$OMETER, at the price shown when they confirm."],
-  ["The price meets the high bid", "At or above the seller's reserve, the lot sells to the high bidder."],
+  ["The price meets the high bid", "At or above the seller's reserve, the item sells to the high bidder."],
   ["The seller decides", "If the high bid is under the reserve when the PRI$OMETER stops, it goes to the seller as an offer to accept or decline."],
-  ["No sale", "If nobody has bid by the time the PRI$OMETER stops, the lot doesn't sell."],
+  ["No sale", "If nobody has bid by the time the PRI$OMETER stops, the item doesn't sell."],
 ];
 
 const BEFORE = [
   ["Add a card", "You need a card on file to bid. It's only charged the service fee when you win."],
-  ["Agree to the terms", "Before your first bid on a lot, and each time you use Make It Mine, you agree to the seller's terms of sale and our buying rules."],
+  ["Agree to the terms", "Before your first bid on an item, and each time you use Make It Mine, you agree to the seller's terms of sale and our buying rules."],
   ["Bids are binding", "A bid is a promise to buy at that price if you win. Bids go up in the seller's steps, shown under the bid button."],
-  ["Check pickup and shipping", "Every lot shows where it is and how it gets to you. Some sellers ship; others offer pickup or a list of shippers."],
+  ["Check pickup and shipping", "Every item shows where it is and how it gets to you. Some sellers ship; others offer pickup or a list of shippers."],
 ];
 
 const FAQ = [
-  ["Is there a buyer's premium?", "No. There's one service fee, 10% of the price plus $30, and half of it is credited on the seller's invoice. On a $1,000 lot you pay a $130 fee and then $935 to the seller."],
+  ["Is there a buyer's premium?", "No. There's one service fee, 10% of the price plus $30, and half of it is credited on the seller's invoice. On a $1,000 item you pay a $130 fee and then $935 to the seller."],
   ["Why doesn't the PRI$OMETER show when it ends?", "So nobody can work out the seller's reserve from how fast the price falls. You decide when the price is right for you."],
   ["Can I bid more than the price?", "Only during the 1stBid$ Preview. Once Make It Mine opens, bids can go up to the price but not past it; to pay the price, use Make It Mine."],
   ["What happens if two people press Make It Mine?", "The first one gets the price held for two minutes to confirm. Others see that someone is checking out and can try again if they don't."],
@@ -54,7 +54,7 @@ export default function HowItWorks() {
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-16 md:py-24">
           <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-neutral-900">How it works</h1>
           <p className="mt-4 max-w-2xl text-lg text-neutral-600 leading-relaxed">
-            Every lot moves through the same three stages. You can see which stage a lot is in, and the price, at any moment.
+            Every item moves through the same three stages. You can see which stage an item is in, and the price, at any moment.
           </p>
           <ol className="mt-12 grid gap-4 md:grid-cols-3">
             {STAGES.map((s) => (
@@ -72,25 +72,25 @@ export default function HowItWorks() {
       <section className="border-b border-neutral-200">
         <div className="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
           <h2 className="text-3xl font-semibold tracking-tight text-neutral-900">Watch it in a minute</h2>
-          <p className="mt-3 max-w-2xl text-neutral-600">One lot, from the first bid to the sale.</p>
+          <p className="mt-3 max-w-2xl text-neutral-600">One item, from the first bid to the sale.</p>
           <div className="mt-8 shadow-[0_20px_60px_rgba(0,0,0,0.08)] rounded-2xl"><HowItWorksVideo /></div>
         </div>
       </section>
 
-      {/* Walk through one lot */}
+      {/* Walk through one item */}
       <section className="border-b border-neutral-200 bg-[#f7f7f5]">
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-16 md:py-24">
-          <h2 className="text-3xl font-semibold tracking-tight text-neutral-900">Follow one lot</h2>
+          <h2 className="text-3xl font-semibold tracking-tight text-neutral-900">Follow one item</h2>
           <p className="mt-3 max-w-2xl text-neutral-600">A sample lamp from preview to sale. Sample figures.</p>
           <div className="mt-10"><Walkthrough /></div>
         </div>
       </section>
 
-      {/* How a lot can end */}
+      {/* How an item can end */}
       <section className="border-b border-neutral-200">
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-16 md:py-24 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <h2 className="text-3xl font-semibold tracking-tight text-neutral-900">How a lot can end</h2>
+            <h2 className="text-3xl font-semibold tracking-tight text-neutral-900">How an item can end</h2>
             <p className="mt-3 text-neutral-600">Every seller sets a reserve, the least they'll take. It's never shown.</p>
           </div>
           <ul className="lg:col-span-8 divide-y divide-neutral-200 border-y border-neutral-200">
@@ -148,7 +148,7 @@ export default function HowItWorks() {
             <p className="mt-2 text-neutral-600">Selling instead? Galleries, auction houses and dealers can apply to sell.</p>
           </div>
           <div className="flex gap-3">
-            <Link to="/browse" className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary/90">Browse lots</Link>
+            <Link to="/browse" className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary/90">Browse items</Link>
             <Link to="/sell" className="rounded-lg border border-neutral-300 px-6 py-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-50">Sell with us</Link>
           </div>
         </div>
