@@ -29,6 +29,7 @@ function linkify(line) {
 }
 export function wrap(text, { html = false } = {}) {
   const paras = html ? String(text || '').replace(/<p>/gi, '<p style="margin:0 0 16px;line-height:1.5">')
+    .replace(/(^|[^"'=>])(https?:\/\/[^\s<"]+[^\s<".,;:!?)])/g, '$1<a href="$2" style="color:#d7381b">$2</a>')
     : String(text || '').trim().split(/\n{2,}/).map((p) => `<p style="margin:0 0 16px;line-height:1.5">${p.split('\n').map(linkify).join('<br>')}</p>`).join('');
   return `<!doctype html><html><body style="margin:0;background:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#171717">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f4;padding:24px 12px"><tr><td align="center">

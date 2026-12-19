@@ -1,6 +1,8 @@
 // Ported from base44/functions/adminApproveRejectSeller/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
 
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 
 export default async function handler(req) {
   try {
@@ -69,9 +71,16 @@ export default async function handler(req) {
       }
     }
 
+    // Turned down: back to a buyer account, so they can apply again later
+    if (action === 'reject') {
+      const [u] = await base44.asServiceRole.entities.User.filter({ email: app.user_email });
+      if (u && u.role === 'pending_seller') await base44.asServiceRole.entities.User.update(u.id, { role: 'buyer' }).catch(() => {});
+    }
+
     // Send email notification
     const recipientEmail = app.email || app.user_email;
-    const recipientName = app.full_name || 'Applicant';
+    const recipientName = esc(app.full_name || 'there');
+    const notes = esc(admin_notes), reason = esc(rejection_reason);
 
     let emailSubject = '';
     let emailBody = '';
@@ -80,22 +89,22 @@ export default async function handler(req) {
       emailSubject = 'Your Seller Application Has Been Approved — Everything Valuable';
       emailBody = `<p>Hi ${recipientName},</p>
 <p>Great news! Your seller application has been <strong>approved</strong>. You now have full seller access on Everything Valuable.</p>
-<p>You can log in and access your Seller Dashboard to start listing items, manage your inventory, and receive payments.</p>
-${admin_notes ? `<p><strong>Note from our team:</strong> ${admin_notes}</p>` : ''}
+<p>Sign in and open your seller workspace to finish your account details (pickup, shipping, terms and payment instructions), then add your first lots: https://everythingvaluable.com/seller</p>
+${notes ? `<p><strong>Note from our team:</strong> ${notes}</p>` : ''}
 <p>Thank you for joining us. We look forward to seeing your listings!</p>
 <p>— The Everything Valuable Team</p>`;
     } else if (action === 'reject') {
       emailSubject = 'Update on Your Seller Application — Everything Valuable';
       emailBody = `<p>Hi ${recipientName},</p>
 <p>Thank you for applying to sell on Everything Valuable. After reviewing your application, we are unable to approve it at this time.</p>
-${rejection_reason ? `<p><strong>Reason:</strong> ${rejection_reason}</p>` : ''}
+${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ''}
 <p>If you believe this is an error or would like to discuss further, please reach out to our support team.</p>
 <p>— The Everything Valuable Team</p>`;
     } else if (action === 'needs_more_info') {
       emailSubject = 'Additional Information Needed — Everything Valuable Seller Application';
       emailBody = `<p>Hi ${recipientName},</p>
 <p>Thank you for applying to sell on Everything Valuable. We're reviewing your application but need a bit more information before we can proceed.</p>
-${admin_notes ? `<p><strong>Our team notes:</strong> ${admin_notes}</p>` : '<p>An admin will be in touch with you shortly with specific questions.</p>'}
+${notes ? `<p><strong>What we need:</strong> ${notes}</p>` : '<p>We’ll be in touch shortly with specific questions.</p>'}
 <p>Please reply to this email or contact our support team to provide the requested information.</p>
 <p>— The Everything Valuable Team</p>`;
     }

@@ -58,9 +58,21 @@ test('test accounts end to end: separate lots, fast clock, welcome, password res
   expect(welcomes.find((e) => e.to === 'real@x.com').body).toContain('Hi Rita,');
 
   // the test dealer becomes a seller and lists a lot: it runs on the fast clock
-  const [dealer] = await s.filter('User', { email: 'me+dealer@icloud.com' });
-  await s.update('User', dealer.id, { role: 'seller' });
-  await s.create('SellerProfile', { user_email: 'me+dealer@icloud.com', display_name: 'Test Gallery' });
+  r = await call('dealer', 'POST', 'functions/submitSellerApplication', { full_name: 'Test Dealer', business_name: 'Test Gallery', seller_type: 'dealer', value_range: 'Over $100,000' });
+  expect(r.status).toBe(200);
+  r = await call('dealer', 'POST', 'functions/submitSellerApplication', { full_name: 'Test Dealer', seller_type: 'dealer' });
+  expect(r.status).toBe(400); // one application at a time
+  const appId = (await s.filter('SellerApplication', {}))[0].id;
+  r = await call('dealer', 'POST', 'functions/adminApproveRejectSeller', { application_id: appId, action: 'approve' });
+  expect(r.status).toBe(403);
+  r = await call('ev', 'POST', 'functions/adminApproveRejectSeller', { application_id: appId, action: 'approve', admin_notes: '<b>Welcome</b>' });
+  expect(r.status).toBe(200);
+  expect((await call('dealer', 'GET', 'auth/me')).data.role).toBe('seller');
+  const mails = await s.all('EmailLog');
+  expect(mails.some((m) => m.to === 'me+dealer@icloud.com' && /Received/.test(m.subject))).toBe(true);
+  expect(mails.some((m) => m.to === 'info@everythingvaluable.com' && /New seller application: Test Dealer \(Test Gallery\)/.test(m.subject))).toBe(true);
+  const approved = mails.find((m) => m.to === 'me+dealer@icloud.com' && /Approved/.test(m.subject));
+  expect(approved.body).toContain('everythingvaluable.com/seller'); expect(approved.body).not.toContain('receive payments');
   r = await call('dealer', 'POST', 'entities/Item', { title: 'Test vase', opening_bid: 100, reserve_price: 200, prisometer_start_price: 400, first_bids_duration_hours: 24, images: ['x'], category: 'decorative_art' });
   const lotId = r.data.id;
   r = await call('dealer', 'POST', 'functions/publishItems', { ids: [lotId] });
