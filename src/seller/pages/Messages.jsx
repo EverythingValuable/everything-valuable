@@ -63,7 +63,7 @@ export default function Messages() {
     <>
       <PageHeader title="Messages" />
       {threads.length === 0 ? (
-        <Card><Empty title="No messages yet" text="When a buyer asks about a lot, the question shows up here and on Today." /></Card>
+        <Card><Empty title="No messages yet" text="When a buyer asks about an item, the question shows up here and on Today." /></Card>
       ) : (
         <div className="flex flex-wrap items-start gap-6">
           <Card className="flex min-w-0 flex-[1_1_320px] flex-col overflow-hidden" aria-label="Conversations">
@@ -102,7 +102,7 @@ export default function Messages() {
                   <p className="m-0 truncate text-sm font-semibold">{item?.title || "General question"}</p>
                   {item && <p className="m-0 mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#6b6b6b]">{itemNo(item)} <StatusChip status={item.status} /> {item.highest_bid > 0 ? `high bid ${money(item.highest_bid)}` : ""}</p>}
                 </div>
-                {item && <Btn size="sm" to={`/seller/item/${item.id}`}>Open lot</Btn>}
+                {item && <Btn size="sm" to={`/seller/item/${item.id}`}>Open item</Btn>}
               </div>
               <div className="flex max-h-[460px] flex-col gap-3 overflow-y-auto px-5 py-5">
                 {thread.messages.map((m) => {
@@ -121,7 +121,7 @@ export default function Messages() {
                 </label>
                 {msg && <Notice tone="red">{msg}</Notice>}
                 <div className="flex flex-wrap items-center gap-3">
-                  {item && <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={addToLot} onChange={(e) => setAddToLot(e.target.checked)} /> Add this answer to the lot’s description for everyone</label>}
+                  {item && <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={addToLot} onChange={(e) => setAddToLot(e.target.checked)} /> Add this answer to the item’s description for everyone</label>}
                   <Btn variant="dark" size="sm" className="ml-auto" onClick={send} disabled={busy || !reply.trim()}>{busy ? "Sending…" : "Send"}</Btn>
                 </div>
                 <p className="m-0 text-xs text-[#6b6b6b]">Buyers see your gallery name. You see their first name.</p>

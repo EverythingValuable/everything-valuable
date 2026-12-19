@@ -120,6 +120,7 @@ export default async function handler(req) {
           await base44.asServiceRole.integrations.Core.SendEmail({
             from_name: 'Everything Valuable',
             to: item.seller_email,
+            pref: 'notify_sold',
             subject: `Your item sold: ${item.title}`,
             body: evEmail({
               preheader: `Sold for $${highestBid.toLocaleString('en-US')} — invoice draft created.`,

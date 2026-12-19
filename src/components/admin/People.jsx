@@ -41,9 +41,9 @@ function Person({ u, activity, onClose, onSaved }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted-foreground">Joined</dt><dd>{day(u.created_date)}</dd>
         <dt className="text-muted-foreground">Bids placed</dt><dd>{a.bids}</dd>
-        <dt className="text-muted-foreground">Lots won</dt><dd>{a.won} {a.wonTotal ? `(${money(a.wonTotal, false)})` : ""}</dd>
+        <dt className="text-muted-foreground">Items won</dt><dd>{a.won} {a.wonTotal ? `(${money(a.wonTotal, false)})` : ""}</dd>
         <dt className="text-muted-foreground">Card on file</dt><dd>{a.card ? `ending ${a.card}` : "No"}</dd>
-        {(u.role === "seller" || a.listed > 0) && <><dt className="text-muted-foreground">Lots listed</dt><dd>{a.listed} ({a.sold} sold)</dd></>}
+        {(u.role === "seller" || a.listed > 0) && <><dt className="text-muted-foreground">Items listed</dt><dd>{a.listed} ({a.sold} sold)</dd></>}
         <dt className="text-muted-foreground">Support messages</dt><dd>{a.tickets}</dd>
       </dl>
       {u.role === "seller" && <p className="text-sm"><Link to={`/seller/profile?seller=${encodeURIComponent(u.email)}`} target="_blank" className={linkClass}>Open their storefront</Link></p>}
@@ -57,7 +57,7 @@ function Person({ u, activity, onClose, onSaved }) {
       {!self && (
         <div className="space-y-2 border-t border-border pt-4">
           <label htmlFor="reason" className="text-sm font-medium">Reason (kept in the activity log)</label>
-          <input id="reason" value={reason} onChange={(e) => setReason(e.target.value)} className="h-9 w-full rounded-lg border border-border px-3 text-sm" placeholder="For example: chargeback on lot EV-100123" />
+          <input id="reason" value={reason} onChange={(e) => setReason(e.target.value)} className="h-9 w-full rounded-lg border border-border px-3 text-sm" placeholder="For example: chargeback on item EV-100123" />
           <div className="flex flex-wrap gap-2">
             {(u.account_status || "active") === "active"
               ? <button type="button" className={btnRed} disabled={!!busy || !reason.trim()} onClick={() => run("suspend", { account_status: "suspended" })}>{busy === "suspend" ? "Suspending…" : "Suspend account"}</button>

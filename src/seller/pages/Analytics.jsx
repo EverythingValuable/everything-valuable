@@ -40,15 +40,15 @@ export default function Analytics() {
     <>
       <PageHeader title="Analytics" actions={<Pills label="Time range" value={range} onChange={setRange} options={RANGES} />} />
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Sold" value={money(total) || "$0"} sub={`${sold.length} ${sold.length === 1 ? "lot" : "lots"}`} />
-        <Stat label="Sell-through" value={finished.length ? `${Math.round((sold.length / finished.length) * 100)}%` : "—"} sub="of lots that finished" />
+        <Stat label="Sold" value={money(total) || "$0"} sub={`${sold.length} ${sold.length === 1 ? "item" : "items"}`} />
+        <Stat label="Sell-through" value={finished.length ? `${Math.round((sold.length / finished.length) * 100)}%` : "—"} sub="of items that finished" />
         <Stat label="Sold vs. reserve" value={vsReserve ? `${vsReserve}%` : "—"} sub="average sale against the reserve" />
-        <Stat label="Views" value={views.toLocaleString("en-US")} sub={`${saves} saves · ${bids} bids, all lots`} />
+        <Stat label="Views" value={views.toLocaleString("en-US")} sub={`${saves} saves · ${bids} bids, all items`} />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="m-0 text-base font-semibold">How lots sold</h2><span className="text-xs text-[#6b6b6b]">Lots by the phase they sold in</span></div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="m-0 text-base font-semibold">How items sold</h2><span className="text-xs text-[#6b6b6b]">Items by the phase they sold in</span></div>
           {sold.length === 0 ? <p className="m-0 mt-4 text-sm text-[#6b6b6b]">No sales in this range yet.</p> : (
             <ul className="m-0 mt-4 flex list-none flex-col gap-3 p-0">
               {ways.map(([w, n]) => (
@@ -64,7 +64,7 @@ export default function Analytics() {
 
         <Card className="p-5">
           <h2 className="m-0 text-base font-semibold">Most watched right now</h2>
-          {watched.length === 0 ? <p className="m-0 mt-4 text-sm text-[#6b6b6b]">Saves on live lots show up here.</p> : (
+          {watched.length === 0 ? <p className="m-0 mt-4 text-sm text-[#6b6b6b]">Saves on live items show up here.</p> : (
             <ol className="m-0 mt-3 flex list-none flex-col p-0">
               {watched.map((i, k) => (
                 <li key={i.id} className="flex items-center gap-3 border-b border-[#f0efed] py-2.5 text-sm last:border-0">
@@ -84,7 +84,7 @@ export default function Analytics() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-t border-[#f0efed] text-sm">
               <thead><tr className="bg-[#fafaf9] text-left text-xs text-[#6b6b6b]">
-                <th scope="col" className="px-5 py-3 font-semibold">Sale</th><th scope="col" className="px-3 py-3 text-right font-semibold">Lots</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Sale</th><th scope="col" className="px-3 py-3 text-right font-semibold">Items</th>
                 <th scope="col" className="px-3 py-3 text-right font-semibold">Sold</th><th scope="col" className="px-3 py-3 text-right font-semibold">Total</th>
                 <th scope="col" className="px-5 py-3 text-right font-semibold">Sell-through</th>
               </tr></thead>

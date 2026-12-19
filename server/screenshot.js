@@ -16,7 +16,7 @@ Read it and answer with JSON only, no other words, using exactly these keys (use
   "maker": "Maker, artist or house, if named",
   "date": "Date or period as written, e.g. circa 1920, 19th century",
   "dimensions": "Measurements as written",
-  "condition_notes": "A condition report about this item only. Leave out generic disclaimers that apply to every lot.",
+  "condition_notes": "A condition report about this item only. Leave out generic disclaimers that apply to every item.",
   "provenance": "Provenance, if stated",
   "inventory_number": "The record's ID or item number, e.g. MASTER-6132",
   "reserve": "Number from the field labeled Reserve, digits only, or null",

@@ -53,11 +53,11 @@ export function Transactions() {
         <Stat label="Average sale" value={rows.length ? money(total / rows.length, false) : "—"} />
         <Stat label="Make It Mine" value={rows.filter((s) => s.sold_via === "make_it_mine").length} note="of these sales" />
       </Stats>
-      <Toolbar search={q} onSearch={setQ} placeholder="Search lot, seller or buyer" right={toggle} />
+      <Toolbar search={q} onSearch={setQ} placeholder="Search item, seller or buyer" right={toggle} />
       {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : (
         <Table rows={rows} empty="No sales yet." columns={[
           { key: "when", label: "Date", render: (s) => day(s.when) },
-          { key: "lot", label: "Lot", render: (s) => <div><Link to={`/item/${s.id}`} target="_blank" className={`${linkClass} font-medium`}>{s.title}</Link><p className="text-xs text-muted-foreground">{s.ev_id}</p></div> },
+          { key: "lot", label: "Item", render: (s) => <div><Link to={`/item/${s.id}`} target="_blank" className={`${linkClass} font-medium`}>{s.title}</Link><p className="text-xs text-muted-foreground">{s.ev_id}</p></div> },
           { key: "who", label: "Seller → buyer", render: (s) => <span className="text-xs">{s.seller_email}<br />→ {s.sold_to_email || "—"}</span> },
           { key: "how", label: "How", render: (s) => HOW[s.sold_via] || HOW[s.fee?.how] || "—" },
           { key: "price", label: "Price", align: "right", render: (s) => money(s.sold_price) },
@@ -136,7 +136,7 @@ export function Fees() {
       {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : (
         <Table rows={rows} empty="No fees here." columns={[
           { key: "when", label: "Date", render: (f) => day(f.paid_at || f.created_date) },
-          { key: "lot", label: "Lot", render: (f) => <Link to={`/item/${f.item_id}`} target="_blank" className={linkClass}>{f.item_title || f.item_id}</Link> },
+          { key: "lot", label: "Item", render: (f) => <Link to={`/item/${f.item_id}`} target="_blank" className={linkClass}>{f.item_title || f.item_id}</Link> },
           { key: "buyer", label: "Buyer", render: (f) => f.buyer_email },
           { key: "sale", label: "Sale", align: "right", render: (f) => money(f.sale_price, false) },
           { key: "fee", label: "Fee", align: "right", render: (f) => money(f.amount) },
@@ -205,13 +205,13 @@ export function Payouts() {
   return (
     <div className="space-y-6">
       <p className="max-w-2xl rounded-xl border border-border bg-white p-4 text-sm">
-        Everything Valuable doesn't hold the price of a lot, so there's nothing to pay out. Buyers pay each seller directly on the seller's invoice. This page shows where each seller stands, so you can see who is waiting on money and who hasn't invoiced their buyers.
+        Everything Valuable doesn't hold the price of an item, so there's nothing to pay out. Buyers pay each seller directly on the seller's invoice. This page shows where each seller stands, so you can see who is waiting on money and who hasn't invoiced their buyers.
       </p>
       <div className="flex justify-end">{toggle}</div>
       {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : (
         <Table rows={rows} empty="No sellers with sales yet." columns={[
           { key: "seller", label: "Seller", render: (r) => <Link to={`/seller/profile?seller=${encodeURIComponent(r.seller)}`} target="_blank" className={linkClass}>{r.seller}</Link> },
-          { key: "sold", label: "Lots sold", align: "right" },
+          { key: "sold", label: "Items sold", align: "right" },
           { key: "notInvoiced", label: "Not invoiced", align: "right", render: (r) => r.notInvoiced ? <span className="font-medium text-amber-700">{r.notInvoiced}</span> : 0 },
           { key: "owed", label: "Buyers owe", align: "right", render: (r) => money(r.owed) },
           { key: "reported", label: "Buyer says paid", align: "right", render: (r) => money(r.reported) },

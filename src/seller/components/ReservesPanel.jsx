@@ -98,8 +98,8 @@ export default function ReservesPanel({ saleRef, saleTitle, onClose, onDone }) {
           <div className="flex items-start gap-3">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
             <div className="text-sm space-y-1">
-              <p className="font-medium">Reserves added to {done.updated} {done.updated === 1 ? "lot" : "lots"}.</p>
-              {done.repriced > 0 && <p className="text-[#6b6b6b]">New PRI$OMETER price on {done.repriced} {done.repriced === 1 ? "lot" : "lots"}.</p>}
+              <p className="font-medium">Reserves added to {done.updated} {done.updated === 1 ? "item" : "items"}.</p>
+              {done.repriced > 0 && <p className="text-[#6b6b6b]">New PRI$OMETER price on {done.repriced} {done.repriced === 1 ? "item" : "items"}.</p>}
               {done.no_reserve.length > 0 && <p className="text-[#6b6b6b]">{done.no_reserve.length} still have no reserve in the file.</p>}
               <Btn size="sm" className="mt-2" onClick={() => (onDone || onClose)()}>Done</Btn>
             </div>
@@ -123,7 +123,7 @@ export default function ReservesPanel({ saleRef, saleTitle, onClose, onDone }) {
 
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-0.5" checked={useStart} onChange={(e) => { setUseStart(e.target.checked); check(parsed, fileSale, e.target.checked); }} />
-              <span>If a lot has no reserve, use its starting bid from the file</span>
+              <span>If an item has no reserve, use its starting bid from the file</span>
             </label>
 
             {error && <p className="text-sm text-[#b4091a]">{error}</p>}
@@ -133,10 +133,10 @@ export default function ReservesPanel({ saleRef, saleTitle, onClose, onDone }) {
               <div className="space-y-3 text-sm">
                 <p>
                   <b>{preview.matched}</b> of {preview.lots_in_sale} lots in this sale found in the file.
-                  {preview.unmatched_rows > 0 && <span className="text-[#6b6b6b]"> {preview.unmatched_rows} rows in the file aren’t lots in this sale (sold or not brought over).</span>}
+                  {preview.unmatched_rows > 0 && <span className="text-[#6b6b6b]"> {preview.unmatched_rows} rows in the file aren’t items in this sale (sold or not brought over).</span>}
                 </p>
                 {preview.no_reserve.length > 0 && (
-                  <p className="text-[#8a4207]">{preview.no_reserve.length} {preview.no_reserve.length === 1 ? "lot has" : "lots have"} no reserve in the file and will keep their current one.</p>
+                  <p className="text-[#8a4207]">{preview.no_reserve.length} {preview.no_reserve.length === 1 ? "item has" : "items have"} no reserve in the file and will keep their current one.</p>
                 )}
                 {preview.locked.length > 0 && (
                   <p className="text-[#6b6b6b]">{preview.locked.length} sold or awaiting your decision, so left as they are.</p>
@@ -147,7 +147,7 @@ export default function ReservesPanel({ saleRef, saleTitle, onClose, onDone }) {
                     <div className="flex items-start gap-2 border-b border-[#f3d9b5] px-4 py-3">
                       <AlertTriangle className="w-4 h-4 text-[#8a4207] shrink-0 mt-0.5" />
                       <p className="text-[#8a4207]">
-                        {needsPrice.length} {needsPrice.length === 1 ? "lot needs" : "lots need"} a higher PRI$OMETER price. The asking price has to sit above the reserve, with room above the opening bid for buyers to bid.
+                        {needsPrice.length} {needsPrice.length === 1 ? "item needs" : "items need"} a higher PRI$OMETER price. The asking price has to sit above the reserve, with room above the opening bid for buyers to bid.
                       </p>
                     </div>
                     <ul className="divide-y divide-[#f3d9b5] max-h-72 overflow-y-auto">
@@ -159,7 +159,7 @@ export default function ReservesPanel({ saleRef, saleTitle, onClose, onDone }) {
                             {l.reserve ? `reserve $${l.reserve.toLocaleString("en-US")}` : `opening $${l.opening.toLocaleString("en-US")}`} · now ${l.price.toLocaleString("en-US")}
                           </span>
                           <input
-                            aria-label={`New PRI$OMETER price for lot ${l.lot}`}
+                            aria-label={`New PRI$OMETER price for item ${l.lot}`}
                             inputMode="numeric"
                             placeholder="New price"
                             className="h-8 w-24 shrink-0 rounded-lg border border-[#e7e5e4] bg-white px-2 text-right text-sm tabular-nums"
@@ -174,7 +174,7 @@ export default function ReservesPanel({ saleRef, saleTitle, onClose, onDone }) {
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Btn variant="dark" size="sm" onClick={apply} disabled={busy || !preview.matched}>
-                    {busy ? "Saving…" : `Add reserves to ${preview.matched - preview.no_reserve.length - preview.locked.length} lots`}
+                    {busy ? "Saving…" : `Add reserves to ${preview.matched - preview.no_reserve.length - preview.locked.length} items`}
                   </Btn>
                   {stillOpen > 0 && <span className="text-xs text-[#6b6b6b]">{stillOpen} without a new price will keep their current one. You can change them later.</span>}
                 </div>

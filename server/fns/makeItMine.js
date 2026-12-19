@@ -70,7 +70,7 @@ export default async function handler(req) {
     if (action === 'lock') {
       if (!OPEN.includes(item.status)) return json({ error: 'Make It Mine is not available on this item right now.' }, 409);
       if (item.seller_email === user.email) return json({ error: 'You cannot buy your own item.' }, 403);
-      if (crossesTestLine(user.email, item, await testInbox(settingsVia(base44)))) return json({ error: item.is_test ? 'This is a test item. Only test accounts can buy it.' : 'Test accounts can only buy test lots.' }, 403);
+      if (crossesTestLine(user.email, item, await testInbox(settingsVia(base44)))) return json({ error: item.is_test ? 'This is a test item. Only test accounts can buy it.' : 'Test accounts can only buy test items.' }, 403);
       if (!lockExpired(item, now) && item.make_it_mine_buyer !== user.email) {
         return json({ error: 'Another buyer is checking out this item. Try again in a moment.' }, 409);
       }
@@ -137,12 +137,12 @@ export default async function handler(req) {
       }
       // Under the reserve it's an offer: the buyer waits, the seller decides on Results
       if (!aboveReserve) {
-        const send = (to, subject, body) => base44.asServiceRole.integrations.Core.SendEmail({ to, subject, body }).catch(() => {});
+        const send = (to, subject, body, pref) => base44.asServiceRole.integrations.Core.SendEmail({ to, subject, body, pref }).catch(() => {});
         const amount = `$${Number(price).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
         await send(user.email, `Your offer on "${item.title}" is with the seller`,
           `You pressed Make It Mine on "${item.title}" at ${amount}, which is under the seller's reserve, so it goes to the seller as an offer. We'll email you as soon as they decide. Nothing is charged unless they accept.`);
         if (item.seller_email) await send(item.seller_email, `Offer below reserve, review needed: "${item.title}"`,
-          `A buyer offered ${amount} on "${item.title}" with Make It Mine, under your reserve. Accept or decline it on Results in your seller workspace: https://everythingvaluable.com/seller/results`);
+          `A buyer offered ${amount} on "${item.title}" with Make It Mine, under your reserve. Accept or decline it on Results in your seller workspace: https://everythingvaluable.com/seller/results`, 'notify_offer');
       }
       return json({ success: true, aboveReserve, price, ...f });
     }

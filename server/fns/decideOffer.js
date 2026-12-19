@@ -23,13 +23,13 @@ export default async function handler(req) {
     if (!itemId || !['accept', 'decline'].includes(action)) return json({ error: 'itemId and action (accept or decline) are required.' }, 400);
 
     const item = await base44.asServiceRole.entities.Item.get(itemId);
-    if (!item) return json({ error: 'Lot not found.' }, 404);
+    if (!item) return json({ error: 'Item not found.' }, 404);
     if (item.seller_email !== user.email && !['admin', 'super_admin'].includes(user.role)) return json({ error: 'Only the seller can decide.' }, 403);
-    if (item.status !== 'pending_review') return json({ error: 'This lot has no offer waiting.' }, 409);
+    if (item.status !== 'pending_review') return json({ error: 'This item has no offer waiting.' }, 409);
 
     const amount = Number(item.pending_offer_amount) || Number(item.highest_bid) || 0;
     const buyer = item.pending_offer_email || item.make_it_mine_buyer || item.highest_bidder_email || '';
-    const title = item.title || 'your lot';
+    const title = item.title || 'your item';
 
     if (action === 'decline') {
       await base44.asServiceRole.entities.Item.update(itemId, {

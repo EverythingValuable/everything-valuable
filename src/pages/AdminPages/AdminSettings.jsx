@@ -46,12 +46,12 @@ function TestAccounts() {
     setBusy("");
   };
   const clear = async () => {
-    if (!window.confirm(`Delete every test account (${saved.replace('@', '+…@')}) and everything they made: lots, bids, invoices, fees, messages and emails? Real accounts and lots aren’t touched. This can’t be undone.`)) return;
+    if (!window.confirm(`Delete every test account (${saved.replace('@', '+…@')}) and everything they made: items, bids, invoices, fees, messages and emails? Real accounts and items aren’t touched. This can’t be undone.`)) return;
     setBusy("clear"); setMsg(null);
     try {
       const r = await ev.request('POST', '/admin/clear-test');
       const n = Object.values(r.removed || {}).reduce((a, b) => a + b, 0);
-      setMsg({ ok: true, text: `Cleared ${r.lots} test lot${r.lots === 1 ? '' : 's'} and ${n} record${n === 1 ? '' : 's'} in all.` });
+      setMsg({ ok: true, text: `Cleared ${r.lots} test item${r.lots === 1 ? '' : 's'} and ${n} record${n === 1 ? '' : 's'} in all.` });
     } catch (e) { setMsg({ ok: false, text: e.message }); }
     setBusy("");
   };
@@ -85,7 +85,7 @@ function FullTest() {
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
   const run = async () => {
-    if (!window.confirm('Run the full test? It clears earlier test data, then plays a dealer and five buyers through every journey. About 35 emails go to your test inbox, plus one to info@. Real accounts and lots are not touched.')) return;
+    if (!window.confirm('Run the full test? It clears earlier test data, then plays a dealer and five buyers through every journey. About 35 emails go to your test inbox, plus one to info@. Real accounts and items are not touched.')) return;
     setBusy(true); setError(''); setReport(null);
     try { setReport(await ev.request('POST', '/admin/full-test')); }
     catch (e) { setError(e.message); }

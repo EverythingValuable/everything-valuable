@@ -47,7 +47,7 @@ export function useFlags() {
     for (const i of items.filter((x) => x.status === "pending_review" && now - t(x.updated_date) > 48 * H))
       add("medium", "Offer waiting", `Offer on "${i.title}" waiting on the seller for over two days`, `${money(i.pending_offer_amount, false)} · ${i.seller_email}`, `/item/${i.id}`, i.seller_email, i.updated_date);
     for (const i of items.filter((x) => (x.status === "first_bids" && x.first_bids_end && now - t(x.first_bids_end) > 15 * 60000) || (x.status === "buy_now" && x.phase_2_end && now - t(x.phase_2_end) > 15 * 60000)))
-      add("medium", "Stuck lot", `"${i.title}" is past its end time but still live`, "The sale clock moves it on at the next site visit. If this stays, tell your developer.", `/item/${i.id}`, i.seller_email, i.first_bids_end || i.phase_2_end);
+      add("medium", "Stuck item", `"${i.title}" is past its end time but still live`, "The sale clock moves it on at the next site visit. If this stays, tell your developer.", `/item/${i.id}`, i.seller_email, i.first_bids_end || i.phase_2_end);
     const retracts = {};
     for (const b of bids.filter((x) => x.status === "retracted")) (retracts[b.bidder_email] ||= []).push(b);
     for (const [email, list] of Object.entries(retracts)) if (list.length >= 2)
@@ -98,7 +98,7 @@ export function RiskFlags() {
         filter={filter} onFilter={setFilter}
         right={<label className="inline-flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={showTest} onChange={(e) => setShowTest(e.target.checked)} /> Include test accounts</label>} />
       <FlagList flags={rows} />
-      <p className="text-xs text-muted-foreground">Flags appear by themselves when a card is declined, an invoice is a week overdue, a sold lot goes three days without an invoice, an offer waits on a seller for two days, a dispute is open, and so on. They clear when the cause is fixed.</p>
+      <p className="text-xs text-muted-foreground">Flags appear by themselves when a card is declined, an invoice is a week overdue, a sold item goes three days without an invoice, an offer waits on a seller for two days, a dispute is open, and so on. They clear when the cause is fixed.</p>
     </div>
   );
 }
@@ -113,20 +113,20 @@ export function useFeed() {
     const title = Object.fromEntries(items.map((i) => [i.id, i.title]));
     for (const u of users) add("Accounts", u.created_date, `${u.full_name || u.email} made an account`, u.email, "/admin/users");
     for (const a of apps) add("Sellers", a.created_date, `${a.business_name || a.full_name || a.email || a.user_email} applied to sell`, a.email || a.user_email, "/admin/sellers");
-    for (const b of bids) add("Bids", b.created_date, `${b.bidder_email} bid ${money(b.amount, false)} on "${title[b.item_id] || "a lot"}"${b.status === "retracted" ? " (later withdrawn)" : ""}`, b.bidder_email, `/item/${b.item_id}`);
+    for (const b of bids) add("Bids", b.created_date, `${b.bidder_email} bid ${money(b.amount, false)} on "${title[b.item_id] || "an item"}"${b.status === "retracted" ? " (later withdrawn)" : ""}`, b.bidder_email, `/item/${b.item_id}`);
     for (const i of items) {
       if (i.status === "sold") add("Sales", i.sold_at || i.updated_date, `"${i.title}" sold for ${money(i.sold_price, false)} to ${i.sold_to_email}`, i.seller_email, `/item/${i.id}`);
-      add("Lots", i.created_date, `${i.seller_email} added "${i.title}"`, i.seller_email, `/item/${i.id}`);
+      add("Items", i.created_date, `${i.seller_email} added "${i.title}"`, i.seller_email, `/item/${i.id}`);
     }
-    for (const c of changes) add("Lots", c.created_date, `The description of "${title[c.item_id] || "a lot"}" changed`, c.seller_email, `/item/${c.item_id}`);
+    for (const c of changes) add("Items", c.created_date, `The description of "${title[c.item_id] || "an item"}" changed`, c.seller_email, `/item/${c.item_id}`);
     for (const tk of tickets) add("Support", tk.created_date, `${tk.user_email} wrote to support: ${tk.subject}`, tk.user_email, tk.category === "dispute" ? "/admin/disputes" : "/admin/support");
-    const ACTION = { role_changed: "changed the role of", account_suspended: "suspended", account_restored: "reactivated", note_added: "added a note to", listing_removed: "took down a lot of", seller_approved: "approved", seller_rejected: "turned down" };
+    const ACTION = { role_changed: "changed the role of", account_suspended: "suspended", account_restored: "reactivated", note_added: "added a note to", listing_removed: "took down an item of", seller_approved: "approved", seller_rejected: "turned down" };
     for (const l of logs) add("Admin", l.created_date, `${l.admin_email} ${ACTION[l.action_type] || String(l.action_type || "acted on").replace(/_/g, " ")} ${l.affected_user_email || ""}${l.reason ? ` · "${l.reason}"` : ""}`, l.affected_user_email, l.target_item_id ? `/item/${l.target_item_id}` : "/admin/users");
     return out.sort((a, b) => t(b.at) - t(a.at));
   }, [d]);
 }
 
-const KINDS = ["Admin", "Sales", "Bids", "Lots", "Accounts", "Sellers", "Support"];
+const KINDS = ["Admin", "Sales", "Bids", "Items", "Accounts", "Sellers", "Support"];
 
 export function ActivityLog() {
   const feed = useFeed();
@@ -182,23 +182,23 @@ export function Health() {
           </div>
         )}
       </Section>
-      <Section title="The market (test lots left out)">
+      <Section title="The market (test items left out)">
         <Stats>
-          <Stat label="Live lots" value={live.length} note={`${endingSoon.length} ending in the next 24 h`} />
+          <Stat label="Live items" value={live.length} note={`${endingSoon.length} ending in the next 24 h`} />
           <Stat label="Sell-through" value={ended.length ? `${Math.round((sold.length / ended.length) * 100)}%` : "—"} note={`${sold.length} sold of ${ended.length} ended`} />
-          <Stat label="Bids per live lot" value={live.length ? (live.reduce((s, i) => s + Number(i.bid_count || 0), 0) / live.length).toFixed(1) : "—"} />
+          <Stat label="Bids per live item" value={live.length ? (live.reduce((s, i) => s + Number(i.bid_count || 0), 0) / live.length).toFixed(1) : "—"} />
           <Stat label="Average sale" value={sold.length ? money(sold.reduce((s, i) => s + Number(i.sold_price || 0), 0) / sold.length, false) : "—"} />
         </Stats>
         <Stats>
           <Stat label="New accounts, 7 days" value={d.users.filter((u) => in7(u.created_date) && !d.isTest(u.email)).length} />
-          <Stat label="New lots, 7 days" value={real.filter((i) => in7(i.created_date)).length} />
+          <Stat label="New items, 7 days" value={real.filter((i) => in7(i.created_date)).length} />
           <Stat label="Bids, 7 days" value={realBids.filter((b) => in7(b.created_date)).length} />
           <Stat label="Sales, 7 days" value={sold.filter((i) => in7(i.sold_at || i.updated_date)).length} />
         </Stats>
       </Section>
       <Section title="Ending in the next 24 hours">
         <Table rows={endingSoon.sort((a, b) => t(a.first_bids_end || a.phase_2_end) - t(b.first_bids_end || b.phase_2_end))} empty="Nothing ends in the next 24 hours." columns={[
-          { key: "lot", label: "Lot", render: (i) => <Link to={`/item/${i.id}`} target="_blank" className={linkClass}>{i.title}</Link> },
+          { key: "lot", label: "Item", render: (i) => <Link to={`/item/${i.id}`} target="_blank" className={linkClass}>{i.title}</Link> },
           { key: "stage", label: "Stage", render: (i) => STAGE[i.status] },
           { key: "bid", label: "High bid", align: "right", render: (i) => i.highest_bid ? `${money(i.highest_bid, false)} (${i.bid_count})` : "No bids" },
           { key: "ends", label: "Ends", render: (i) => dayTime(i.status === "first_bids" ? i.first_bids_end : i.phase_2_end) },
@@ -227,9 +227,9 @@ export function Overview() {
   return (
     <div className="space-y-8">
       <Stats>
-        <Stat label="Sold this month" value={money(soldMonth.reduce((s, i) => s + Number(i.sold_price || 0), 0), false)} note={`${soldMonth.length} lots`} />
+        <Stat label="Sold this month" value={money(soldMonth.reduce((s, i) => s + Number(i.sold_price || 0), 0), false)} note={`${soldMonth.length} items`} />
         <Stat label="Fees this month" value={money(fees.filter((f) => String(f.created_date).startsWith(month)).reduce((s, f) => s + Number(f.amount || 0), 0))} />
-        <Stat label="Live lots" value={real.filter((i) => LIVE.includes(i.status)).length} note={`${real.filter((i) => i.status === "first_bids").length} preview · ${real.filter((i) => i.status === "buy_now").length} Make It Mine · ${real.filter((i) => i.status === "prisometer").length} PRI$OMETER`} />
+        <Stat label="Live items" value={real.filter((i) => LIVE.includes(i.status)).length} note={`${real.filter((i) => i.status === "first_bids").length} preview · ${real.filter((i) => i.status === "buy_now").length} Make It Mine · ${real.filter((i) => i.status === "prisometer").length} PRI$OMETER`} />
         <Stat label="Accounts" value={d.users.filter((u) => !d.isTest(u.email)).length} note={`${d.users.filter((u) => u.role === "seller" && !d.isTest(u.email)).length} sellers`} />
       </Stats>
       <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">

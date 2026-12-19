@@ -44,7 +44,7 @@ export default function Today() {
   if (reported.length) needs.push({ key: "paid", urgent: true, title: `${plural(reported.length, "buyer")} say they paid`, sub: `${reported[0].bill_to?.name || reported[0].buyer_email}, invoice ${reported[0].number}. Check your account, then confirm.`, to: `/seller/invoice/${reported[0].id}`, action: "Confirm" });
   if (offers.length) needs.push({ key: "offers", urgent: true, title: `${plural(offers.length, "offer")} came in under your reserve`, sub: "Accept or decline. Nothing sells under your reserve without you.", to: "/seller/results", action: "Review offers", primary: true });
   if (threads.length) needs.push({ key: "msgs", urgent: true, title: `${plural(threads.length, "buyer")} asked a question`, sub: threads.slice(0, 2).map((t) => titleOf(t.item_id) || "General question").join(" · "), to: "/seller/messages", action: "Reply" });
-  if (mispriced.length) needs.push({ key: "prices", urgent: true, title: `${plural(mispriced.length, "lot")} ${mispriced.length === 1 ? "has" : "have"} prices out of order`, sub: priceProblem(mispriced[0]), to: "/seller/inventory?attention=1", action: "Fix prices" });
+  if (mispriced.length) needs.push({ key: "prices", urgent: true, title: `${plural(mispriced.length, "item")} ${mispriced.length === 1 ? "has" : "have"} prices out of order`, sub: priceProblem(mispriced[0]), to: "/seller/inventory?attention=1", action: "Fix prices" });
   if (almost.length) needs.push({ key: "drafts", title: `${plural(almost.length, "draft")} ${almost.length === 1 ? "is" : "are"} almost ready`, sub: "Each is missing a photo or a price", to: "/seller/inventory?status=draft", action: "Finish" });
 
   const order = { prisometer: 0, buy_now: 1, first_bids: 2 };
@@ -62,8 +62,8 @@ export default function Today() {
         <Stat label="Live now" value={live.length} sub={`${by("first_bids").length} preview · ${by("buy_now").length} Make It Mine · ${by("prisometer").length} PRI$OMETER`} />
         <Stat label="Needs you" value={offers.length + threads.length + mispriced.length + held.length + cancelled.length} tone={offers.length + threads.length + mispriced.length + held.length + cancelled.length ? "amber" : undefined}
           sub={`${plural(offers.length, "offer")} · ${plural(threads.length, "question")} · ${plural(mispriced.length, "price")}`} />
-        <Stat label="Sold this month" value={money(soldMonth.reduce((a, i) => a + (i.sold_price || 0), 0)) || "$0"} sub={`${plural(soldMonth.length, "lot")} · ${plural(unpaid.length, "invoice")} unpaid`} />
-        <Stat label="Buyer interest" value={saves} sub={`saves on live lots · ${plural(bids, "bid")}`} />
+        <Stat label="Sold this month" value={money(soldMonth.reduce((a, i) => a + (i.sold_price || 0), 0)) || "$0"} sub={`${plural(soldMonth.length, "item")} · ${plural(unpaid.length, "invoice")} unpaid`} />
+        <Stat label="Buyer interest" value={saves} sub={`saves on live items · ${plural(bids, "bid")}`} />
       </section>
 
       <div className="flex flex-wrap items-start gap-6">
@@ -91,16 +91,16 @@ export default function Today() {
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4">
               <h2 className="m-0 text-base font-semibold">Moving now</h2>
-              {live.length > 0 && <Link to="/seller/inventory?status=live" className="text-[13px] text-[#525252] underline-offset-2 hover:underline">See all live lots</Link>}
+              {live.length > 0 && <Link to="/seller/inventory?status=live" className="text-[13px] text-[#525252] underline-offset-2 hover:underline">See all live items</Link>}
             </div>
             {moving.length === 0 ? (
-              <p className="m-0 border-t border-[#f0efed] px-5 py-6 text-sm text-[#6b6b6b]">No lots are live yet. Publish a draft or bring a sale over to get started.</p>
+              <p className="m-0 border-t border-[#f0efed] px-5 py-6 text-sm text-[#6b6b6b]">No items are live yet. Publish a draft or bring a sale over to get started.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[620px] border-t border-[#f0efed] text-sm">
                   <thead>
                     <tr className="bg-[#fafaf9] text-left text-xs font-semibold text-[#6b6b6b]">
-                      <th scope="col" className="w-[44%] px-4 py-3 font-semibold">Lot</th>
+                      <th scope="col" className="w-[44%] px-4 py-3 font-semibold">Item</th>
                       <th scope="col" className="px-4 py-3 font-semibold">Phase</th>
                       <th scope="col" className="px-4 py-3 text-right font-semibold">Price</th>
                       <th scope="col" className="px-4 py-3 text-right font-semibold">High bid</th>
@@ -131,7 +131,7 @@ export default function Today() {
             <h2 className="m-0 mb-1 text-base font-semibold">Add items</h2>
             {[
               ["/seller/item/new", "One item", "Photos, details and prices on one page"],
-              ["/seller/import", "Bring a sale over", "Paste a LiveAuctioneers link. Only unsold lots come over."],
+              ["/seller/import", "Bring a sale over", "Paste a LiveAuctioneers link. Only unsold items come over."],
               ["/seller/import?from=sheet", "Bulk upload", "A spreadsheet from any auction software"],
             ].map(([to, t, s]) => (
               <Link key={to} to={to} className="flex flex-col gap-0.5 rounded-[10px] border border-[#e7e5e4] px-3.5 py-3 no-underline hover:border-[#d4d4d4] hover:bg-[#fafaf9]">
@@ -145,11 +145,11 @@ export default function Today() {
             <h2 className="m-0 text-base font-semibold">Coming up</h2>
             <dl className="m-0 mt-3.5 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2.5 text-sm">
               <dt className="text-[#525252]">Previews ending in 3 days</dt>
-              <dd className="m-0 font-semibold">{plural(by("first_bids").filter((i) => i.first_bids_end && new Date(i.first_bids_end) - Date.now() < 3 * 864e5).length, "lot")}</dd>
+              <dd className="m-0 font-semibold">{plural(by("first_bids").filter((i) => i.first_bids_end && new Date(i.first_bids_end) - Date.now() < 3 * 864e5).length, "item")}</dd>
               <dt className="text-[#525252]">Invoices to send</dt>
               <dd className="m-0 font-semibold">{invoices.filter((i) => i.item_price > 0 && i.status === "draft").length}</dd>
               <dt className="text-[#525252]">Scheduled to start</dt>
-              <dd className="m-0 font-semibold">{plural(by("scheduled").length, "lot")}</dd>
+              <dd className="m-0 font-semibold">{plural(by("scheduled").length, "item")}</dd>
             </dl>
             <Link to="/seller/analytics" className="mt-3.5 inline-block text-[13px] text-[#525252] underline-offset-2 hover:underline">See analytics</Link>
           </Card>

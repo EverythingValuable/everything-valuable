@@ -47,7 +47,7 @@ export default function BulkDialog({ kind, items, sales, onClose, onDone }) {
           bad.push(...r.skipped.map((x) => `${x.title}: ${x.reason}`));
         }
         const past = items.length - timingTargets.length;
-        onDone(`New timing on ${n} ${n === 1 ? "lot" : "lots"}.${past ? ` ${past} past their preview kept theirs.` : ""}${bad.length ? ` ${bad.length} not changed: ${bad[0]}` : ""}`);
+        onDone(`New timing on ${n} ${n === 1 ? "item" : "items"}.${past ? ` ${past} past their preview kept theirs.` : ""}${bad.length ? ` ${bad.length} not changed: ${bad[0]}` : ""}`);
       }
       if (kind === "sale") {
         let ref = null, title = null;
@@ -80,13 +80,13 @@ export default function BulkDialog({ kind, items, sales, onClose, onDone }) {
       <DialogContent className={`${kind === "timing" ? "max-w-xl" : "max-w-md"} max-h-[90vh] overflow-y-auto rounded-[14px] font-sans`}>
         <DialogHeader>
           <DialogTitle className="font-sans text-lg font-semibold">{title}</DialogTitle>
-          <DialogDescription className="text-[13px] text-[#6b6b6b]">{items.length} {items.length === 1 ? "lot" : "lots"} selected</DialogDescription>
+          <DialogDescription className="text-[13px] text-[#6b6b6b]">{items.length} {items.length === 1 ? "item" : "items"} selected</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 pt-1">
           {kind === "timing" && (
             <>
               <TimingFields value={timing} onChange={setTiming} />
-              {items.some((i) => i.status === "first_bids") && <Notice tone="plain">Lots already in their preview keep their start. Their preview end moves to match, and once a lot has bids it can only get longer.</Notice>}
+              {items.some((i) => i.status === "first_bids") && <Notice tone="plain">Items already in their preview keep their start. Their preview end moves to match, and once an item has bids it can only get longer.</Notice>}
               {timingTargets.length < items.length && <Notice tone="plain">{items.length - timingTargets.length} of these are past their preview, so their timing stays as it is.</Notice>}
             </>
           )}

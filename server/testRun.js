@@ -67,7 +67,7 @@ async function runSteps({ db, env, handle, adminCookie }) {
   // ── 0. a clean slate ─────────────────────────────────────────────
   await step('Clear earlier test data', async () => {
     const r = await clearTestData(db, s, inbox);
-    return `${r.lots} old test lots removed`;
+    return `${r.lots} old test items removed`;
   });
 
   // ── 1. the dealer signs up, applies and is approved ──────────────
@@ -104,25 +104,25 @@ async function runSteps({ db, env, handle, adminCookie }) {
   // ── 2. the dealer lists six lots ─────────────────────────────────
   const names = ['A', 'B', 'C', 'D', 'E', 'F'];
   const ids = {};
-  await step('Dealer lists six lots and publishes them', async () => {
+  await step('Dealer lists six items and publishes them', async () => {
     for (const n of names) {
       const r = ok(await call('dealer', 'POST', 'entities/Item', {
-        title: `Test lot ${n}: Art glass vase`, description: `A test lot made by the EV full test (lot ${n}).`,
+        title: `Test item ${n}: Art glass vase`, description: `A test item made by the EV full test (item ${n}).`,
         condition_notes: 'Good, light wear.', dimensions: '10 x 4 in.', category: 'decorative_art', images: [PHOTO],
         opening_bid: 100, reserve_price: 200, prisometer_start_price: 400, below_reserve_percent: 10,
         first_bids_duration_hours: 24, phase_2_duration_hours: 24, prisometer_duration_hours: 24,
-      }), `Create lot ${n}`);
+      }), `Create item ${n}`);
       ids[n] = r.id;
     }
     const r = ok(await call('dealer', 'POST', 'functions/publishItems', { ids: Object.values(ids) }), 'Publish');
     expect(r.published.length === 6, `Published ${r.published.length} of 6: ${JSON.stringify(r.skipped)}`);
     const a = await lot(ids.A);
-    expect(a.is_test && a.hour_ms === 60000, 'Lots are not on the fast clock');
+    expect(a.is_test && a.hour_ms === 60000, 'Items are not on the fast clock');
     return 'Opening $100, reserve $200, PRI$OMETER $400';
   });
-  await step('Test lots are hidden from the public', async () => {
+  await step('Test items are hidden from the public', async () => {
     const r = await call('nobody', 'GET', `entities/Item/${ids.A}`);
-    expect(r.status === 404, 'A signed-out visitor can see a test lot');
+    expect(r.status === 404, 'A signed-out visitor can see a test item');
   });
 
   // ── 3. five buyers sign up and add cards ─────────────────────────
@@ -140,50 +140,50 @@ async function runSteps({ db, env, handle, adminCookie }) {
 
   // ── 4. lot A: bidding, outbid, a description change, a withdrawal, a win ──
   const bid = (who, id, amount) => call(who, 'POST', 'functions/placeBid', { itemId: id, amount, agreeTerms: true });
-  await step('Lot A: buyer 1 bids $100, buyer 2 bids $150 (outbid email to buyer 1)', async () => {
+  await step('Item A: buyer 1 bids $100, buyer 2 bids $150 (outbid email to buyer 1)', async () => {
     ok(await bid('buyer1', ids.A, 100), 'Buyer 1 bid');
     ok(await bid('buyer2', ids.A, 150), 'Buyer 2 bid');
   });
-  await step('Lot A: buyer 1 bids $200 (outbid email to buyer 2)', async () => {
+  await step('Item A: buyer 1 bids $200 (outbid email to buyer 2)', async () => {
     ok(await bid('buyer1', ids.A, 200), 'Buyer 1 bid');
     expect((await lot(ids.A)).highest_bidder_email === addr('buyer1'), 'Buyer 1 is not leading');
   });
-  await step('Lot A: dealer changes the title (emails to both bidders)', async () => {
-    ok(await call('dealer', 'PATCH', `entities/Item/${ids.A}`, { title: 'Test lot A: Art glass vase, in the style of Loetz' }), 'Edit');
+  await step('Item A: dealer changes the title (emails to both bidders)', async () => {
+    ok(await call('dealer', 'PATCH', `entities/Item/${ids.A}`, { title: 'Test item A: Art glass vase, in the style of Loetz' }), 'Edit');
     const [u] = await s.filter('LotUpdate', { item_id: ids.A });
     expect(u, 'The change was not recorded');
   });
-  await step('Lot A: buyer 1 withdraws (bid before the change); high bid falls back to buyer 2', async () => {
+  await step('Item A: buyer 1 withdraws (bid before the change); high bid falls back to buyer 2', async () => {
     const wr = ok(await call('buyer1', 'POST', 'functions/retractBid', { itemId: ids.A }), 'Withdraw');
     const a = await lot(ids.A);
     expect(a.highest_bidder_email === addr("buyer2") && a.highest_bid === 150, `High bid is ${a.highest_bid} by ${a.highest_bidder_email} (withdrew ${wr.withdrawn})`);
   });
-  await step('Lot A: buyer 2 bids $400 (the PRI$OMETER price) during the preview', async () => {
+  await step('Item A: buyer 2 bids $400 (the PRI$OMETER price) during the preview', async () => {
     ok(await bid('buyer2', ids.A, 400), 'Bid');
   });
-  await step('Lot A: the preview ends and buyer 2 wins (won email, fee charged)', async () => {
+  await step('Item A: the preview ends and buyer 2 wins (won email, fee charged)', async () => {
     const a = await advance(ids.A, { first_bids_end: past(), anti_snipe_window_minutes: 1e-9 });
-    expect(a.status === 'sold' && a.sold_to_email === addr('buyer2'), `Lot A is ${a.status}`);
+    expect(a.status === 'sold' && a.sold_to_email === addr('buyer2'), `Item A is ${a.status}`);
     const [fee] = await s.filter('FeeCharge', { item_id: ids.A });
     expect(fee?.status === 'charged', `Fee is ${fee?.status}`);
     return `Sold $400, fee $${fee.amount} charged (pretend), $${fee.credit_to_buyer} credited`;
   });
 
   // ── 5. lot B: Make It Mine, a change of mind, then a purchase ────
-  await step('Lot B: the preview ends with no bids and Make It Mine opens', async () => {
+  await step('Item B: the preview ends with no bids and Make It Mine opens', async () => {
     const b = await advance(ids.B, { first_bids_end: past() });
-    expect(b.status === 'buy_now', `Lot B is ${b.status}`);
+    expect(b.status === 'buy_now', `Item B is ${b.status}`);
   });
-  await step('Lot B: buyer 3 holds the price, then cancels', async () => {
+  await step('Item B: buyer 3 holds the price, then cancels', async () => {
     ok(await call('buyer3', 'POST', 'functions/makeItMine', { itemId: ids.B, action: 'lock' }), 'Hold');
     ok(await call('buyer3', 'POST', 'functions/makeItMine', { itemId: ids.B, action: 'cancel' }), 'Cancel');
     expect(!(await lot(ids.B)).make_it_mine_active, 'The hold was not released');
   });
-  await step('Lot B: buyer 3 buys it with Make It Mine at $400 (won email)', async () => {
+  await step('Item B: buyer 3 buys it with Make It Mine at $400 (won email)', async () => {
     ok(await call('buyer3', 'POST', 'functions/makeItMine', { itemId: ids.B, action: 'lock' }), 'Hold');
     ok(await call('buyer3', 'POST', 'functions/makeItMine', { itemId: ids.B, action: 'confirm', agreeTerms: true }), 'Confirm');
     const b = await lot(ids.B);
-    expect(b.status === 'sold' && b.sold_via === 'make_it_mine', `Lot B is ${b.status}`);
+    expect(b.status === 'sold' && b.sold_via === 'make_it_mine', `Item B is ${b.status}`);
   });
 
   // ── 6. lots C and E: the PRI$OMETER falls to an offer under the reserve ──
@@ -191,25 +191,25 @@ async function runSteps({ db, env, handle, adminCookie }) {
     await advance(id, { first_bids_end: past() });
     await advance(id, { phase_2_end: past() });
     const l = await lot(id);
-    expect(l.status === 'prisometer', `Lot is ${l.status}, not PRI$OMETER`);
+    expect(l.status === 'prisometer', `Item is ${l.status}, not PRI$OMETER`);
     return advance(id, { prisometer_activated_at: new Date(Date.now() - 400 * 3600000).toISOString() });
   };
-  await step('Lot C: buyer 1 bids $150; the PRI$OMETER falls to it (offer under the $200 reserve)', async () => {
+  await step('Item C: buyer 1 bids $150; the PRI$OMETER falls to it (offer under the $200 reserve)', async () => {
     ok(await bid('buyer1', ids.C, 150), 'Bid');
     const c = await toPrisometerEnd(ids.C);
-    expect(c.status === 'pending_review' && c.pending_offer_amount === 150, `Lot C is ${c.status}`);
+    expect(c.status === 'pending_review' && c.pending_offer_amount === 150, `Item C is ${c.status}`);
     return 'Emails: offer under review to buyer 1, review needed to the dealer';
   });
-  await step('Lot C: the dealer accepts the offer (emails to both)', async () => {
+  await step('Item C: the dealer accepts the offer (emails to both)', async () => {
     ok(await call('dealer', 'POST', 'functions/decideOffer', { itemId: ids.C, action: 'accept' }), 'Accept');
-    expect((await lot(ids.C)).status === 'sold', 'Lot C did not sell');
+    expect((await lot(ids.C)).status === 'sold', 'Item C did not sell');
   });
-  await step('Lot E: buyer 2 bids $150; the dealer declines the offer (email to buyer 2)', async () => {
+  await step('Item E: buyer 2 bids $150; the dealer declines the offer (email to buyer 2)', async () => {
     ok(await bid('buyer2', ids.E, 150), 'Bid');
     const e = await toPrisometerEnd(ids.E);
-    expect(e.status === 'pending_review', `Lot E is ${e.status}`);
+    expect(e.status === 'pending_review', `Item E is ${e.status}`);
     ok(await call('dealer', 'POST', 'functions/decideOffer', { itemId: ids.E, action: 'decline' }), 'Decline');
-    expect((await lot(ids.E)).status === 'unsold', 'Lot E is not unsold');
+    expect((await lot(ids.E)).status === 'unsold', 'Item E is not unsold');
   });
 
   // ── 7. lots D and F: declined cards ──────────────────────────────
@@ -218,31 +218,31 @@ async function runSteps({ db, env, handle, adminCookie }) {
     ok(await call(who, 'POST', 'functions/makeItMine', { itemId: id, action: 'lock' }), 'Hold');
     ok(await call(who, 'POST', 'functions/makeItMine', { itemId: id, action: 'confirm', agreeTerms: true }), 'Confirm');
   };
-  await step('Lot D: buyer 4 buys with a declined card (card declined emails to buyer 4 and the dealer)', async () => {
+  await step('Item D: buyer 4 buys with a declined card (card declined emails to buyer 4 and the dealer)', async () => {
     await buyNow('buyer4', ids.D);
     const [fee] = await s.filter('FeeCharge', { item_id: ids.D });
     expect(fee?.status === 'failed', `Fee is ${fee?.status}`);
   });
-  await step('Lot D: buyer 4 updates their card in time (fee paid emails to buyer 4 and the dealer)', async () => {
+  await step('Item D: buyer 4 updates their card in time (fee paid emails to buyer 4 and the dealer)', async () => {
     const [p] = await s.filter('BuyerProfile', { user_email: addr('buyer4') });
     ok(await call('buyer4', 'PATCH', `entities/BuyerProfile/${p.id}`, { payment_method_label: 'Card ending 4242' }), 'New card');
     const r = ok(await call('buyer4', 'POST', 'functions/retryMyFees', {}), 'Retry');
     const [fee] = await s.filter('FeeCharge', { item_id: ids.D });
     expect(fee.status === 'charged', `Fee is ${fee.status} (${JSON.stringify(r)})`);
   });
-  await step('Lot F: buyer 5 buys with a declined card and never fixes it (sale cancelled emails)', async () => {
+  await step('Item F: buyer 5 buys with a declined card and never fixes it (sale cancelled emails)', async () => {
     await buyNow('buyer5', ids.F);
     const [fee] = await s.filter('FeeCharge', { item_id: ids.F });
     expect(fee?.status === 'failed', `Fee is ${fee?.status}`);
     await s.update('FeeCharge', fee.id, { due_by: past() });
     await runTimers(db, { force: true, setups: false });
     const f = await lot(ids.F);
-    expect(f.status !== 'sold', `Lot F is still ${f.status}`);
-    return `Lot F is back with the dealer (${f.status})`;
+    expect(f.status !== 'sold', `Item F is still ${f.status}`);
+    return `Item F is back with the dealer (${f.status})`;
   });
 
   // ── 8. invoices: sent, reported paid, marked paid ────────────────
-  await step('Dealer sends buyer 2 the invoice for lot A (invoice email)', async () => {
+  await step('Dealer sends buyer 2 the invoice for item A (invoice email)', async () => {
     const invs = await s.filter('Invoice', { seller_email: dealer });
     const inv = invs.find((v) => v.buyer_email === addr('buyer2') && v.status === 'draft');
     expect(inv, `No draft invoice for buyer 2 (${invs.length} invoices)`);

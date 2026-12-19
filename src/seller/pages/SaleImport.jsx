@@ -16,7 +16,7 @@ import { CATEGORIES, guessCategory, rowsToLots } from "../importParse";
 // Bring a sale over, in five steps: find it, choose lots, prices, timing, review and publish.
 // Nothing goes live until the last step. Sold lots never leave the server (LiveAuctioneers) or the file (CSV).
 
-const STEPS = ["Find the sale", "Choose lots", "Prices", "Timing", "Review and publish"];
+const STEPS = ["Find the sale", "Choose items", "Prices", "Timing", "Review and publish"];
 const lotPrices = (l) => ({ opening_bid: l.opening, prisometer_start_price: l.start, reserve_price: l.reserve });
 
 function withDefaults(lots) {
@@ -114,7 +114,7 @@ export default function SaleImport() {
     setError(""); setResult(null); setLoading(true);
     try {
       const data = await ev.request("POST", "/import/liveauctioneers", { url: url.trim() });
-      if (!data.lots.length) { setError("Every lot in that sale sold, so there’s nothing to bring over."); setLoading(false); return; }
+      if (!data.lots.length) { setError("Every item in that sale sold, so there’s nothing to bring over."); setLoading(false); return; }
       setCatalog({ ...data.catalog, source: "liveauctioneers" });
       const fresh = withDefaults(data.lots);
       setLots(fresh);
@@ -137,7 +137,7 @@ export default function SaleImport() {
     const parsed = rowsToLots(rows, file.name.replace(/\.csv$/i, ""));
     if (!parsed.length) { setError("No titles found. The file needs a column named Title (or Abstract, Name or Item)."); return; }
     const unsold = parsed.filter((l) => !l.sold);
-    if (!unsold.length) { setError("Every lot in that file sold, so there’s nothing to bring over."); return; }
+    if (!unsold.length) { setError("Every item in that file sold, so there’s nothing to bring over."); return; }
     setCatalog({ source: "sheet", title: file.name, total: parsed.length, sold: parsed.length - unsold.length, unsold: unsold.length, matches_account: true });
     const fresh = withDefaults(unsold);
     setSaleName(parsed.find((l) => l.sale_name)?.sale_name || file.name.replace(/\.csv$/i, ""));
@@ -236,7 +236,7 @@ export default function SaleImport() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="m-0 text-[28px] font-semibold leading-tight tracking-[-0.02em]">{saleName || catalog.title || "Your sale"}</h1>
-            <p className="m-0 mt-1 text-sm text-[#525252]">{catalog.total} lots in the sale · {catalog.sold} sold and stay behind · <strong>{catalog.unsold} didn’t sell</strong>{chosen.length !== lots.length ? ` · ${chosen.length} chosen` : ""}</p>
+            <p className="m-0 mt-1 text-sm text-[#525252]">{catalog.total} items in the sale · {catalog.sold} sold and stay behind · <strong>{catalog.unsold} didn’t sell</strong>{chosen.length !== lots.length ? ` · ${chosen.length} chosen` : ""}</p>
           </div>
           {sorting && <span className="text-[13px] text-[#6b6b6b]">{sorting}</span>}
         </div>
@@ -280,15 +280,15 @@ export default function SaleImport() {
           </div>
           {mode === "link" ? (
             <form onSubmit={findLots} className="flex flex-col gap-2">
-              <Field label="LiveAuctioneers catalog link" hint="Works for any of your published or finished sales. Sold lots are set aside automatically and never stored.">
+              <Field label="LiveAuctioneers catalog link" hint="Works for any of your published or finished sales. Sold items are set aside automatically and never stored.">
                 <div className="flex gap-2">
                   <input className={INPUT} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.liveauctioneers.com/catalog/340063_…" autoFocus />
-                  <Btn variant="dark" type="submit" disabled={loading || !url.trim()}>{loading ? "Finding…" : "Find lots"}</Btn>
+                  <Btn variant="dark" type="submit" disabled={loading || !url.trim()}>{loading ? "Finding…" : "Find items"}</Btn>
                 </div>
               </Field>
             </form>
           ) : (
-            <Field label="Spreadsheet" hint="Any layout. We look for Title, Description, Lot, Low and High estimate, Image URLs, and Sold or Hammer. Rows that sold are dropped and never sent. From Excel, save as CSV first.">
+            <Field label="Spreadsheet" hint="Any layout. We look for Title, Description, Item, Low and High estimate, Image URLs, and Sold or Hammer. Rows that sold are dropped and never sent. From Excel, save as CSV first.">
               <label className="flex cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#d4d4d4] px-4 py-10 text-sm text-[#525252] hover:border-[#a3a3a3] focus-within:ring-2 focus-within:ring-[#171717]">
                 Choose a CSV file
                 <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => readSheet(e.target.files?.[0])} />
@@ -310,11 +310,11 @@ export default function SaleImport() {
             <div className="flex flex-col gap-2">
               <p className="m-0 text-sm font-semibold">Reserves from your records</p>
               {reserveFile ? (
-                <p className="m-0 text-[13px] text-[#525252]">{reserveFile.name} · {reserveFile.matched} matched by lot number{reserveFile.missing ? ` · ${reserveFile.missing} have no reserve` : ""}</p>
-              ) : <p className="m-0 text-[13px] text-[#6b6b6b]">Optional. Drop the CSV your auction software exports. Only the lot number, reserve and starting bid are read.</p>}
+                <p className="m-0 text-[13px] text-[#525252]">{reserveFile.name} · {reserveFile.matched} matched by item number{reserveFile.missing ? ` · ${reserveFile.missing} have no reserve` : ""}</p>
+              ) : <p className="m-0 text-[13px] text-[#6b6b6b]">Optional. Drop the CSV your auction software exports. Only the item number, reserve and starting bid are read.</p>}
               <label className="flex items-center gap-2 text-[13px]">
                 <input type="checkbox" checked={useStart} onChange={(e) => { setUseStart(e.target.checked); if (reserveFile) loadReserves(reserveFile.file, e.target.checked); }} />
-                If a lot has no reserve, use its starting bid from the file
+                If an item has no reserve, use its starting bid from the file
               </label>
               <label className="inline-flex h-9 w-fit cursor-pointer items-center rounded-[9px] border border-[#e7e5e4] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#fafaf9] focus-within:ring-2 focus-within:ring-[#171717]">
                 {reserveFile ? "Replace file" : "Choose reserves CSV"}
@@ -323,7 +323,7 @@ export default function SaleImport() {
             </div>
             <div className="flex flex-col gap-2">
               <p className="m-0 text-sm font-semibold">Set many at once</p>
-              <p className="m-0 text-[13px] text-[#6b6b6b]">Fills the price for every lot in the list below.</p>
+              <p className="m-0 text-[13px] text-[#6b6b6b]">Fills the price for every item in the list below.</p>
               <div className="flex flex-wrap gap-2">
                 <select aria-label="Which price" value={bulkField} onChange={(e) => setBulkField(e.target.value)} className="h-9 rounded-[9px] border border-[#e7e5e4] bg-white px-2.5 text-sm">
                   <option value="opening">Opening bid</option><option value="start">PRI$OMETER price</option><option value="reserve">Reserve</option>
@@ -350,7 +350,7 @@ export default function SaleImport() {
                 </colgroup>
                 <thead>
                   <tr className="bg-[#fafaf9] text-left text-xs text-[#6b6b6b]">
-                    <th scope="col" className="px-4 py-3 font-semibold">Lot</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Item</th>
                     <th scope="col" className="px-2 py-3 font-semibold"><span className="sr-only">Photo</span></th>
                     <th scope="col" className="px-3 py-3 font-semibold">Item</th>
                     <th scope="col" className="px-3 py-3 text-right font-semibold">Opening bid</th>
@@ -360,7 +360,7 @@ export default function SaleImport() {
                   </tr>
                 </thead>
                 <tbody>
-                  {priceRows.length === 0 && <tr><td colSpan={7} className="px-5 py-8 text-center text-sm text-[#6b6b6b]">{view === "needs" ? "Every chosen lot has its prices." : "No lots here."}</td></tr>}
+                  {priceRows.length === 0 && <tr><td colSpan={7} className="px-5 py-8 text-center text-sm text-[#6b6b6b]">{view === "needs" ? "Every chosen item has its prices." : "No items here."}</td></tr>}
                   {priceRows.map((l) => {
                     const p = priceProblem(lotPrices(l));
                     return (
@@ -377,7 +377,7 @@ export default function SaleImport() {
                         </th>
                         {[["opening", "Opening bid"], ["start", "PRI$OMETER price"], ["reserve", "Reserve"]].map(([f, label]) => (
                           <td key={f} className="px-3 py-3 text-right align-top">
-                            <PriceInput label={`${label}, lot ${l.lot_number || l.title}`} data-col={f} value={l[f]} onChange={(v) => setLot(l.i, { [f]: v })} onKeyDown={gridKeyDown} onFocus={selectOnFocus} className="w-full" />
+                            <PriceInput label={`${label}, item ${l.lot_number || l.title}`} data-col={f} value={l[f]} onChange={(v) => setLot(l.i, { [f]: v })} onKeyDown={gridKeyDown} onFocus={selectOnFocus} className="w-full" />
                           </td>
                         ))}
                         <td className={cn("px-4 py-3 align-top text-xs leading-snug", p ? "text-[#8a4207]" : "text-[#1d6b3d]")}>{p || "Ready"}</td>
@@ -412,7 +412,7 @@ export default function SaleImport() {
           <h2 className="m-0 text-base font-semibold">Review and publish</h2>
           <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2.5 text-sm">
             <dt className="text-[#525252]">Sale name in your inventory</dt><dd className="m-0 font-medium">{saleName || catalog?.title}</dd>
-            <dt className="text-[#525252]">Lots chosen</dt><dd className="m-0 font-medium tabular-nums">{chosen.length}</dd>
+            <dt className="text-[#525252]">Items chosen</dt><dd className="m-0 font-medium tabular-nums">{chosen.length}</dd>
             <dt className="text-[#525252]">Ready to go live</dt><dd className="m-0 font-medium tabular-nums">{chosen.length - issues.length}</dd>
             <dt className="text-[#525252]">Still need prices (come over as drafts)</dt><dd className={cn("m-0 font-medium tabular-nums", issues.length && "text-[#8a4207]")}>{issues.length}</dd>
             <dt className="text-[#525252]">Timing</dt><dd className="m-0 text-right font-medium">{describeTiming(timing).text || describeTiming(timing).error}</dd>
@@ -421,7 +421,7 @@ export default function SaleImport() {
           {!confirmOwn && (
             <label className="flex items-start gap-3 rounded-[10px] border border-[#f3d9b5] bg-[#fff8ef] p-4 text-sm text-[#8a4207]">
               <input type="checkbox" className="mt-1" checked={confirmOwn} onChange={(e) => setConfirmOwn(e.target.checked)} />
-              <span>This catalog is listed under <b>{catalog?.house || "another name"}</b>, not your gallery name. Tick to confirm it’s yours and you have the right to sell these lots.</span>
+              <span>This catalog is listed under <b>{catalog?.house || "another name"}</b>, not your gallery name. Tick to confirm it’s yours and you have the right to sell these items.</span>
             </label>
           )}
           {progress && <Notice tone="plain">{progress}</Notice>}
@@ -447,7 +447,7 @@ function ChooseLots({ lots, setLots, q, setQ, catalog, saleName, setSaleName, on
   return (
     <>
       <Card className="grid gap-4 p-5 md:grid-cols-[1fr_auto] md:items-end">
-        <Field label="Sale name in your inventory" hint="Lots are grouped under this name, so you can switch between sales.">
+        <Field label="Sale name in your inventory" hint="Items are grouped under this name, so you can switch between sales.">
           <input className={INPUT} value={saleName} onChange={(e) => setSaleName(e.target.value)} placeholder={catalog?.title || "Spring Estates"} />
         </Field>
         <Btn variant="dark" onClick={onNext} disabled={!chosen}>Next: prices for {chosen}</Btn>
@@ -458,7 +458,7 @@ function ChooseLots({ lots, setLots, q, setQ, catalog, saleName, setSaleName, on
           <span className="text-[13px] text-[#6b6b6b]">{chosen} of {lots.length} chosen</span>
           <label className="ml-auto flex h-9 w-full items-center gap-2 rounded-[10px] border border-[#e7e5e4] px-3 text-sm text-[#6b6b6b] sm:w-72">
             <Search className="h-4 w-4" aria-hidden="true" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a lot" aria-label="Find a lot" className="min-w-0 flex-1 border-0 bg-transparent text-[#171717] outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an item" aria-label="Find an item" className="min-w-0 flex-1 border-0 bg-transparent text-[#171717] outline-none" />
           </label>
         </div>
         <ul className="m-0 grid list-none gap-px bg-[#f0efed] p-0 sm:grid-cols-2 xl:grid-cols-3">
@@ -469,7 +469,7 @@ function ChooseLots({ lots, setLots, q, setQ, catalog, saleName, setSaleName, on
                 <Thumb item={l} size={48} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{l.title}</span>
-                  <span className="block truncate text-xs text-[#6b6b6b]">{[l.lot_number && `Lot ${l.lot_number}`, CATEGORY_LABELS[l.category], l.estimated_low ? `est. ${money(l.estimated_low)}${l.estimated_high ? `–${money(l.estimated_high)}` : ""}` : null].filter(Boolean).join(" · ")}</span>
+                  <span className="block truncate text-xs text-[#6b6b6b]">{[l.lot_number && `Item ${l.lot_number}`, CATEGORY_LABELS[l.category], l.estimated_low ? `est. ${money(l.estimated_low)}${l.estimated_high ? `–${money(l.estimated_high)}` : ""}` : null].filter(Boolean).join(" · ")}</span>
                 </span>
               </label>
             </li>

@@ -39,7 +39,7 @@ export default function Results() {
 
   const decide = async (item, action) => {
     const amount = item.pending_offer_amount || item.highest_bid;
-    if (action === "decline" && !window.confirm(`Decline the offer of ${money(amount)} on “${item.title}”? The lot ends without a sale.`)) return;
+    if (action === "decline" && !window.confirm(`Decline the offer of ${money(amount)} on “${item.title}”? The item ends without a sale.`)) return;
     setBusy(item.id + action); setMsg(null);
     try {
       await base44.functions.invoke("decideOffer", { itemId: item.id, action });
@@ -124,12 +124,12 @@ export default function Results() {
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div className="flex flex-wrap items-baseline gap-3">
             <h2 id="sold-h" className="m-0 text-base font-semibold">Sold</h2>
-            <span className="text-[13px] text-[#6b6b6b]">{sold.length} {sold.length === 1 ? "lot" : "lots"} · {money(soldMonth.reduce((a, i) => a + (i.sold_price || 0), 0)) || "$0"} this month</span>
+            <span className="text-[13px] text-[#6b6b6b]">{sold.length} {sold.length === 1 ? "item" : "items"} · {money(soldMonth.reduce((a, i) => a + (i.sold_price || 0), 0)) || "$0"} this month</span>
           </div>
           {drafts.length > 0 && <Btn size="sm" variant="dark" disabled={!!busy} onClick={() => send(drafts)}>{busy === "send" ? "Sending…" : `Send ${drafts.length} draft ${drafts.length === 1 ? "invoice" : "invoices"}`}</Btn>}
         </div>
         {held.length > 0 && (
-          <Notice className="mx-5 mb-4">{held.length === 1 ? `The buyer’s card was declined for the service fee on “${held[0].title}”. They have until ${dueLabel(held[0].fee_due_by)} to update it. Hold your invoice: we’ll email you when it’s paid, or if the sale is cancelled and the lot comes back to you.` : `${held.length} buyers’ cards were declined for the service fee. Hold those invoices: each buyer has 48 hours to update their card, and we’ll email you either way.`}</Notice>
+          <Notice className="mx-5 mb-4">{held.length === 1 ? `The buyer’s card was declined for the service fee on “${held[0].title}”. They have until ${dueLabel(held[0].fee_due_by)} to update it. Hold your invoice: we’ll email you when it’s paid, or if the sale is cancelled and the item comes back to you.` : `${held.length} buyers’ cards were declined for the service fee. Hold those invoices: each buyer has 48 hours to update their card, and we’ll email you either way.`}</Notice>
         )}
         {sold.length === 0 ? (
           <p className="m-0 border-t border-[#f0efed] px-5 py-6 text-sm text-[#6b6b6b]">Nothing has sold yet.</p>
@@ -138,7 +138,7 @@ export default function Results() {
             <table className="w-full min-w-[760px] border-t border-[#f0efed] text-sm">
               <thead>
                 <tr className="bg-[#fafaf9] text-left text-xs text-[#6b6b6b]">
-                  <th scope="col" className="px-5 py-3 font-semibold">Lot</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Item</th>
                   <th scope="col" className="px-3 py-3 text-right font-semibold">Sold for</th>
                   <th scope="col" className="px-3 py-3 font-semibold">How it sold</th>
                   <th scope="col" className="px-3 py-3 text-right font-semibold">You receive</th>
@@ -174,9 +174,9 @@ export default function Results() {
       <Card id="unsold" aria-labelledby="unsold-h" className="overflow-hidden">
         <div className="flex flex-wrap items-baseline gap-3 border-b border-[#f0efed] px-5 py-4">
           <h2 id="unsold-h" className="m-0 text-base font-semibold">Didn’t sell</h2>
-          <span className="text-[13px] text-[#6b6b6b]">{unsold.length ? `${unsold.length} ${unsold.length === 1 ? "lot" : "lots"} reached the end without a sale` : "None"}</span>
+          <span className="text-[13px] text-[#6b6b6b]">{unsold.length ? `${unsold.length} ${unsold.length === 1 ? "item" : "items"} reached the end without a sale` : "None"}</span>
         </div>
-        {unsold.length === 0 ? <p className="m-0 px-5 py-6 text-sm text-[#6b6b6b]">Lots that end without a sale wait here, ready to relist with new prices.</p> : (
+        {unsold.length === 0 ? <p className="m-0 px-5 py-6 text-sm text-[#6b6b6b]">Items that end without a sale wait here, ready to relist with new prices.</p> : (
           <ul className="m-0 list-none p-0">
             {unsold.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center gap-3 border-b border-[#f0efed] px-5 py-3 last:border-0">

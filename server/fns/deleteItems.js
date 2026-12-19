@@ -11,7 +11,7 @@ export default async function handler(req) {
     const user = await base44.auth.me();
     if (!user) return json({ error: 'Sign in first.' }, 401);
     const { ids = [] } = await req.json();
-    if (!Array.isArray(ids) || !ids.length) return json({ error: 'Pick at least one lot.' }, 400);
+    if (!Array.isArray(ids) || !ids.length) return json({ error: 'Pick at least one item.' }, 400);
     const out = { deleted: 0, kept: [] };
     // Saves and price alerts are read once for the whole batch
     const watches = await base44.asServiceRole.entities.WatchlistItem.list();

@@ -50,7 +50,7 @@ export default async function handler(req) {
       return json({ error: 'You cannot bid on your own item.' }, 403);
     }
     if (crossesTestLine(user.email, item, await testInbox(settingsVia(base44)))) {
-      return json({ error: item.is_test ? 'This is a test item. Only test accounts can bid on it.' : 'Test accounts can only bid on test lots.' }, 403);
+      return json({ error: item.is_test ? 'This is a test item. Only test accounts can bid on it.' : 'Test accounts can only bid on test items.' }, 403);
     }
 
     const now = Date.now();
@@ -117,7 +117,7 @@ export default async function handler(req) {
         to: fresh.highest_bidder_email,
         kind: 'outbid',
         subject: `You've been outbid on "${item.title}"`,
-        body: `Someone bid $${amount.toLocaleString('en-US')} on "${item.title}", above your bid of $${Number(fresh.highest_bid || 0).toLocaleString('en-US')}.\n\nBid again on the lot page: ${link}`,
+        body: `Someone bid $${amount.toLocaleString('en-US')} on "${item.title}", above your bid of $${Number(fresh.highest_bid || 0).toLocaleString('en-US')}.\n\nBid again on the item page: ${link}`,
       }).catch(() => {});
     }
 

@@ -45,11 +45,11 @@ export default function AddItems() {
         <form onSubmit={find} className="flex flex-col gap-3 rounded-[14px] border border-[#e7e5e4] bg-white p-6">
           <Icon d={<><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>} />
           <span className="text-lg font-semibold">Bring a sale over</span>
-          <span className="text-sm text-[#525252]">Paste a LiveAuctioneers catalog link. Lots that didn’t sell come over with photos, descriptions and categories. Sold lots stay behind.</span>
+          <span className="text-sm text-[#525252]">Paste a LiveAuctioneers catalog link. Items that didn’t sell come over with photos, descriptions and categories. Sold items stay behind.</span>
           <div className="mt-auto flex gap-2 pt-2">
             <input value={url} onChange={(e) => setUrl(e.target.value)} aria-label="LiveAuctioneers catalog link" placeholder="liveauctioneers.com/catalog/…"
               className="h-10 min-w-0 flex-1 rounded-[10px] border border-[#e7e5e4] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#171717]" />
-            <Btn variant="dark" type="submit">Find lots</Btn>
+            <Btn variant="dark" type="submit">Find items</Btn>
           </div>
         </form>
 

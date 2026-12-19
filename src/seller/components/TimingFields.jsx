@@ -106,7 +106,7 @@ export default function TimingFields({ value, onChange, mode = "plan", liveEnd, 
           )}
         </div>
       ) : (
-        <Field label="Preview ends" hint={hasBids ? "This lot has bids, so the preview can only be made longer." : "At least an hour from now."} className="max-w-sm">
+        <Field label="Preview ends" hint={hasBids ? "This item has bids, so the preview can only be made longer." : "At least an hour from now."} className="max-w-sm">
           <input type="datetime-local" className={INPUT} value={liveEnd} disabled={disabled} onChange={(e) => onLiveEnd(e.target.value)} />
         </Field>
       )}
@@ -121,7 +121,7 @@ export default function TimingFields({ value, onChange, mode = "plan", liveEnd, 
           {desc.error || `${desc.text}. Then Make It Mine for ${daysLabel(value.p2Days)}, then the PRI$OMETER for about ${daysLabel(value.p3Days)}.`}
         </p>
       )}
-      <p className="m-0 text-xs text-[#6b6b6b]">The PRI$OMETER’s end is never shown to buyers. Each lot runs a little shorter or longer than you pick, by up to half a day, so buyers can’t work out your reserve from how fast the price moves.</p>
+      <p className="m-0 text-xs text-[#6b6b6b]">The PRI$OMETER’s end is never shown to buyers. Each item runs a little shorter or longer than you pick, by up to half a day, so buyers can’t work out your reserve from how fast the price moves.</p>
     </div>
   );
 }

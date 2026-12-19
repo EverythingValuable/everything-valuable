@@ -98,7 +98,7 @@ export default function Inventory() {
     await refresh("seller-items");
     setSaving(false);
     const ok = changed.length - failed.length;
-    setMsg(failed.length ? { tone: "red", text: `Saved ${ok}. Couldn’t save ${failed.length}: ${failed[0].text}` } : { tone: "green", text: `Saved ${ok} ${ok === 1 ? "lot" : "lots"}.` });
+    setMsg(failed.length ? { tone: "red", text: `Saved ${ok}. Couldn’t save ${failed.length}: ${failed[0].text}` } : { tone: "green", text: `Saved ${ok} ${ok === 1 ? "item" : "items"}.` });
   };
 
   const toggle = (id) => setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -117,7 +117,7 @@ export default function Inventory() {
       if (kind === "publish") {
         const r = await inBatches(base44.functions.invoke, "publishItems", ids, {}, 20, (d, t) => setWorking(`Publishing ${d} of ${t}…`));
         const sk = r.skipped;
-        setMsg({ tone: sk.length ? "amber" : "green", text: `${r.published.length} published${r.scheduled.length ? `, ${r.scheduled.length} scheduled` : ""}.${sk.length ? ` ${sk.length} not ready: ${sk[0].title || "a lot"} (${sk[0].reason}).` : ""}` });
+        setMsg({ tone: sk.length ? "amber" : "green", text: `${r.published.length} published${r.scheduled.length ? `, ${r.scheduled.length} scheduled` : ""}.${sk.length ? ` ${sk.length} not ready: ${sk[0].title || "an item"} (${sk[0].reason}).` : ""}` });
       }
       if (kind === "delete") {
         const r = await inBatches(base44.functions.invoke, "deleteItems", ids, {}, 20, (d, t) => setWorking(`Deleting ${d} of ${t}…`));
@@ -143,7 +143,7 @@ export default function Inventory() {
     const can = list.filter(deletable);
     const keep = list.length - can.length;
     if (!can.length) { setMsg({ tone: "amber", text: "None of these can be deleted: they have bids or have sold." }); return; }
-    const head = can.length === 1 ? `Delete “${can[0].title}”?` : `Delete ${can.length} lots?`;
+    const head = can.length === 1 ? `Delete “${can[0].title}”?` : `Delete ${can.length} items?`;
     if (window.confirm(`${head} This can’t be undone.${keep ? ` ${keep} with bids or a sale will stay.` : ""}`)) act("delete", can);
   };
 
@@ -154,13 +154,13 @@ export default function Inventory() {
       <PageHeader title="Inventory" actions={<><Btn to="/seller/import?from=sheet">Bulk upload</Btn><Btn to="/seller/add" variant="dark">Add items</Btn></>} />
 
       {items.length === 0 ? (
-        <Card><Empty title="Nothing here yet" text="Add one item, bring over the unsold lots from a past sale, or upload a spreadsheet." action={<Btn to="/seller/add" variant="red">Add items</Btn>} /></Card>
+        <Card><Empty title="Nothing here yet" text="Add one item, bring over the unsold items from a past sale, or upload a spreadsheet." action={<Btn to="/seller/add" variant="red">Add items</Btn>} /></Card>
       ) : (
         <>
           {(sales.length > 0) && (
             <div className="flex flex-wrap items-center gap-3">
               <Pills label="Sale" value={activeSale} onChange={setSale}
-                options={[["all", "All lots", items.length], ...sales.map((s) => [s.ref, s.title, s.count]), ...(singles ? [["single", "Single listings", singles]] : [])]} />
+                options={[["all", "All items", items.length], ...sales.map((s) => [s.ref, s.title, s.count]), ...(singles ? [["single", "Single listings", singles]] : [])]} />
               {activeSale !== "all" && activeSale !== "single" && (
                 <button type="button" onClick={() => setShowReserves((v) => !v)} className="ml-auto text-[13px] font-medium text-[#525252] underline-offset-2 hover:underline">
                   {showReserves ? "Close reserves" : "Add reserves from your records"}
@@ -217,14 +217,14 @@ export default function Inventory() {
             )}
 
             {rows.length === 0 ? (
-              <Empty title="No lots match" text="Try another status, sale or search." />
+              <Empty title="No items match" text="Try another status, sale or search." />
             ) : (
               <div className="overflow-x-auto" data-grid>
                 <table className="w-full min-w-[1060px] text-sm">
                   <thead>
                     <tr className="border-y border-[#f0efed] bg-[#fafaf9] text-left text-xs text-[#6b6b6b]">
                       <th scope="col" className="w-10 px-4 py-3"><input type="checkbox" aria-label="Select all shown" checked={allOn} onChange={() => setSelected(allOn ? new Set() : new Set(visible.map((i) => i.id)))} /></th>
-                      <th scope="col" className="px-3 py-3 font-semibold">Lot</th>
+                      <th scope="col" className="px-3 py-3 font-semibold">Item</th>
                       <th scope="col" className="w-[140px] px-3 py-3 font-semibold">Status</th>
                       {FIELDS.map(([f, l]) => <th key={f} scope="col" className="w-[112px] px-3 py-3 text-right font-semibold">{l === "PRI$OMETER price" ? "PRI$OMETER" : l}</th>)}
                       <th scope="col" className="w-[96px] px-3 py-3 text-right font-semibold">High bid</th>

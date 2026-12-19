@@ -53,8 +53,8 @@ function integrations(db, user) {
   return {
     Core: {
       // Sent through Cloudflare Email Service (server/mailer.js) and logged in EmailLog
-      async SendEmail({ to, subject, body, from_name, reply_to, kind }) {
-        const r = await deliver(db, { to, subject, body, from_name, reply_to, kind }, user?.email || 'system');
+      async SendEmail({ to, subject, body, from_name, reply_to, kind, pref }) {
+        const r = await deliver(db, { to, subject, body, from_name, reply_to, kind, pref }, user?.email || 'system');
         return { success: true, ...r };
       },
       async UploadFile() { throw new Error('Server-side uploads are not available in the demo.'); },

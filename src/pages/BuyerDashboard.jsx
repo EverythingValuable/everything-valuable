@@ -7,6 +7,7 @@ import { linesOf } from "@/lib/invoiceMath";
 import ItemCard from "@/components/shared/ItemCard";
 import BuyerProfileForm from "@/components/buyer/BuyerProfileForm";
 import PriceAlertsTab from "@/components/buyer/PriceAlertsTab";
+import ChangePassword from "@/components/shared/ChangePassword";
 import RecommendedItems from "@/components/buyer/RecommendedItems";
 import BuyerMessages, { useMyMessages } from "@/components/buyer/BuyerMessages";
 import ContactSupportModal from "@/components/shared/ContactSupportModal";
@@ -247,7 +248,15 @@ export default function BuyerDashboard() {
     </>
   ) : <Empty title="Nothing saved yet">Tap the heart on any item to keep it here. <Link to="/browse" className="underline">Browse items</Link></Empty>;
 
-  const body = { won: wonSection, bids: bidsSection, saved: savedSection, messages: <BuyerMessages user={user} />, alerts: <PriceAlertsTab userEmail={email} />, account: <BuyerProfileForm user={user} /> }[section];
+  const body = { won: wonSection, bids: bidsSection, saved: savedSection, messages: <BuyerMessages user={user} />, alerts: <PriceAlertsTab userEmail={email} />, account: (
+    <>
+      <BuyerProfileForm user={user} />
+      <section className="mt-12 border-t border-neutral-200 pt-8" aria-labelledby="pw">
+        <h2 id="pw" className="mb-4 text-xl text-neutral-950">Password</h2>
+        <ChangePassword />
+      </section>
+    </>
+  ) }[section];
   const title = SECTIONS.find(([k]) => k === section)[1];
 
   if (!loadingUser && !user) {

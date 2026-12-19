@@ -45,10 +45,15 @@ export function wrap(text, { html = false } = {}) {
 }
 
 // One email. `body` may be plain text or HTML. Never throws: a failed send is logged, not fatal.
-export async function deliver(db, { to, subject, body, kind = null, from_name, reply_to }, by = 'system') {
+export async function deliver(db, { to, subject, body, kind = null, from_name, reply_to, pref = null }, by = 'system') {
   const s = store(db);
   const recipients = [].concat(to || []).map((x) => String(x).trim()).filter(Boolean);
   if (!recipients.length || !subject) return { sent: false, error: 'missing to or subject' };
+  // A seller can switch some emails off in Account. `pref` names the switch (notify_sold, notify_offer, notify_question).
+  if (pref) {
+    const [profile] = await s.filter('SellerProfile', { user_email: recipients[0] });
+    if (profile && profile[pref] === false) return { sent: false, skipped: pref };
+  }
   // A whole HTML page is sent as it is; a fragment (<p>…</p>) or plain text goes in the EV layout
   const html = /<html\b/i.test(String(body || '')) ? String(body) : isHtml(body) ? wrap(body, { html: true }) : wrap(body);
   const text = isHtml(body) ? strip(body) : String(body || '');

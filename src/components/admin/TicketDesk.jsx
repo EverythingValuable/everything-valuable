@@ -40,7 +40,7 @@ function Ticket({ t, onSaved }) {
         <div className="flex flex-wrap items-center gap-2"><Pill tone={tone}>{st}</Pill><Pill>{CATEGORY[t.category] || "Other"}</Pill>{t.priority && t.priority !== "medium" && <Pill tone={PRIORITY[t.priority]?.[1]}>{PRIORITY[t.priority]?.[0]}</Pill>}</div>
         <h2 className="text-lg font-semibold text-neutral-950">{t.subject}</h2>
         <p className="text-sm text-muted-foreground">{t.user_name ? `${t.user_name} · ` : ""}{t.user_email || "no email"} · #{String(t.id).slice(-6).toUpperCase()} · {dayTime(t.created_date)}</p>
-        {t.related_item_id && <p className="text-sm"><Link to={`/item/${t.related_item_id}`} target="_blank" className={linkClass}>Open the lot it's about</Link></p>}
+        {t.related_item_id && <p className="text-sm"><Link to={`/item/${t.related_item_id}`} target="_blank" className={linkClass}>Open the item it's about</Link></p>}
       </header>
 
       <ol className="space-y-3">

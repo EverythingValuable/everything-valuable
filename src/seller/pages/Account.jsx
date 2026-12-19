@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import ChangePassword from "@/components/shared/ChangePassword";
 import { base44 } from "@/api/base44Client";
 import { Btn, Card, Field, INPUT, TEXTAREA, PageHeader, Spinner } from "../ui";
 import { useMe, useProfile } from "../data";
@@ -6,9 +7,9 @@ import { END_TIMES, PHASE_DAYS, PREVIEW_DAYS, daysLabel, timeLabel } from "@/lib
 import { useQueryClient } from "@tanstack/react-query";
 import RichText from "@/components/invoice/RichText";
 
-const SECTIONS = [["profile", "Profile"], ["defaults", "Selling defaults"], ["shipping", "Shipping and terms"], ["invoices", "Invoices"], ["fees", "Fees and payouts"], ["team", "Team"], ["alerts", "Notifications"]];
+const SECTIONS = [["profile", "Profile"], ["defaults", "Selling defaults"], ["shipping", "Shipping and terms"], ["invoices", "Invoices"], ["fees", "Fees and payouts"], ["team", "Team"], ["alerts", "Notifications"], ["password", "Password"]];
 const blankShipper = { name: "", phone: "", email: "" };
-const NOTIFY = [["notify_offer", "An offer comes in under my reserve", true], ["notify_sold", "A lot sells", true], ["notify_question", "A buyer asks a question", true], ["notify_daily", "Daily summary", false]];
+const NOTIFY = [["notify_offer", "An offer comes in under my reserve", true], ["notify_sold", "An item sells", true], ["notify_question", "A buyer asks a question", true], ["notify_daily", "Daily summary", false]];
 
 // LiveAuctioneers' usual steps, used until a seller sets their own
 const DEFAULT_STEPS = [[0, 5], [50, 10], [100, 25], [500, 50], [1000, 100], [2000, 250], [5000, 500], [10000, 1000], [50000, 2500], [100000, 5000]].map(([min, increment]) => ({ min, increment }));
@@ -99,7 +100,7 @@ export default function Account() {
                 {f.logo_url ? <img src={f.logo_url} alt="Your logo" className="h-full w-full object-contain" /> : "Logo"}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <p className="m-0 text-[13px] text-[#525252]">Shown on your storefront and messages. Lot cards never show your name.</p>
+                <p className="m-0 text-[13px] text-[#525252]">Shown on your storefront and messages. Item cards never show your name.</p>
                 <label className="inline-flex h-9 w-fit cursor-pointer items-center rounded-[9px] border border-[#e7e5e4] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#fafaf9] focus-within:ring-2 focus-within:ring-[#171717]">
                   {f.logo_url ? "Replace logo" : "Upload a logo"}<input type="file" accept="image/*" className="sr-only" onChange={(e) => uploadLogo(e.target.files?.[0])} />
                 </label>
@@ -114,14 +115,14 @@ export default function Account() {
                 <Field label="ZIP"><input className={INPUT} value={f.zip} onChange={(e) => set("zip", e.target.value)} autoComplete="postal-code" maxLength={10} /></Field>
               </div>
             </div>
-            <p className="-mt-1 m-0 text-xs text-[#6b6b6b]">City, state and ZIP appear on every lot{place ? ` as “${place}”` : ""}. Your street address only appears on your invoices.</p>
+            <p className="-mt-1 m-0 text-xs text-[#6b6b6b]">City, state and ZIP appear on every item{place ? ` as “${place}”` : ""}. Your street address only appears on your invoices.</p>
             <Field label="About"><textarea className={TEXTAREA} rows={3} value={f.about} onChange={(e) => set("about", e.target.value)} /></Field>
           </Card>
 
           <Card id="defaults" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-defaults">
             <div>
               <h2 id="h-defaults" className="m-0 text-base font-semibold">Selling defaults</h2>
-              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Filled in on every new item and import. You can change them per lot.</p>
+              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Filled in on every new item and import. You can change them per item.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               {[["default_first_bids_hours", "1stBid$ Preview", PREVIEW_DAYS], ["default_phase_2_hours", "Make It Mine", PHASE_DAYS], ["default_prisometer_hours", "PRI$OMETER", PHASE_DAYS]].map(([k, l, list]) => {
@@ -142,7 +143,7 @@ export default function Account() {
             <div className="flex flex-col gap-2">
               <div>
                 <p className="m-0 text-[13px] font-medium text-[#404040]">Bid steps</p>
-                <p className="m-0 mt-0.5 text-xs text-[#6b6b6b]">How much each next bid goes up, based on the current bid. Buyers see this table under the bid buttons. Changes apply to your live lots right away.</p>
+                <p className="m-0 mt-0.5 text-xs text-[#6b6b6b]">How much each next bid goes up, based on the current bid. Buyers see this table under the bid buttons. Changes apply to your live items right away.</p>
               </div>
               <div className="grid max-w-md grid-cols-[1fr_1fr_auto] items-center gap-x-2 gap-y-2 text-[13px]">
                 <span className="text-xs font-medium text-[#6b6b6b]">Current bid from</span><span className="text-xs font-medium text-[#6b6b6b]">Next bid goes up by</span><span />
@@ -161,7 +162,7 @@ export default function Account() {
           <Card id="shipping" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-shipping">
             <div>
               <h2 id="h-shipping" className="m-0 text-base font-semibold">Shipping and terms</h2>
-              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Shown on every lot page and printed on every invoice.</p>
+              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Shown on every item page and printed on every invoice.</p>
             </div>
             <label className="flex items-start gap-2.5 text-sm"><input type="checkbox" className="mt-1" checked={!!f.pickup_available} onChange={(e) => set("pickup_available", e.target.checked)} /><span>Buyers can pick up{f.city ? ` in ${[f.city, f.state].filter(Boolean).join(", ")}` : ""}</span></label>
             {f.pickup_available && <Field label="Pickup details" optional><input className={INPUT} value={f.pickup_details} onChange={(e) => set("pickup_details", e.target.value)} placeholder="By appointment, weekdays 10 to 4" /></Field>}
@@ -241,6 +242,11 @@ export default function Account() {
               </label>
             ))}
             <p className="m-0 mt-2 text-xs text-[#6b6b6b]">Emails go to {me?.email}.</p>
+          </Card>
+
+          <Card id="password" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-password">
+            <h2 id="h-password" className="m-0 text-base font-semibold">Password</h2>
+            <ChangePassword inputClass={INPUT} buttonClass="inline-flex h-10 items-center rounded-[10px] bg-[#171717] px-4 text-sm font-medium text-white hover:bg-black disabled:opacity-40" />
           </Card>
         </div>
       </div>

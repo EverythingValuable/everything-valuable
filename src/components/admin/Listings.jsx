@@ -31,7 +31,7 @@ function TakeDown({ item, onDone }) {
   };
   return (
     <div className="mt-2 space-y-2 rounded-lg border border-red-200 bg-red-50 p-3" onClick={(e) => e.stopPropagation()}>
-      <p className="text-sm">The lot comes off the site, {item.bid_count ? `its ${item.bid_count} bid${item.bid_count === 1 ? " is" : "s are"} cancelled, ` : ""}and the seller{item.bid_count ? " and bidders are" : " is"} emailed. This can't be undone.</p>
+      <p className="text-sm">The item comes off the site, {item.bid_count ? `its ${item.bid_count} bid${item.bid_count === 1 ? " is" : "s are"} cancelled, ` : ""}and the seller{item.bid_count ? " and bidders are" : " is"} emailed. This can't be undone.</p>
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (the seller sees it)" className="h-9 w-full rounded-lg border border-border bg-white px-3 text-sm" autoFocus />
       <div className="flex gap-2">
         <button type="button" className={btnRed} disabled={busy || !reason.trim()} onClick={go}>{busy ? "Taking down…" : "Take it down"}</button>
@@ -65,15 +65,15 @@ export default function Listings() {
         <Stat label="Sold" value={real.filter((i) => i.status === "sold").length} note={money(real.filter((i) => i.status === "sold").reduce((t, i) => t + Number(i.sold_price || 0), 0), false)} />
         <Stat label="Scheduled and drafts" value={real.filter((i) => ["scheduled", "draft"].includes(i.status)).length} />
       </Stats>
-      <p className="text-xs text-muted-foreground">Numbers above leave out test lots.</p>
-      <Toolbar search={q} onSearch={setQ} placeholder="Search title, lot number, maker or seller"
+      <p className="text-xs text-muted-foreground">Numbers above leave out test items.</p>
+      <Toolbar search={q} onSearch={setQ} placeholder="Search title, item number, maker or seller"
         filters={GROUPS.map(([k, l, f]) => [k, l, items.filter(f).length])} filter={group} onFilter={setGroup}
         right={<select value={seller} onChange={(e) => setSeller(e.target.value)} aria-label="Seller" className="h-9 rounded-lg border border-border bg-white px-2 text-sm">
           <option value="">All sellers</option>{sellers.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>} />
       {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : (
-        <Table rows={rows} empty="No lots here." columns={[
-          { key: "lot", label: "Lot", render: (i) => (
+        <Table rows={rows} empty="No items here." columns={[
+          { key: "lot", label: "Item", render: (i) => (
             <div className="flex gap-3">
               {i.images?.[0] ? <img src={i.images[0]} alt="" className="h-14 w-14 shrink-0 rounded object-cover" /> : <div className="h-14 w-14 shrink-0 rounded bg-neutral-100" />}
               <div className="min-w-0">

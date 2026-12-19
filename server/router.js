@@ -21,6 +21,7 @@ import { messageProblem, messageCreated } from './notify.js';
 import { invoicePatchError, invoiceTotals } from './invoices.js';
 import * as classifier from './classify.js';
 
+const SITE_URL = 'https://everythingvaluable.com';
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
 const fail = (status, error) => json({ error }, status);
@@ -128,9 +129,25 @@ export async function handle(request, env, ctx) {
         const first = String(full_name || '').trim().split(/\s+/)[0];
         await deliver(db, {
           to: e, kind: 'welcome', subject: 'Welcome to Everything Valuable',
-          body: `${first ? `Hi ${first},` : 'Hi,'}\n\nYour Everything Valuable account is ready. You can save lots, set price alerts and, once you add a card, bid and use Make It Mine.\n\nStart browsing: ${SITE}/browse\n\nNew here? This explains how lots sell, in a minute: ${SITE}/how-it-works`,
+          body: `${first ? `Hi ${first},` : 'Hi,'}\n\nYour Everything Valuable account is ready. You can save items, set price alerts and, once you add a card, bid and use Make It Mine.\n\nStart browsing: ${SITE}/browse\n\nNew here? This explains how items sell, in a minute: ${SITE}/how-it-works`,
         }, e);
         return json({ ...u, is_test: isTestEmail(e, inbox) }, 200, { 'Set-Cookie': sessionCookie(token, expires) });
+      }
+      // Change password while signed in: needs the current one; other devices are signed out
+      if (action === 'password' && method === 'POST') {
+        if (!user) return fail(401, 'Sign in first');
+        const { current, password } = await readJson(request);
+        if (!(await checkPassword(db, user.email, current || ''))) return fail(400, 'That isn’t your current password.');
+        if (!password || password.length < 8) return fail(400, 'Use a password of at least 8 characters.');
+        if (password === current) return fail(400, 'Choose a password that’s different from your current one.');
+        await setPassword(db, user.email, password);
+        await db.prepare('DELETE FROM sessions WHERE email = ?').bind(user.email).run();
+        const { token, expires } = await createSession(db, user.email);
+        await deliver(db, {
+          to: user.email, kind: 'password_changed', subject: 'Your Everything Valuable password was changed',
+          body: `Your password was just changed, and other devices were signed out.\n\nIf this wasn't you, reset it now: ${SITE_URL}/login and choose "Forgot password?", then write to info@everythingvaluable.com.`,
+        }, user.email);
+        return json({ success: true }, 200, { 'Set-Cookie': sessionCookie(token, expires) });
       }
       if (action === 'logout') {
         await destroySession(db, request);
@@ -197,7 +214,7 @@ export async function handle(request, env, ctx) {
         // A description change after bids: recorded for bidders, who may then withdraw (server/lotChanges.js)
         const { notify, ...extra } = entity === 'Item' ? await recordLotChange(s, cur, clean) : {};
         const saved = await s.update(entity, id, { ...clean, ...extra });
-        if (notify) await notifyLotChange(db, s, saved, notify).catch((e) => console.error('lot change email', e));
+        if (notify) await notifyLotChange(db, s, saved, notify).catch((e) => console.error('item change email', e));
         return json(view(saved));
       }
       if (method === 'DELETE' && id) {
@@ -207,8 +224,8 @@ export async function handle(request, env, ctx) {
           if (!user) return fail(401, 'Sign in first');
           if (entity === 'Item' && cur.seller_email === user.email) {
             return fail(403, ['sold', 'pending_review'].includes(cur.status)
-              ? 'Sold lots and lots waiting on your decision can\'t be deleted.'
-              : 'This lot already has bids, so it can\'t be deleted. Contact Everything Valuable to withdraw it.');
+              ? 'Sold items and items waiting on your decision can\'t be deleted.'
+              : 'This item already has bids, so it can\'t be deleted. Contact Everything Valuable to withdraw it.');
           }
           return fail(403, 'Not allowed');
         }

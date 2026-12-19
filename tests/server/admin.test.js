@@ -102,3 +102,38 @@ test('messages go between a buyer and the item’s seller, with an email; price 
   expect(alerts.map((a) => a.status).sort()).toEqual(['active', 'triggered']);
   expect((await s.all('EmailLog')).filter((m) => m.kind === 'price_alert').length).toBe(1);
 });
+
+test('change password, seller email switches, and the reminder before a preview ends', async () => {
+  const { previewReminders } = await import('../../server/notify.js');
+  const { deliver } = await import('../../server/mailer.js');
+  const s = store(env.DB);
+  // Change password: needs the current one, signs in with the new one after
+  expect((await call('b2', 'POST', 'auth/password', { current: 'wrong', password: 'new-password-9' })).status).toBe(400);
+  expect((await call('b2', 'POST', 'auth/password', { current: 'buyer-password-2', password: 'short' })).status).toBe(400);
+  expect((await call('b2', 'POST', 'auth/password', { current: 'buyer-password-2', password: 'new-password-9' })).data.success).toBe(true);
+  expect((await call('b2', 'GET', 'auth/me')).data.email).toBe('ask@example.com'); // still signed in here
+  expect((await call('x', 'POST', 'auth/login', { email: 'ask@example.com', password: 'buyer-password-2' })).status).toBe(401);
+  expect((await call('x', 'POST', 'auth/login', { email: 'ask@example.com', password: 'new-password-9' })).status).toBe(200);
+  expect((await s.all('EmailLog')).some((m) => m.kind === 'password_changed' && m.to === 'ask@example.com')).toBe(true);
+
+  // A seller who switched "a lot sells" off doesn't get that email; other emails still go
+  const [profile] = await s.filter('SellerProfile', { user_email: 'info@collectivehudson.com' });
+  await s.update('SellerProfile', profile.id, { notify_sold: false });
+  expect((await deliver(env.DB, { to: 'info@collectivehudson.com', subject: 'Sold', body: 'x', pref: 'notify_sold' })).skipped).toBe('notify_sold');
+  expect((await deliver(env.DB, { to: 'info@collectivehudson.com', subject: 'Offer', body: 'x', pref: 'notify_offer' })).skipped).toBeUndefined();
+
+  // Reminder: a day before the preview ends, to the bidder and the saver, never the seller, and only once
+  const now = Date.now(), H = 3600000;
+  const item = await s.create('Item', { title: 'Jade bowl', seller_email: 'info@collectivehudson.com', status: 'first_bids', opening_bid: 100, prisometer_start_price: 900,
+    first_bids_start: new Date(now - 48 * H).toISOString(), first_bids_end: new Date(now + 30 * H).toISOString(), highest_bid: 250, highest_bidder_email: 'ask@example.com' }, 'x');
+  await s.create('Bid', { item_id: item.id, bidder_email: 'ask@example.com', amount: 250, status: 'active' }, 'x');
+  await s.create('WatchlistItem', { item_id: item.id, user_email: 'buyer@example.com' }, 'x');
+  await s.create('WatchlistItem', { item_id: item.id, user_email: 'info@collectivehudson.com' }, 'x');
+  expect(await previewReminders(env.DB, s, now)).toBe(0); // 30 hours out: too early
+  expect(await previewReminders(env.DB, s, now + 7 * H)).toBe(2);
+  expect(await previewReminders(env.DB, s, now + 8 * H)).toBe(0);
+  const mail = (await s.all('EmailLog')).filter((m) => m.kind === 'preview_ending');
+  expect(mail.map((m) => m.to).sort()).toEqual(['ask@example.com', 'buyer@example.com']);
+  expect(mail.find((m) => m.to === 'ask@example.com').body).toContain("You're the high bidder at $250");
+  expect(mail[0].body).toContain('about 23 hours');
+});

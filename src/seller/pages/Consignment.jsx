@@ -35,9 +35,9 @@ export default function Consignment() {
 
   const recordPayout = async (c) => {
     const due = owedLots(c).filter(paidBuyer);
-    if (!due.length) { setMsg({ tone: "amber", text: "Nothing to pay out yet: payouts cover lots whose buyer has paid." }); return; }
+    if (!due.length) { setMsg({ tone: "amber", text: "Nothing to pay out yet: payouts cover items whose buyer has paid." }); return; }
     const total = due.reduce((a, i) => a + (i.sold_price || 0) * (1 - rate(c, i)), 0);
-    if (!window.confirm(`Record a payout of ${money(total)} to ${c.name} for ${due.length} ${due.length === 1 ? "lot" : "lots"}?`)) return;
+    if (!window.confirm(`Record a payout of ${money(total)} to ${c.name} for ${due.length} ${due.length === 1 ? "item" : "items"}?`)) return;
     setBusy(true);
     const at = new Date().toISOString();
     for (const i of due) await base44.entities.Item.update(i.id, { consignor_paid_at: at, consignor_payout_amount: Math.round((i.sold_price || 0) * (1 - rate(c, i)) * 100) / 100 });
@@ -47,7 +47,7 @@ export default function Consignment() {
   };
 
   const statement = (c) => {
-    const rows = [["Lot", "Title", "Status", "Sold for", "Commission %", "Commission", "Consignor gets", "Buyer paid", "Paid out"]];
+    const rows = [["Item", "Title", "Status", "Sold for", "Commission %", "Commission", "Consignor gets", "Buyer paid", "Paid out"]];
     for (const i of lotsOf(c)) {
       const r = rate(c, i), sold = i.status === "sold" ? i.sold_price || 0 : 0;
       rows.push([i.lot_number || "", i.title, i.status, sold || "", Math.round(r * 100), sold ? Math.round(sold * r * 100) / 100 : "", sold ? Math.round(sold * (1 - r) * 100) / 100 : "", paidBuyer(i) ? "Yes" : "No", i.consignor_paid_at ? i.consignor_paid_at.slice(0, 10) : ""]);
@@ -65,7 +65,7 @@ export default function Consignment() {
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
 
       {consignors.length === 0 ? (
-        <Card><Empty title="No consignors yet" text="Add the people and estates you sell for. Then pick them on an item, or assign many lots at once from Inventory." action={<Btn variant="dark" onClick={() => setEdit({})}>Add a consignor</Btn>} /></Card>
+        <Card><Empty title="No consignors yet" text="Add the people and estates you sell for. Then pick them on an item, or assign many items at once from Inventory." action={<Btn variant="dark" onClick={() => setEdit({})}>Add a consignor</Btn>} /></Card>
       ) : (
         <div className="flex flex-wrap items-start gap-6">
           <Card className="flex min-w-0 flex-[1_1_300px] flex-col overflow-hidden">
@@ -81,7 +81,7 @@ export default function Consignment() {
                     <button type="button" onClick={() => setPick(c.id)} aria-current={current?.id === c.id ? "true" : undefined}
                       className={cn("flex w-full items-center gap-3 border-b border-[#f0efed] px-4 py-3 text-left", current?.id === c.id ? "bg-[#f5f5f4]" : "hover:bg-[#fafaf9]")}>
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ece9e4] text-xs font-semibold">{initials(c.name)}</span>
-                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{c.name}</span><span className="block truncate text-xs text-[#6b6b6b]">{n} {n === 1 ? "lot" : "lots"}{c.default_commission_percent != null ? ` · ${c.default_commission_percent}%` : ""}</span></span>
+                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{c.name}</span><span className="block truncate text-xs text-[#6b6b6b]">{n} {n === 1 ? "item" : "items"}{c.default_commission_percent != null ? ` · ${c.default_commission_percent}%` : ""}</span></span>
                       <span className={cn("text-[13px] tabular-nums", o > 0 ? "font-semibold" : "text-[#6b6b6b]")}>{o > 0 ? money(o) : "Paid up"}</span>
                     </button>
                   </li>
@@ -121,7 +121,7 @@ export default function Consignment() {
                     <div className="overflow-x-auto rounded-[10px] border border-[#f0efed]">
                       <table className="w-full min-w-[560px] text-sm">
                         <thead><tr className="bg-[#fafaf9] text-left text-xs text-[#6b6b6b]">
-                          <th scope="col" className="px-4 py-2.5 font-semibold">Lot</th><th scope="col" className="px-3 py-2.5 text-right font-semibold">Sold for</th>
+                          <th scope="col" className="px-4 py-2.5 font-semibold">Item</th><th scope="col" className="px-3 py-2.5 text-right font-semibold">Sold for</th>
                           <th scope="col" className="px-3 py-2.5 text-right font-semibold">Commission</th><th scope="col" className="px-3 py-2.5 text-right font-semibold">Consignor gets</th>
                           <th scope="col" className="px-4 py-2.5 font-semibold">Buyer paid</th>
                         </tr></thead>
@@ -148,7 +148,7 @@ export default function Consignment() {
                 </div>
                 {lots.filter((i) => i.status !== "sold").length > 0 && (
                   <div>
-                    <h3 className="m-0 mb-2 text-sm font-semibold">Their other lots</h3>
+                    <h3 className="m-0 mb-2 text-sm font-semibold">Their other items</h3>
                     <ul className="m-0 flex list-none flex-col gap-1 p-0">
                       {lots.filter((i) => i.status !== "sold").slice(0, 12).map((i) => (
                         <li key={i.id} className="flex items-center gap-3 text-sm"><Link to={`/seller/item/${i.id}`} className="min-w-0 flex-1 truncate hover:underline">{i.title}</Link><StatusChip status={i.status} /></li>
@@ -185,7 +185,7 @@ function ConsignorDialog({ consignor, onClose, onSaved }) {
       <DialogContent className="max-w-md rounded-[14px] font-sans">
         <DialogHeader>
           <DialogTitle className="font-sans text-lg font-semibold">{consignor.id ? "Edit consignor" : "Add a consignor"}</DialogTitle>
-          <DialogDescription className="text-[13px] text-[#6b6b6b]">Only you see this. Buyers never see who consigned a lot.</DialogDescription>
+          <DialogDescription className="text-[13px] text-[#6b6b6b]">Only you see this. Buyers never see who consigned an item.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3.5">
           <Field label="Name"><input className={INPUT} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>

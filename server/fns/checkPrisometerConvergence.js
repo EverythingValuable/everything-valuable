@@ -203,6 +203,7 @@ export default async function handler(req) {
         await base44.asServiceRole.integrations.Core.SendEmail({
           from_name: 'Everything Valuable',
           to: item.seller_email,
+          pref: aboveReserve ? 'notify_sold' : 'notify_offer',
           subject: aboveReserve
             ? `Your Item Sold: ${item.title}`
             : `Offer Below Reserve — Review Needed: ${item.title}`,

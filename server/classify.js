@@ -107,8 +107,8 @@ Answer with JSON only: {"lots":[{"id":"...","category":"...","subcategory":"..."
     },
     {
       role: 'user',
-      content: `Catalog these ${lots.length} lots. Return one entry per lot, using each lot's id.\n\n` + lots.map((l, i) => [
-        `Lot ${i + 1}`,
+      content: `Catalog these ${lots.length} items. Return one entry per item, using each item's id.\n\n` + lots.map((l, i) => [
+        `Item ${i + 1}`,
         `id: ${l.id}`,
         `title: ${l.title}`,
         l.path ? `house category: ${l.path}` : '',

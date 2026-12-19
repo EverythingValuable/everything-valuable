@@ -6,8 +6,8 @@ const LIVE = ['scheduled', 'first_bids', 'buy_now', 'prisometer', 'pending_revie
 
 export async function takeDown(db, s, admin, { id, reason }) {
   const item = await s.get('Item', id);
-  if (!item) return { error: 'Lot not found.' };
-  if (!LIVE.includes(item.status) && item.status !== 'draft') return { error: 'Only a lot that is not sold or ended can be taken down.' };
+  if (!item) return { error: 'Item not found.' };
+  if (!LIVE.includes(item.status) && item.status !== 'draft') return { error: 'Only an item that is not sold or ended can be taken down.' };
   const why = String(reason || '').trim().slice(0, 1000);
   if (!why) return { error: 'Give a reason. The seller sees it.' };
   const now = new Date().toISOString();
@@ -24,8 +24,8 @@ export async function takeDown(db, s, admin, { id, reason }) {
   if (item.seller_email) {
     await deliver(db, {
       to: item.seller_email, kind: 'lot_taken_down',
-      subject: `Your lot was taken down: ${item.title}`,
-      body: `Everything Valuable took down your lot "${item.title}" (${item.ev_id || id}).\n\nReason: ${why}\n\n${bids.length ? `The ${bids.length} bid${bids.length === 1 ? '' : 's'} on it were cancelled and the bidders were told. ` : ''}If you have questions, reply to this email.`,
+      subject: `Your item was taken down: ${item.title}`,
+      body: `Everything Valuable took down your item "${item.title}" (${item.ev_id || id}).\n\nReason: ${why}\n\n${bids.length ? `The ${bids.length} bid${bids.length === 1 ? '' : 's'} on it were cancelled and the bidders were told. ` : ''}If you have questions, reply to this email.`,
     }, admin.email);
   }
   for (const email of [...new Set(bids.map((b) => b.bidder_email).filter(Boolean))]) {

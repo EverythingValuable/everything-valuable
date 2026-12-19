@@ -13,7 +13,7 @@ export default async function handler(req) {
     const user = await base44.auth.me();
     if (!user) return json({ error: 'Sign in first.' }, 401);
     const { ids = [], startAt = null } = await req.json();
-    if (!Array.isArray(ids) || !ids.length) return json({ error: 'Pick at least one lot.' }, 400);
+    if (!Array.isArray(ids) || !ids.length) return json({ error: 'Pick at least one item.' }, 400);
     const now = Date.now();
     if (startAt && Number.isNaN(new Date(startAt).getTime())) return json({ error: 'That start time is not a date.' }, 400);
     const out = { published: [], scheduled: [], skipped: [] };

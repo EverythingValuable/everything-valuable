@@ -32,7 +32,7 @@ const when = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/N
 let chargeCard = async (/* buyerEmail, amount, description */) => ({ ok: false, pending: true });
 export function setCardCharger(fn) { chargeCard = fn; } // for Stripe, and for tests
 
-const send = (base44, to, subject, body) => (to ? base44.asServiceRole.integrations.Core.SendEmail({ from_name: 'Everything Valuable', to, subject, body }).catch(() => {}) : null);
+const send = (base44, to, subject, body, pref) => (to ? base44.asServiceRole.integrations.Core.SendEmail({ from_name: 'Everything Valuable', to, subject, body, pref }).catch(() => {}) : null);
 
 // Test buyers pay with pretend cards (server/testMode.js); everyone else through the real card processor
 async function chargeFor(base44, buyer, amount, description) {
@@ -70,7 +70,7 @@ export async function chargeBuyerFee(base44, item, { price, buyer, how }) {
       + `If the fee isn't paid by then, the sale is cancelled and the item goes back to the seller.`);
     await send(base44, item.seller_email, `Buyer's card declined: "${item.title}"`,
       `"${item.title}" sold for ${money(price)}, but the buyer's card was declined for the service fee. They have until ${when(dueBy)} to update it.\n\n`
-      + `Hold your invoice for now. We'll email you when the fee is paid, or if the sale is cancelled and the lot comes back to you.`);
+      + `Hold your invoice for now. We'll email you when the fee is paid, or if the sale is cancelled and the item comes back to you.`);
     return record;
   }
   // The one "you won" email, whichever way the lot sold
@@ -89,7 +89,7 @@ export async function chargeBuyerFee(base44, item, { price, buyer, how }) {
   if (how === 'make_it_mine' && item.seller_email) {
     await send(base44, item.seller_email, `Sold with Make It Mine: "${item.title}"`,
       `"${item.title}" sold with Make It Mine for ${money(price)}. The buyer's service fee was ${card.ok ? 'charged' : 'recorded'}, and ${money(credit)} is credited on your invoice.\n\n`
-      + `Your invoice draft is ready to send from Invoices in your seller workspace: ${SITE}/seller`);
+      + `Your invoice draft is ready to send from Invoices in your seller workspace: ${SITE}/seller`, 'notify_sold');
   }
   return record;
 }
@@ -129,7 +129,7 @@ export async function expireFees(base44, now = Date.now()) {
       await removeSaleFromInvoices(base44, item.id, f.buyer_email);
     }
     await send(base44, f.seller_email, `Sale cancelled: "${f.item_title}" is back with you`,
-      `The buyer didn't update their card within 48 hours, so the sale of "${f.item_title}" is cancelled. The lot is back under Didn't sell in Results, ready to relist: ${SITE}/seller/results`);
+      `The buyer didn't update their card within 48 hours, so the sale of "${f.item_title}" is cancelled. The item is back under Didn't sell in Results, ready to relist: ${SITE}/seller/results`);
     await send(base44, f.buyer_email, `Your win of "${f.item_title}" was cancelled`,
       `Your card couldn't be charged for the service fee within 48 hours, so the sale of "${f.item_title}" was cancelled.`);
     cancelled++;

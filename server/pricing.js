@@ -28,7 +28,7 @@ const PRICE_FIELDS = ['opening_bid', 'prisometer_start_price', 'reserve_price', 
 export function priceLockError(cur, patch) {
   const touched = PRICE_FIELDS.filter((k) => k in patch && n(patch[k]) !== n(cur[k]));
   if (!touched.length) return null;
-  if (['first_bids', 'buy_now', 'prisometer', 'pending_review', 'sold'].includes(cur.status)) return 'Prices are locked once a lot is live.';
+  if (['first_bids', 'buy_now', 'prisometer', 'pending_review', 'sold'].includes(cur.status)) return 'Prices are locked once an item is live.';
   return null;
 }
 
@@ -36,13 +36,13 @@ export function priceLockError(cur, patch) {
 // nobody has bid and no checkout is running. Publishing, offers and sales go through the server functions.
 export function statusChangeError(cur, patch, now = Date.now()) {
   if (!('status' in patch) || patch.status === cur.status) return null;
-  if (patch.status !== 'draft') return 'Use Publish to put a lot live. Sales and offers are decided on the Results screen.';
+  if (patch.status !== 'draft') return 'Use Publish to put an item live. Sales and offers are decided on the Results screen.';
   if (['scheduled', 'unsold', 'declined'].includes(cur.status)) return null;
   const exp = cur.make_it_mine_expires ? new Date(cur.make_it_mine_expires).getTime() : 0;
   const checkout = cur.make_it_mine_active && exp > now;
   if (['first_bids', 'buy_now', 'prisometer'].includes(cur.status) && !(cur.bid_count > 0) && !(cur.highest_bid > 0) && !checkout) return null;
-  if (['first_bids', 'buy_now', 'prisometer'].includes(cur.status)) return 'This lot already has bids, so it stays live. Contact Everything Valuable to withdraw it.';
-  return 'Sold lots and lots waiting on your decision can’t go back to a draft.';
+  if (['first_bids', 'buy_now', 'prisometer'].includes(cur.status)) return 'This item already has bids, so it stays live. Contact Everything Valuable to withdraw it.';
+  return 'Sold items and items waiting on your decision can’t go back to a draft.';
 }
 
 // The PRI$OMETER's real length for one lot. The seller picks a length (say 3 days); when the
@@ -72,10 +72,10 @@ export function timingChangeError(cur, patch, now = Date.now()) {
     const end = new Date(patch.first_bids_end).getTime();
     if (Number.isNaN(end)) return 'That end date isn’t a date.';
     if (end < now + 3600000) return 'The preview has to end at least an hour from now.';
-    if ((cur.bid_count > 0 || cur.highest_bid > 0) && end < new Date(cur.first_bids_end).getTime()) return 'This lot has bids, so its preview can only be made longer.';
+    if ((cur.bid_count > 0 || cur.highest_bid > 0) && end < new Date(cur.first_bids_end).getTime()) return 'This item has bids, so its preview can only be made longer.';
     if (end - new Date(cur.first_bids_start).getTime() > 120 * 86400000) return 'Keep the preview under four months.';
     return null;
   }
   if (['draft', 'unsold', 'declined'].includes(cur.status) && changed.every((k) => patch[k] == null)) return null;
-  return cur.status === 'scheduled' ? 'Use Update schedule to change when a scheduled lot starts.' : 'These dates can’t be changed once Make It Mine opens.';
+  return cur.status === 'scheduled' ? 'Use Update schedule to change when a scheduled item starts.' : 'These dates can’t be changed once Make It Mine opens.';
 }

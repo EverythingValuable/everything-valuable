@@ -249,7 +249,7 @@ export default function ItemEditor() {
   };
 
   const saveLive = async () => {
-    if (hasBidsNow && !window.confirm("This lot has bids. Bidders will see exactly what you changed in the title, description, maker, date, condition, dimensions or provenance, and anyone who bid before the change can withdraw their bid for 48 hours. A change in the last 24 hours of a stage extends it so 24 hours remain. Save the changes?")) return;
+    if (hasBidsNow && !window.confirm("This item has bids. Bidders will see exactly what you changed in the title, description, maker, date, condition, dimensions or provenance, and anyone who bid before the change can withdraw their bid for 48 hours. A change in the last 24 hours of a stage extends it so 24 hours remain. Save the changes?")) return;
     setBusy("save"); setMsg(null);
     try { await saveNow(); await refresh("seller-items"); setMsg({ tone: "green", text: "Saved." }); }
     catch (e) { setMsg({ tone: "red", text: e.message }); }
@@ -277,7 +277,7 @@ export default function ItemEditor() {
   const lockedPrices = pricesLocked({ status });
   // A live lot nobody has bid on can go back to drafts, where its prices can be changed
   const withdraw = async () => {
-    if (!window.confirm("Take this lot off the site and back to drafts? You can change its prices and publish it again.")) return;
+    if (!window.confirm("Take this item off the site and back to drafts? You can change its prices and publish it again.")) return;
     setBusy("withdraw"); setMsg(null);
     try {
       await base44.entities.Item.update(id, { status: "draft", first_bids_start: null, first_bids_end: null, phase_2_start: null, phase_2_end: null, prisometer_activated_at: null });
@@ -308,7 +308,7 @@ export default function ItemEditor() {
         <div className="min-w-0">
           <p className="m-0 text-[13px] text-[#6b6b6b]"><Link to="/seller/inventory" className="hover:underline">Inventory</Link> / {isNew && !itemId ? "New item" : relist ? "Relist" : "Edit item"}</p>
           <h1 className="m-0 mt-1 truncate text-[30px] font-semibold leading-tight tracking-[-0.02em]">{form.title || "New item"}</h1>
-          {item?.ev_id && <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Item ID <span className="font-medium text-[#404040]">{item.ev_id}</span>{item.lot_number ? ` · LiveAuctioneers lot ${item.lot_number}${item.sale_title ? ` (${item.sale_title})` : ""}` : ""}</p>}
+          {item?.ev_id && <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Item ID <span className="font-medium text-[#404040]">{item.ev_id}</span>{item.lot_number ? ` · LiveAuctioneers item ${item.lot_number}${item.sale_title ? ` (${item.sale_title})` : ""}` : ""}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {status !== "draft" && <StatusChip status={status} />}
@@ -320,8 +320,8 @@ export default function ItemEditor() {
       </header>
 
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
-      {hasBidsNow && <Notice>This lot has bids. If you change its description, bidders see what changed and can withdraw their bids for 48 hours.</Notice>}
-      {status === "pending_review" && <Notice>An offer is waiting on this lot. <Link to="/seller/results" className="font-semibold underline">Decide on Results</Link>.</Notice>}
+      {hasBidsNow && <Notice>This item has bids. If you change its description, bidders see what changed and can withdraw their bids for 48 hours.</Notice>}
+      {status === "pending_review" && <Notice>An offer is waiting on this item. <Link to="/seller/results" className="font-semibold underline">Decide on Results</Link>.</Notice>}
 
       <SectionJump variant="top" sections={sections} />
       <div className="flex flex-wrap items-start gap-6">
@@ -415,7 +415,7 @@ export default function ItemEditor() {
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="s-price">
             <div>
               <h2 id="s-price" className="m-0 text-base font-semibold">Prices</h2>
-              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">{lockedPrices ? (hasBidsNow ? "Prices are locked once a lot is live, and this lot has bids, so it can't be withdrawn." : "Prices are locked once a lot is live. To change them, withdraw the lot to drafts and publish it again.") : `You set all three.${est ? " " + est : ""}`}</p>
+              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">{lockedPrices ? (hasBidsNow ? "Prices are locked once an item is live, and this item has bids, so it can't be withdrawn." : "Prices are locked once an item is live. To change them, withdraw the item to drafts and publish it again.") : `You set all three.${est ? " " + est : ""}`}</p>
               {lockedPrices && LIVE.includes(status) && !hasBidsNow && (
                 <button type="button" disabled={!!busy} onClick={withdraw} className="mt-2 inline-flex h-8 items-center rounded-lg border border-[#d4d4d4] bg-white px-3 text-[13px] font-medium hover:bg-[#fafaf9] disabled:opacity-50">
                   {busy === "withdraw" ? "Withdrawing…" : "Withdraw to drafts"}
@@ -423,7 +423,7 @@ export default function ItemEditor() {
               )}
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Opening bid" hint={lockedOpening && !lockedPrices ? "Locked: this lot has bids." : "Where bidding starts. Buyers see it."}>
+              <Field label="Opening bid" hint={lockedOpening && !lockedPrices ? "Locked: this item has bids." : "Where bidding starts. Buyers see it."}>
                 <input className={hl("opening_bid")} inputMode="numeric" placeholder="$" disabled={lockedOpening} value={form.opening_bid} onChange={(e) => set("opening_bid", e.target.value.replace(/[^0-9.,]/g, ""))} />
               </Field>
               <Field label="PRI$OMETER price" hint="Your asking price. Make It Mine buys at it.">
@@ -459,7 +459,7 @@ export default function ItemEditor() {
                 hasBids={item?.bid_count > 0 || item?.highest_bid > 0}
               />
             ) : (
-              <p className="m-0 text-sm text-[#525252]">{status === "buy_now" ? `Make It Mine is open${item?.phase_2_end ? ` until ${new Date(item.phase_2_end).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}, then the PRI$OMETER runs for about ${daysLabel(form.timing.p3Days)}.` : "The dates are set: this lot is past its preview."}</p>
+              <p className="m-0 text-sm text-[#525252]">{status === "buy_now" ? `Make It Mine is open${item?.phase_2_end ? ` until ${new Date(item.phase_2_end).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}, then the PRI$OMETER runs for about ${daysLabel(form.timing.p3Days)}.` : "The dates are set: this item is past its preview."}</p>
             )}
           </Card>
 
@@ -467,7 +467,7 @@ export default function ItemEditor() {
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="s-ship">
             <h2 id="s-ship" className="m-0 text-base font-semibold">Shipping and pickup</h2>
             <p className="m-0 text-sm text-[#404040]">{shippingSummary(profile, place)} <Link to="/seller/account#shipping" className="text-[#171717] underline underline-offset-2">Change in Account</Link></p>
-            <Field label="Note about this item" optional hint="Shown with your shipping and pickup details on this lot only."><input className={INPUT} value={form.shipping_notes} onChange={(e) => set("shipping_notes", e.target.value)} placeholder="Heavy: needs two people or a crate." /></Field>
+            <Field label="Note about this item" optional hint="Shown with your shipping and pickup details on this item only."><input className={INPUT} value={form.shipping_notes} onChange={(e) => set("shipping_notes", e.target.value)} placeholder="Heavy: needs two people or a crate." /></Field>
           </Card>
 
           {/* Consignment */}
@@ -514,7 +514,7 @@ export default function ItemEditor() {
                 </div>
               </div>
             </div>
-            <p className="m-0 text-xs text-[#6b6b6b]">Lot cards show your city and state, never your name.</p>
+            <p className="m-0 text-xs text-[#6b6b6b]">Item cards show your city and state, never your name.</p>
           </Card>
 
           {editable && (
@@ -548,7 +548,7 @@ export default function ItemEditor() {
                 <dt className="text-[#525252]">Saves</dt><dd className="m-0 tabular-nums">{item.watcher_count || 0}</dd>
                 <dt className="text-[#525252]">Views</dt><dd className="m-0 tabular-nums">{item.view_count || 0}</dd>
               </dl>
-              <a href={`/item/${item.id}`} target="_blank" rel="noreferrer" className="mt-1 text-[13px] font-semibold underline-offset-2 hover:underline">Open the lot page</a>
+              <a href={`/item/${item.id}`} target="_blank" rel="noreferrer" className="mt-1 text-[13px] font-semibold underline-offset-2 hover:underline">Open the item page</a>
             </Card>
           )}
         </aside>
