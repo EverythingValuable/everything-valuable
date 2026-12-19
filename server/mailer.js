@@ -27,8 +27,9 @@ const strip = (html) => String(html || '').replace(/<style[\s\S]*?<\/style>/gi, 
 function linkify(line) {
   return esc(line).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" style="color:#d7381b">$1</a>');
 }
-export function wrap(text) {
-  const paras = String(text || '').trim().split(/\n{2,}/).map((p) => `<p style="margin:0 0 16px;line-height:1.5">${p.split('\n').map(linkify).join('<br>')}</p>`).join('');
+export function wrap(text, { html = false } = {}) {
+  const paras = html ? String(text || '').replace(/<p>/gi, '<p style="margin:0 0 16px;line-height:1.5">')
+    : String(text || '').trim().split(/\n{2,}/).map((p) => `<p style="margin:0 0 16px;line-height:1.5">${p.split('\n').map(linkify).join('<br>')}</p>`).join('');
   return `<!doctype html><html><body style="margin:0;background:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#171717">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f4;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px">
@@ -43,7 +44,8 @@ export async function deliver(db, { to, subject, body, kind = null, from_name, r
   const s = store(db);
   const recipients = [].concat(to || []).map((x) => String(x).trim()).filter(Boolean);
   if (!recipients.length || !subject) return { sent: false, error: 'missing to or subject' };
-  const html = isHtml(body) ? String(body) : wrap(body);
+  // A whole HTML page is sent as it is; a fragment (<p>…</p>) or plain text goes in the EV layout
+  const html = /<html\b/i.test(String(body || '')) ? String(body) : isHtml(body) ? wrap(body, { html: true }) : wrap(body);
   const text = isHtml(body) ? strip(body) : String(body || '');
   let result = { sent: false, logged: true };
   if (transport) {

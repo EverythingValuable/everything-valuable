@@ -1,8 +1,9 @@
 // Inspired by react-hot-toast library
 import { useState, useEffect } from "react";
 
-const TOAST_LIMIT = 20;
-const TOAST_REMOVE_DELAY = 1000000;
+const TOAST_LIMIT = 3;
+const TOAST_REMOVE_DELAY = 400; // removed this soon after closing, so a closed message can never linger
+const TOAST_DURATION = 6000; // closes by itself after six seconds
 
 const actionTypes = {
   ADD_TOAST: "ADD_TOAST",
@@ -111,6 +112,9 @@ function dispatch(action) {
 }
 
 function toast({ ...props }) {
+  // The same message twice in a row (a double click, say) shows once
+  const same = memoryState.toasts.find((t) => t.open !== false && t.title === props.title && t.description === props.description);
+  if (same) return { id: same.id, dismiss: () => dispatch({ type: actionTypes.DISMISS_TOAST, toastId: same.id }), update: () => {} };
   const id = genId();
 
   const update = (props) =>
@@ -125,6 +129,7 @@ function toast({ ...props }) {
   dispatch({
     type: actionTypes.ADD_TOAST,
     toast: {
+      duration: TOAST_DURATION,
       ...props,
       id,
       open: true,

@@ -12,7 +12,7 @@ export default async function handler(req) {
     }
 
     const body = await req.json();
-    const { full_name, email, phone, business_name, seller_type, business_website, address, specialty, message } = body;
+    const { full_name, email, phone, business_name, seller_type, business_website, address, specialty, message, value_range } = body;
 
     if (!full_name || !seller_type) {
       return Response.json({ error: 'Full name and seller type are required.' }, { status: 400 });
@@ -38,6 +38,7 @@ export default async function handler(req) {
       address: address || '',
       specialty: specialty || '',
       message: message || '',
+      value_range: value_range || '',
       application_status: 'pending',
       submitted_at: new Date().toISOString(),
     });
@@ -58,6 +59,14 @@ export default async function handler(req) {
 <p>We'll send you an email as soon as there's an update on your application status.</p>
 <p>— The Everything Valuable Team</p>`,
     });
+
+    // Tell Everything Valuable there's an application to review
+    await base44.asServiceRole.integrations.Core.SendEmail({
+      to: 'info@everythingvaluable.com',
+      kind: 'seller_application_admin',
+      subject: `New seller application: ${full_name}${business_name ? ` (${business_name})` : ''}`,
+      body: `${full_name} applied to sell on Everything Valuable.\n\nAccount: ${user.email}\nType: ${seller_type}${specialty ? `\nSpecialty: ${specialty}` : ''}${value_range ? `\nTypical value: ${value_range}` : ''}${phone ? `\nPhone: ${phone}` : ''}${message ? `\n\nTheir note: ${message}` : ''}\n\nReview it in Admin › Sellers: https://everythingvaluable.com/admin/sellers`,
+    }).catch(() => {});
 
     return Response.json({ success: true, application_id: application.id });
   } catch (error) {

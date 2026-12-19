@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { callFunction } from "@/lib/callFunction";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, ChevronRight, ArrowRight, Check } from "lucide-react";
 
@@ -467,29 +469,63 @@ const VALUE_RANGES = [
 const lineInput = "w-full h-11 bg-transparent border-0 border-b border-neutral-200 focus:outline-none focus:border-neutral-700 text-sm text-neutral-800 placeholder:text-neutral-400 transition-colors";
 
 function ApplyForm() {
+  // Applying needs an account: the application, its emails and the approval all belong to it
+  const { data: me, isLoading: loadingMe } = useQuery({ queryKey: ["me"], queryFn: () => base44.auth.me(), retry: false });
   const [form, setForm] = useState({
     full_name: "", email: "", phone: "", seller_type: "",
     specialty: "", message: "", value_range: "",
   });
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  useEffect(() => { if (me) setForm((f) => ({ ...f, full_name: f.full_name || me.full_name || "", email: me.email })); }, [me]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    await base44.entities.SellerInquiry.create(form);
+    if (!form.seller_type) { setError("Choose a seller type."); return; }
+    setLoading(true); setError("");
+    try {
+      await callFunction("submitSellerApplication", form);
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message);
+    }
     setLoading(false);
-    setSubmitted(true);
   };
 
-  if (submitted) {
+  if (loadingMe) return <div className="py-16" />;
+
+  if (!me) {
+    return (
+      <div className="max-w-xl mx-auto text-center py-12 space-y-5">
+        <h3 className="text-xl font-bold text-neutral-900">Create a free account to apply</h3>
+        <p className="text-sm text-neutral-500 leading-relaxed max-w-sm mx-auto">
+          Your application, our reply and your seller workspace all live on your Everything Valuable account. It takes a minute.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <PrimaryBtn href="/login?next=%2Fsell%23apply">Create an account or sign in <ChevronRight className="w-3.5 h-3.5" /></PrimaryBtn>
+        </div>
+      </div>
+    );
+  }
+
+  if (["seller", "admin", "super_admin"].includes(me.role)) {
+    return (
+      <div className="max-w-xl mx-auto text-center py-12 space-y-5">
+        <h3 className="text-xl font-bold text-neutral-900">You’re already a seller</h3>
+        <PrimaryBtn href="/seller">Go to your seller workspace <ChevronRight className="w-3.5 h-3.5" /></PrimaryBtn>
+      </div>
+    );
+  }
+
+  if (submitted || me.role === "pending_seller") {
     return (
       <div className="max-w-xl mx-auto text-center py-16 space-y-5">
         <CheckCircle2 className="w-10 h-10 text-neutral-900 mx-auto" />
-        <h3 className="text-xl font-bold text-neutral-900">Application Received</h3>
+        <h3 className="text-xl font-bold text-neutral-900">Application received</h3>
         <p className="text-sm text-neutral-500 leading-relaxed max-w-sm mx-auto">
-          Thank you for your interest. Our team will review your application and reach out within two business days.
+          We’ve emailed {me.email} to confirm. Our team reviews applications within two business days and will email you the decision.
         </p>
         <Link to="/browse" className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.15em] uppercase text-neutral-600 hover:text-neutral-900 underline underline-offset-4">
           Explore the Marketplace
@@ -507,14 +543,14 @@ function ApplyForm() {
         </div>
         <div>
           <label className="text-[10px] font-bold tracking-[0.18em] uppercase text-neutral-400 block mb-2">Email Address *</label>
-          <input type="email" className={lineInput} placeholder="you@example.com" value={form.email} onChange={e => set("email", e.target.value)} required />
+          <input type="email" className={cn(lineInput, "text-neutral-500")} value={form.email} readOnly title="Your account email. Emails about your application go here." />
         </div>
         <div>
           <label className="text-[10px] font-bold tracking-[0.18em] uppercase text-neutral-400 block mb-2">Phone</label>
           <input className={lineInput} placeholder="+1 (555) 000-0000" value={form.phone} onChange={e => set("phone", e.target.value)} />
         </div>
         <div>
-          <label className="text-[10px] font-bold tracking-[0.18em] uppercase text-neutral-400 block mb-2">Seller Type</label>
+          <label className="text-[10px] font-bold tracking-[0.18em] uppercase text-neutral-400 block mb-2">Seller Type *</label>
           <select value={form.seller_type} onChange={e => set("seller_type", e.target.value)}
             className="w-full h-11 bg-transparent border-0 border-b border-neutral-200 focus:outline-none focus:border-neutral-700 text-sm text-neutral-800 transition-colors">
             <option value="">Select…</option>
@@ -540,6 +576,7 @@ function ApplyForm() {
           placeholder="Background, notable items you've sold, or what you'd like to list…"
           value={form.message} onChange={e => set("message", e.target.value)} />
       </div>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 pt-2">
         <PrimaryBtn type="submit" disabled={loading}>
           {loading ? "Submitting…" : "Request Seller Approval"} <ChevronRight className="w-3.5 h-3.5" />
