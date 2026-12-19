@@ -76,7 +76,7 @@ export default function AdminSidebar({ open, onToggle }) {
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
+  const isActive = (path) => location.pathname === path || (path !== '/admin' && location.pathname.startsWith(path + '/'));
 
   return (
     <aside className={`w-64 bg-white border-r border-border overflow-y-auto transition-all ${!open ? '-ml-64' : ''}`}>

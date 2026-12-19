@@ -230,7 +230,7 @@ export function Overview() {
         <Stat label="Sold this month" value={money(soldMonth.reduce((s, i) => s + Number(i.sold_price || 0), 0), false)} note={`${soldMonth.length} lots`} />
         <Stat label="Fees this month" value={money(fees.filter((f) => String(f.created_date).startsWith(month)).reduce((s, f) => s + Number(f.amount || 0), 0))} />
         <Stat label="Live lots" value={real.filter((i) => LIVE.includes(i.status)).length} note={`${real.filter((i) => i.status === "first_bids").length} preview · ${real.filter((i) => i.status === "buy_now").length} Make It Mine · ${real.filter((i) => i.status === "prisometer").length} PRI$OMETER`} />
-        <Stat label="Accounts" value={d.users.filter((u) => !d.isTest(u.email)).length} note={`${d.users.filter((u) => u.role === "seller").length} sellers`} />
+        <Stat label="Accounts" value={d.users.filter((u) => !d.isTest(u.email)).length} note={`${d.users.filter((u) => u.role === "seller" && !d.isTest(u.email)).length} sellers`} />
       </Stats>
       <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
         <div className="space-y-6">
