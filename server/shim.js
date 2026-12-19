@@ -3,6 +3,7 @@
 //   base44.auth.me(), base44.entities.X.*, base44.asServiceRole.entities.X.*, base44.integrations.Core.*
 
 import { store } from './store.js';
+import { deliver } from './mailer.js';
 import { canRead, canCreate, canWrite, canDelete, sanitize, stampOwnership } from './permissions.js';
 
 function entityProxy(db, user, asService) {
@@ -49,13 +50,12 @@ function entityProxy(db, user, asService) {
 }
 
 function integrations(db, user) {
-  const s = store(db);
   return {
     Core: {
-      // Emails are kept in an EmailLog table in the demo instead of being sent
-      async SendEmail({ to, subject, body, from_name, reply_to }) {
-        await s.create('EmailLog', { to, subject, body, from_name: from_name || 'Everything Valuable', reply_to: reply_to || null, sent: false }, user?.email || 'system');
-        return { success: true, logged: true };
+      // Sent through Cloudflare Email Service (server/mailer.js) and logged in EmailLog
+      async SendEmail({ to, subject, body, from_name, reply_to, kind }) {
+        const r = await deliver(db, { to, subject, body, from_name, reply_to, kind }, user?.email || 'system');
+        return { success: true, ...r };
       },
       async UploadFile() { throw new Error('Server-side uploads are not available in the demo.'); },
       async InvokeLLM() { throw new Error('AI features are not available in the demo.'); },

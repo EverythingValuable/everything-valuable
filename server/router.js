@@ -9,7 +9,8 @@ import { runTimers } from './timers.js';
 import { classifyLots, fetchFacets } from './classify.js';
 import { readScreenshot } from './screenshot.js';
 import { priceLockError, statusChangeError, timingChangeError } from './pricing.js';
-import { recordLotChange } from './lotChanges.js';
+import { recordLotChange, notifyLotChange } from './lotChanges.js';
+import { deliver, setMailTransport } from './mailer.js';
 import { invoicePatchError, invoiceTotals } from './invoices.js';
 import * as classifier from './classify.js';
 
@@ -31,6 +32,7 @@ export async function handle(request, env, ctx) {
   const db = env.DB;
   if (!db) return fail(500, 'The database is not connected. In Cloudflare, bind a D1 database to this project with the name DB.');
   await ensureSchema(db);
+  setMailTransport(env.MAILER);
 
   const url = new URL(request.url);
   const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -158,8 +160,10 @@ export async function handle(request, env, ctx) {
           return json(view(await s.update(entity, id, { ...clean, ...invoiceTotals({ ...cur, ...clean }) })));
         }
         // A description change after bids: recorded for bidders, who may then withdraw (server/lotChanges.js)
-        const extra = entity === 'Item' ? await recordLotChange(s, cur, clean) : {};
-        return json(view(await s.update(entity, id, { ...clean, ...extra })));
+        const { notify, ...extra } = entity === 'Item' ? await recordLotChange(s, cur, clean) : {};
+        const saved = await s.update(entity, id, { ...clean, ...extra });
+        if (notify) await notifyLotChange(db, s, saved, notify).catch((e) => console.error('lot change email', e));
+        return json(view(saved));
       }
       if (method === 'DELETE' && id) {
         const cur = await s.get(entity, id);
@@ -259,7 +263,14 @@ export async function handle(request, env, ctx) {
       return fail(404, 'Unknown import route');
     }
 
-    // ── emails sent from the browser (kept in EmailLog in the demo) ─
+    // ── a test email, so staff can check sending works (admins only, to their own address) ─
+    if (parts[0] === 'admin' && parts[1] === 'test-email' && method === 'POST') {
+      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      const r = await deliver(db, { to: user.email, subject: 'Test email from Everything Valuable', body: `This is a test from the site, sent ${new Date().toUTCString()}.\n\nIf you can read this, email sending works.`, kind: 'test' }, user.email);
+      return json(r);
+    }
+
+    // ── emails asked for from the browser: logged only, never sent (anyone could write them) ─
     if (parts[0] === 'integrations' && parts[1] === 'SendEmail' && method === 'POST') {
       const { to, subject, body, from_name } = await readJson(request);
       if (!to || String(body || '').length > 20000) return fail(400, 'Bad email');

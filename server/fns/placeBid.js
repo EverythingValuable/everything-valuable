@@ -105,6 +105,17 @@ export default async function handler(req) {
       bid_count: (fresh.bid_count || 0) + 1,
     });
 
+    // Tell the bidder who just lost the lead (best effort)
+    if (fresh.highest_bidder_email && fresh.highest_bidder_email !== user.email) {
+      const link = `https://everythingvaluable.com/item/${item.id}`;
+      await base44.asServiceRole.integrations.Core.SendEmail({
+        to: fresh.highest_bidder_email,
+        kind: 'outbid',
+        subject: `You've been outbid on "${item.title}"`,
+        body: `Someone bid $${amount.toLocaleString('en-US')} on "${item.title}", above your bid of $${Number(fresh.highest_bid || 0).toLocaleString('en-US')}.\n\nBid again on the lot page: ${link}`,
+      }).catch(() => {});
+    }
+
     // Mark the bidders who were passed as outbid (best effort)
     try {
       const active = await base44.asServiceRole.entities.Bid.filter({ item_id: itemId, status: 'active' });

@@ -17,7 +17,7 @@ export const WATCHED = [
 
 export const RETRACT_HOURS = 48;
 export const MIN_STAGE_HOURS_AFTER_CHANGE = 24;
-const MERGE_MINUTES = 30; // edits close together count as one change
+const MERGE_MINUTES = 30; // edits close together are one change on the lot page
 
 const LIVE = ['first_bids', 'buy_now', 'prisometer'];
 const H = 3600000;
@@ -73,17 +73,44 @@ export async function recordLotChange(s, cur, patch, now = Date.now()) {
       else merged.push(c);
     }
     const real = merged.filter((m) => m.before !== m.after);
-    await s.update('LotUpdate', last.id, { changes: real, changed_at: at, retract_until: retractUntil(after, now) });
-  } else {
-    await s.create('LotUpdate', {
+    const updated = await s.update('LotUpdate', last.id, { changes: real, changed_at: at, retract_until: retractUntil(after, now) });
+    // Each save on a live lot is deliberate (the seller confirms it), so followers hear about it
+    return { ...push, description_changed_at: at, notify: real.length ? updated : null };
+  }
+  {
+    const created = await s.create('LotUpdate', {
       item_id: cur.id,
       seller_email: cur.seller_email,
       changes,
       changed_at: at,
       retract_until: retractUntil(after, now),
     }, cur.seller_email || null);
+    return { ...push, description_changed_at: at, notify: created };
   }
-  return { ...push, description_changed_at: at };
+}
+
+// Emails everyone following the lot: bidders (who may withdraw) and those who saved it
+export async function notifyLotChange(db, s, item, update) {
+  const { deliver, lotLink } = await import('./mailer.js');
+  const bids = (await s.filter('Bid', { item_id: item.id })).filter((b) => !['retracted', 'lost'].includes(b.status));
+  const bidders = new Set(bids.map((b) => b.bidder_email).filter(Boolean));
+  const savers = (await s.filter('WatchlistItem', { item_id: item.id })).map((w) => w.user_email).filter(Boolean);
+  const everyone = new Set([...bidders, ...savers]);
+  everyone.delete(item.seller_email);
+  const until = new Date(update.retract_until).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  const what = update.changes.map((c) => `${c.label}\nWas: ${c.before || '(empty)'}\nNow: ${c.after || '(empty)'}`).join('\n\n');
+  for (const to of everyone) {
+    const bid = bidders.has(to);
+    await deliver(db, {
+      to,
+      kind: 'lot_changed',
+      subject: `The description of "${item.title}" changed`,
+      body: `The seller changed the description of a lot you ${bid ? 'bid on' : 'saved'}: "${item.title}".\n\n${what}\n\n`
+        + (bid ? `Because you bid before this change, you can withdraw your bid until ${until}. Open the lot to review it or withdraw: ${lotLink(item.id)}`
+          : `See the lot: ${lotLink(item.id)}`),
+    });
+  }
+  return everyone.size;
 }
 
 // The bids this buyer may still withdraw on this lot: placed before an open change
