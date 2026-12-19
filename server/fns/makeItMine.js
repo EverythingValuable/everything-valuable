@@ -135,6 +135,15 @@ export default async function handler(req) {
         await addSaleToInvoice(base44, item, { price, buyer: user.email, buyerName: user.full_name || '', how: 'make_it_mine' });
         await chargeBuyerFee(base44, item, { price, buyer: user.email, how: 'make_it_mine' });
       }
+      // Under the reserve it's an offer: the buyer waits, the seller decides on Results
+      if (!aboveReserve) {
+        const send = (to, subject, body) => base44.asServiceRole.integrations.Core.SendEmail({ to, subject, body }).catch(() => {});
+        const amount = `$${Number(price).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+        await send(user.email, `Your offer on "${item.title}" is with the seller`,
+          `You pressed Make It Mine on "${item.title}" at ${amount}, which is under the seller's reserve, so it goes to the seller as an offer. We'll email you as soon as they decide. Nothing is charged unless they accept.`);
+        if (item.seller_email) await send(item.seller_email, `Offer below reserve, review needed: "${item.title}"`,
+          `A buyer offered ${amount} on "${item.title}" with Make It Mine, under your reserve. Accept or decline it on Results in your seller workspace: https://everythingvaluable.com/seller/results`);
+      }
       return json({ success: true, aboveReserve, price, ...f });
     }
 

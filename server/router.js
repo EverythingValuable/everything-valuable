@@ -294,7 +294,7 @@ export async function handle(request, env, ctx) {
 
     // ── test accounts: the test inbox setting, and clearing everything test accounts made ─
     if (parts[0] === 'admin' && parts[1] === 'test-inbox') {
-      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      if (!isAdmin(user)) return fail(403, user ? `Only an admin can do this. You're signed in as ${user.email}: sign out and sign in as an admin.` : 'Sign in as an admin first.');
       if (method === 'GET') return json({ inbox });
       if (method === 'POST') {
         const v = String((await readJson(request)).inbox || '').trim().toLowerCase();
@@ -307,19 +307,19 @@ export async function handle(request, env, ctx) {
     }
     // The full end-to-end test (server/testRun.js), run as the signed-in admin
     if (parts[0] === 'admin' && parts[1] === 'full-test' && method === 'POST') {
-      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      if (!isAdmin(user)) return fail(403, user ? `Only an admin can do this. You're signed in as ${user.email}: sign out and sign in as an admin.` : 'Sign in as an admin first.');
       if (!inbox) return fail(400, 'Set a test inbox first.');
       return json(await runFullTest({ db, env, handle, adminCookie: request.headers.get('Cookie') || '' }));
     }
     if (parts[0] === 'admin' && parts[1] === 'clear-test' && method === 'POST') {
-      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      if (!isAdmin(user)) return fail(403, user ? `Only an admin can do this. You're signed in as ${user.email}: sign out and sign in as an admin.` : 'Sign in as an admin first.');
       if (!inbox) return fail(400, 'Set a test inbox first.');
       return json(await clearTestData(db, s, inbox));
     }
 
     // ── a test email, so staff can check sending works (admins only, to their own address) ─
     if (parts[0] === 'admin' && parts[1] === 'test-email' && method === 'POST') {
-      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      if (!isAdmin(user)) return fail(403, user ? `Only an admin can do this. You're signed in as ${user.email}: sign out and sign in as an admin.` : 'Sign in as an admin first.');
       const r = await deliver(db, { to: user.email, subject: 'Test email from Everything Valuable', body: `This is a test from the site, sent ${new Date().toUTCString()}.\n\nIf you can read this, email sending works.`, kind: 'test' }, user.email);
       return json(r);
     }

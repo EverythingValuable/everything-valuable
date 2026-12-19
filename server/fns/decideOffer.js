@@ -54,12 +54,7 @@ export default async function handler(req) {
       pending_offer_amount: null, pending_offer_email: null, make_it_mine_active: false, make_it_mine_expires: null,
     });
     await addSaleToInvoice(base44, item, { price: amount, buyer, how: 'seller_accepted' });
-    // The buyer is told, and charged the fee they agreed to when they bid
-    await base44.asServiceRole.integrations.Core.SendEmail({
-      to: buyer,
-      subject: `The seller accepted your offer on "${title}"`,
-      body: `Good news: the seller accepted your offer of $${amount.toLocaleString('en-US')} on "${title}". A separate email confirms your service fee, and the seller's invoice will follow with payment instructions.`,
-    }).catch(() => {});
+    // The buyer is charged the fee they agreed to when they bid; that email tells them the seller accepted
     await chargeBuyerFee(base44, item, { price: amount, buyer, how: 'accepted_offer' });
     return json({ success: true, status: 'sold', ...f });
   } catch (error) {

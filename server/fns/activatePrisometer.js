@@ -114,28 +114,7 @@ export default async function handler(req) {
           await chargeBuyerFee(base44, item, { price: highestBid, buyer: item.highest_bidder_email, how: 'preview_bid' });
         }
 
-        if (item.highest_bidder_email) {
-          await base44.asServiceRole.integrations.Core.SendEmail({
-            from_name: 'Everything Valuable',
-            to: item.highest_bidder_email,
-            subject: `Congratulations! You won: ${item.title}`,
-            body: evEmail({
-              preheader: `Your bid of $${highestBid.toLocaleString('en-US')} won!`,
-              title: '🎉 Congratulations, You Won!',
-              subtitle: 'Auction Result',
-              bodyHtml: `
-                <div style="background:#f8f6f3;border:1px solid #ede9e3;padding:20px 24px;margin:0 0 24px;">
-                  <p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#999;">Item</p>
-                  <p style="margin:0 0 14px;font-size:16px;font-weight:600;color:#111;">${item.title}</p>
-                  <p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#999;">Your Bid</p>
-                  <p style="margin:0;font-size:22px;font-weight:700;color:#c0392b;">$${highestBid.toLocaleString('en-US')}</p>
-                </div>
-                <p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#555;">Your bid met the PRI$OMETER™ price during the preview phase and the item is yours. The seller will send you an invoice shortly.</p>
-                <a href="https://everythingvaluable.com/buyer" style="display:inline-block;background:#111;color:#fff;text-decoration:none;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:13px 28px;">View My Purchases</a>
-              `,
-            }),
-          });
-        }
+        // The buyer's "you won" email comes from chargeBuyerFee (server/fees.js), with the fee details
 
         if (item.seller_email) {
           await base44.asServiceRole.integrations.Core.SendEmail({

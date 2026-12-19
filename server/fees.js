@@ -73,10 +73,24 @@ export async function chargeBuyerFee(base44, item, { price, buyer, how }) {
       + `Hold your invoice for now. We'll email you when the fee is paid, or if the sale is cancelled and the lot comes back to you.`);
     return record;
   }
-  await send(base44, buyer, `You won "${item.title}"`,
-    `Congratulations, you won "${item.title}" for ${money(price)}.\n\n`
+  // The one "you won" email, whichever way the lot sold
+  const how_ = {
+    preview_bid: `Your bid of ${money(price)} met the PRI$OMETER price during the 1stBid$ Preview, so "${item.title}" is yours.`,
+    prisometer: `The PRI$OMETER came down to your bid of ${money(price)}, so "${item.title}" is yours.`,
+    make_it_mine: `You bought "${item.title}" with Make It Mine for ${money(price)}.`,
+    accepted_offer: `The seller accepted your offer of ${money(price)} on "${item.title}". It's yours.`,
+  }[how] || `You won "${item.title}" for ${money(price)}.`;
+  await send(base44, buyer, how === 'accepted_offer' ? `The seller accepted your offer on "${item.title}"` : `You won "${item.title}"`,
+    `${how_}\n\n`
     + `As agreed when you bid, your card ${card.ok ? 'was charged' : 'will be charged'} Everything Valuable's service fee of ${money(fee)} (10% + $30). `
-    + `${money(credit)} of it is credited toward your purchase, so the seller will invoice you ${money(price - credit)} with their payment instructions.`);
+    + `${money(credit)} of it is credited toward your purchase, so the seller will invoice you ${money(price - credit)} with their payment instructions.\n\n`
+    + `Your purchases: ${SITE}/buyer?view=won`);
+  // A Make It Mine sale has no other email to the seller
+  if (how === 'make_it_mine' && item.seller_email) {
+    await send(base44, item.seller_email, `Sold with Make It Mine: "${item.title}"`,
+      `"${item.title}" sold with Make It Mine for ${money(price)}. The buyer's service fee was ${card.ok ? 'charged' : 'recorded'}, and ${money(credit)} is credited on your invoice.\n\n`
+      + `Your invoice draft is ready to send from Invoices in your seller workspace: ${SITE}/seller`);
+  }
   return record;
 }
 

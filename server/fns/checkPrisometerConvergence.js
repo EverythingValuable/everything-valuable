@@ -164,7 +164,8 @@ export default async function handler(req) {
         await chargeBuyerFee(base44, item, { price: highestBid, buyer: item.highest_bidder_email, how: 'prisometer' });
       }
 
-      if (item.highest_bidder_email) {
+      // Above the reserve the "you won" email comes from chargeBuyerFee (server/fees.js); below it, the offer is under review
+      if (item.highest_bidder_email && !aboveReserve) {
         const itemImageHtml = item.images?.[0]
           ? `<img src="${item.images[0]}" alt="${item.title}" width="100%" style="display:block;max-height:260px;object-fit:cover;margin:0 0 24px;" />`
           : '';

@@ -22,6 +22,11 @@ test('the full test passes every step and sends the emails', async () => {
   expect(failed).toEqual([]);
   console.log(r.data.steps.map((x) => `${x.ok ? 'ok ' : 'XX '} ${x.step} ${x.note}`).join('\n'));
   console.log(r.data.emails.length + ' emails\n' + r.data.emails.map((e) => `${e.to} | ${e.subject}`).join('\n'));
+  // one "you won" email per sale, and the dealer hears about the Make It Mine sale
+  const subj = r.data.emails.map((e) => `${e.to} | ${e.subject}`);
+  expect(subj.filter((x) => /Test lot A/.test(x) && /won/i.test(x)).length).toBe(1);
+  expect(subj.filter((x) => /buyer1.*Test lot C/.test(x) && /(won|accepted)/i.test(x)).length).toBe(1);
+  expect(subj.some((x) => /dealer.*Sold with Make It Mine: "Test lot B/.test(x))).toBe(true);
   // run it twice: it clears its own earlier data first
   const again = await call('POST', 'admin/full-test');
   expect(again.data.steps.filter((x) => !x.ok)).toEqual([]);
