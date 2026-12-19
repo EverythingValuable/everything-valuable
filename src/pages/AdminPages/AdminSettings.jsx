@@ -77,6 +77,61 @@ function TestAccounts() {
   );
 }
 
+// Runs every journey end to end with test accounts, and shows what happened (server/testRun.js)
+function FullTest() {
+  const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
+  const run = async () => {
+    if (!window.confirm('Run the full test? It clears earlier test data, then plays a dealer and five buyers through every journey. About 35 emails go to your test inbox, plus one to info@. Real accounts and lots are not touched.')) return;
+    setBusy(true); setError(''); setReport(null);
+    try { setReport(await ev.request('POST', '/admin/full-test')); }
+    catch (e) { setError(e.message); }
+    setBusy(false);
+  };
+  const passed = report?.steps?.filter((x) => x.ok).length || 0;
+  return (
+    <section className="rounded-xl border border-border bg-card p-5">
+      <h2 className="text-base font-semibold">Full test</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Plays a test dealer and five test buyers through everything: sign-up, application and approval, listing, bidding and outbid,
+        a description change and a withdrawn bid, a preview win, Make It Mine (cancelled, then bought), offers under the reserve
+        (accepted and declined), declined cards (fixed, and left to lapse), invoices sent and paid, and a password reset.
+        Every email is real and goes to your test inbox. Takes about a minute.
+      </p>
+      <button type="button" onClick={run} disabled={busy} className="mt-3 inline-flex h-9 items-center rounded-lg bg-foreground px-3 text-sm font-medium text-background disabled:opacity-50">
+        {busy ? 'Running… (about a minute)' : 'Run the full test'}
+      </button>
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      {report && (
+        <div className="mt-4 space-y-4">
+          <p className={`text-sm font-semibold ${report.ok ? 'text-green-700' : 'text-red-700'}`}>
+            {report.ok ? `All ${passed} steps passed.` : `${passed} of ${report.steps.length} steps passed.`} {report.emails?.length || 0} emails sent{report.emails?.some((e) => !e.sent) ? `, ${report.emails.filter((e) => !e.sent).length} failed` : ''}.
+          </p>
+          <ol className="space-y-1 text-sm">
+            {report.steps.map((x, i) => (
+              <li key={i} className="flex gap-2">
+                <span className={x.ok ? 'text-green-700' : 'text-red-700'}>{x.ok ? '✓' : '✗'}</span>
+                <span>{x.step}{x.note && <span className="text-muted-foreground"> · {x.note}</span>}</span>
+              </li>
+            ))}
+          </ol>
+          {report.emails?.length > 0 && (
+            <details>
+              <summary className="cursor-pointer text-sm font-medium">The {report.emails.length} emails, in order</summary>
+              <ul className="mt-2 space-y-1 text-sm">
+                {report.emails.map((e, i) => (
+                  <li key={i}><span className="text-muted-foreground">{e.to}</span> · {e.subject}{!e.sent && <span className="text-red-700"> · not sent{e.error ? `: ${e.error}` : ''}</span>}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function AdminSettings() {
   return (
     <AdminShell
@@ -86,6 +141,7 @@ export default function AdminSettings() {
       <div className="max-w-2xl space-y-4">
         <EmailCheck />
         <TestAccounts />
+        <FullTest />
       </div>
     </AdminShell>
   );

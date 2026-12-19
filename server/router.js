@@ -14,6 +14,7 @@ import { deliver, setMailTransport, SITE } from './mailer.js';
 import { forgetTestInbox, isTestEmail, testInbox } from './testMode.js';
 import { requestPasswordReset, resetPassword } from './passwordReset.js';
 import { clearTestData } from './testCleanup.js';
+import { runFullTest } from './testRun.js';
 import { invoicePatchError, invoiceTotals } from './invoices.js';
 import * as classifier from './classify.js';
 
@@ -303,6 +304,12 @@ export async function handle(request, env, ctx) {
         forgetTestInbox();
         return json({ inbox: v || null });
       }
+    }
+    // The full end-to-end test (server/testRun.js), run as the signed-in admin
+    if (parts[0] === 'admin' && parts[1] === 'full-test' && method === 'POST') {
+      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      if (!inbox) return fail(400, 'Set a test inbox first.');
+      return json(await runFullTest({ db, env, handle, adminCookie: request.headers.get('Cookie') || '' }));
     }
     if (parts[0] === 'admin' && parts[1] === 'clear-test' && method === 'POST') {
       if (!isAdmin(user)) return fail(403, 'Not allowed');
