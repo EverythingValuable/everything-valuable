@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MapPin, Globe, Instagram, ArrowLeft, Package, ChevronDown, X } from "lucide-react";
@@ -18,8 +18,10 @@ const categoryLabels = {
 };
 
 export default function SellerPublicProfile() {
-  const urlParams = new URLSearchParams(window.location.search);
-  const sellerEmail = urlParams.get("seller");
+  const [params] = useSearchParams();
+  // No seller in the link: show the signed-in seller's own storefront
+  const { data: me, isLoading: loadingMe } = useQuery({ queryKey: ["me"], queryFn: () => base44.auth.me(), retry: false, enabled: !params.get("seller") });
+  const sellerEmail = params.get("seller") || me?.email;
   const [category, setCategory] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
 
@@ -32,11 +34,9 @@ export default function SellerPublicProfile() {
   const { data: items = [], isLoading: loadingItems } = useQuery({
     queryKey: ["seller-items", sellerEmail],
     queryFn: async () => {
-      const [firstBids, prisometer] = await Promise.all([
-        base44.entities.Item.filter({ seller_email: sellerEmail, status: "first_bids" }),
-        base44.entities.Item.filter({ seller_email: sellerEmail, status: "prisometer" }),
-      ]);
-      return [...firstBids, ...prisometer];
+      const lists = await Promise.all(["first_bids", "buy_now", "prisometer"].map((status) =>
+        base44.entities.Item.filter({ seller_email: sellerEmail, status })));
+      return lists.flat();
     },
     enabled: !!sellerEmail,
   });
@@ -63,7 +63,7 @@ export default function SellerPublicProfile() {
     return Array.from(cats).sort();
   }, [items]);
 
-  if (loadingProfile) {
+  if (loadingProfile || (!params.get("seller") && loadingMe)) {
     return (
       <div className="max-w-screen-2xl mx-auto px-4 md:px-6 py-16 animate-pulse space-y-6">
         <div className="h-48 bg-muted rounded-xl" />

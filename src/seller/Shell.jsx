@@ -58,7 +58,7 @@ function Sidebar({ onNavigate }) {
         ))}
       </nav>
       <div className="mt-auto flex flex-col gap-0.5 border-t border-[#e7e5e4] pt-3.5">
-        <Link to="/seller/profile" onClick={onNavigate} className="flex h-9 items-center px-2.5 text-[13px] text-[#525252] no-underline hover:text-[#171717]">View my storefront</Link>
+        <Link to={me?.email ? `/seller/profile?seller=${encodeURIComponent(me.email)}` : "/seller/profile"} onClick={onNavigate} className="flex h-9 items-center px-2.5 text-[13px] text-[#525252] no-underline hover:text-[#171717]">View my storefront</Link>
         <Link to="/" className="flex h-9 items-center px-2.5 text-[13px] text-[#525252] no-underline hover:text-[#171717]">Back to the marketplace</Link>
       </div>
     </aside>
