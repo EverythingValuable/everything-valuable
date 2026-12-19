@@ -17,6 +17,10 @@ export const LOGO_URL = 'https://raw.githubusercontent.com/EverythingValuable/ev
 let transport = null;
 export function setMailTransport(t) { transport = t || null; }
 
+// The full test spaces its emails out, so a burst doesn't teach inbox filters to junk us
+let paceMs = 0, lastSend = 0;
+export function setMailPace(ms) { paceMs = ms || 0; }
+
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const isHtml = (s) => /<(html|body|p|div|table|br|h[1-6]|a)\b/i.test(String(s || ''));
 const strip = (html) => String(html || '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<br\s*\/?>/gi, '\n')
@@ -50,6 +54,9 @@ export async function deliver(db, { to, subject, body, kind = null, from_name, r
   const text = isHtml(body) ? strip(body) : String(body || '');
   let result = { sent: false, logged: true };
   if (transport) {
+    const wait = lastSend + paceMs - Date.now();
+    if (paceMs && wait > 0) await new Promise((r) => setTimeout(r, wait));
+    lastSend = Date.now();
     try {
       const res = await transport.fetch('https://ev-mailer/send', {
         method: 'POST',

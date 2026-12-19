@@ -12,11 +12,17 @@ import { store } from './store.js';
 import { runTimers } from './timers.js';
 import { testInbox } from './testMode.js';
 import { clearTestData } from './testCleanup.js';
+import { setMailPace } from './mailer.js';
 
 const PHOTO = '/media/site/2955b40d6_90013264_Catalog_G4g1RR5nKs.jpg';
 const randomPassword = () => [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(36)).join('');
 
-export async function runFullTest({ db, env, handle, adminCookie }) {
+export async function runFullTest(opts) {
+  setMailPace(2500); // emails go out about 2.5 seconds apart
+  try { return await runSteps(opts); } finally { setMailPace(0); }
+}
+
+async function runSteps({ db, env, handle, adminCookie }) {
   const s = store(db);
   const inbox = await testInbox(s);
   if (!inbox) return { ok: false, steps: [{ step: 'Test inbox', ok: false, note: 'Set a test inbox first.' }] };

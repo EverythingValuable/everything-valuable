@@ -97,10 +97,10 @@ function FullTest() {
         Plays a test dealer and five test buyers through everything: sign-up, application and approval, listing, bidding and outbid,
         a description change and a withdrawn bid, a preview win, Make It Mine (cancelled, then bought), offers under the reserve
         (accepted and declined), declined cards (fixed, and left to lapse), invoices sent and paid, and a password reset.
-        Every email is real and goes to your test inbox. Takes about a minute.
+        Every email is real and goes to your test inbox. Emails go out a couple of seconds apart, so it takes about two minutes.
       </p>
       <button type="button" onClick={run} disabled={busy} className="mt-3 inline-flex h-9 items-center rounded-lg bg-foreground px-3 text-sm font-medium text-background disabled:opacity-50">
-        {busy ? 'Running… (about a minute)' : 'Run the full test'}
+        {busy ? 'Running… (about two minutes)' : 'Run the full test'}
       </button>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
       {report && (
