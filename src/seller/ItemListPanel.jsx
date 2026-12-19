@@ -70,7 +70,7 @@ export default function ItemListPanel({ activeId }) {
             </li>
           );
         })}
-        {!isLoading && rows.length === 0 && <li className="px-2 py-6 text-center text-[13px] text-[#8a8780]">Nothing matches.</li>}
+        {!isLoading && rows.length === 0 && <li className="px-2 py-6 text-center text-[13px] text-[#8a8780]">{items.length ? "Nothing matches." : "Your items will list here."}</li>}
         {rows.length > visible.length && (
           <li className="px-2 pt-2"><button type="button" onClick={() => setShown((s) => s + SHOW)} className="h-8 w-full rounded-lg border border-[#e4e1d8] bg-white text-[13px] font-medium text-[#404040] hover:bg-[#faf9f6]">Show more ({rows.length - visible.length})</button></li>
         )}
