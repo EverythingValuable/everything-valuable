@@ -108,7 +108,7 @@ const WIDE = ["/seller/import", "/seller/inventory"];
 
 export default function SellerShell() {
   return (
-    <RoleGuard allowedRoles={["seller", "admin", "super_admin"]} redirectTo="/seller-access">
+    <RoleGuard allowedRoles={["seller", "admin", "super_admin"]} redirectTo="/sell">
       <ShellInner />
     </RoleGuard>
   );

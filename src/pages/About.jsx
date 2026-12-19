@@ -1,159 +1,54 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { ArrowRight, ChevronDown, Shield, Lock, Award, Globe } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 
-const faqs = [
-  {
-    q: "What is the PRI$OMETER?",
-    a: "The PRI$OMETER is our proprietary, patented descending-price engine. After the 1stBid$ preview period ends, the PRI$OMETER activates at a seller-defined start price and descends over time. When it reaches the highest qualified bid at or above the reserve, the item sells automatically. It's a transparent, fair, and exciting way to discover an item's true market value.",
-  },
-  {
-    q: "What is 1stBid$?",
-    a: "1stBid$ is our preview bidding phase — similar to a traditional auction preview, but digital. Buyers can inspect listings, place competitive bids, and follow items before the PRI$OMETER live phase begins. It builds competitive intelligence and gives buyers time to make informed decisions.",
-  },
-  {
-    q: "What is Make It Mine?",
-    a: "Make It Mine is a premium instant-purchase option available during the PRI$OMETER phase. Click it to secure an item at the current descending price. A transparent service fee applies (10% of price + $30), with 50% of that fee credited back to your final invoice. There's a 60-second confirmation window.",
-  },
-  {
-    q: "Is there a buyer's premium?",
-    a: "No. Everything Valuable has eliminated the traditional buyer's premium entirely. The only fee a buyer may encounter is the transparent service fee when using Make It Mine — and half of that is credited back.",
-  },
-  {
-    q: "How are sellers vetted?",
-    a: "All sellers undergo a verification process before listing on Everything Valuable. We review identity, business credentials, and transaction history to ensure our marketplace maintains the highest standards of trust and quality.",
-  },
-  {
-    q: "What happens if a bid is below reserve?",
-    a: "If the PRI$OMETER descends to the highest bid but that bid is below the seller's hidden reserve, the sale becomes pending seller review. The seller can choose to accept or decline the offer. If declined, no sale occurs.",
-  },
-  {
-    q: "Is shipping insured?",
-    a: "Full-value shipping insurance is available on all transactions. Shipping costs, insurance, taxes, and duties are billed separately from the purchase price and clearly itemized.",
-  },
+const POINTS = [
+  ["The price is on the table", "Every lot shows the seller's asking price from the first day. You can bid under it, wait for it to come down, or pay it and be done."],
+  ["Sellers are approved", "Galleries, auction houses and dealers apply to sell, and we review each one before their lots go up."],
+  ["No buyer's premium", "One service fee when you win, with half credited back on the seller's invoice."],
+  ["You deal with the seller", "You pay the seller directly and arrange pickup or shipping with them, under their terms of sale. Those terms are on every lot."],
 ];
-
-function FAQItem({ faq }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="border-b border-border">
-      <button
-        className="w-full flex items-center justify-between py-5 text-left"
-        onClick={() => setOpen(!open)}
-      >
-        <span className="font-medium text-sm text-foreground pr-4">{faq.q}</span>
-        <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform flex-shrink-0 ${open ? "rotate-180" : ""}`} />
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
-          >
-            <p className="text-sm text-muted-foreground leading-relaxed pb-5">{faq.a}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
 
 export default function About() {
   return (
-    <div>
-      {/* Hero */}
-      <section className="py-20 md:py-28 text-center bg-muted/30 border-b border-border">
-        <div className="max-w-3xl mx-auto px-6">
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">About Us</span>
-          <h1 className="font-serif text-4xl md:text-6xl font-semibold mt-4 text-foreground leading-tight">
-            Redefining Luxury Commerce
-          </h1>
-          <p className="text-muted-foreground mt-6 text-base md:text-lg leading-relaxed max-w-xl mx-auto">
-            Everything Valuable was founded on a simple belief: extraordinary objects deserve 
-            an extraordinary selling experience — one that's transparent, intelligent, and fair.
+    <div className="bg-white">
+      <section className="border-b border-neutral-200">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-16 md:py-24">
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-neutral-900">About Everything Valuable</h1>
+          <p className="mt-4 max-w-2xl text-lg text-neutral-600 leading-relaxed">
+            Everything Valuable is a marketplace for art, antiques, jewelry, watches and design, sold by galleries, auction houses and dealers.
+          </p>
+          <p className="mt-4 max-w-2xl text-neutral-600 leading-relaxed">
+            Auctions make you guess what a piece will go for and then add a premium on top. Fixed-price listings sit until someone blinks. Here a lot opens for bids with its asking price showing, can be bought outright at that price, and then the PRI$OMETER brings the price down until it meets the highest bid.
           </p>
         </div>
       </section>
 
-      {/* Mission */}
-      <section className="py-16 md:py-24">
-        <div className="max-w-5xl mx-auto px-6 grid md:grid-cols-2 gap-12">
-          <div>
-            <h2 className="font-serif text-3xl font-semibold mb-6">Our Mission</h2>
-            <div className="space-y-4 text-sm text-muted-foreground leading-relaxed">
-              <p>
-                The world of art, antiques, and luxury objects has operated on the same model for centuries. 
-                Opaque pricing, hefty buyer's premiums, and limited access have kept the market exclusive — 
-                but not always fair.
-              </p>
-              <p>
-                Everything Valuable changes that. Our proprietary PRI$OMETER™ technology introduces 
-                real-time price discovery that benefits both buyers and sellers. Our 1stBid$™ preview 
-                system builds transparent competition. And our Make It Mine™ feature gives buyers 
-                the power to act decisively.
-              </p>
-              <p>
-                The result? A marketplace where true value emerges naturally, fees are transparent, 
-                and every participant — from seasoned collectors to first-time buyers — feels confident.
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { icon: Shield, title: "Trust First", desc: "Every seller is vetted. Every transaction is protected." },
-              { icon: Lock, title: "Secure by Design", desc: "End-to-end encryption on all payments and data." },
-              { icon: Award, title: "No Buyer's Premium", desc: "We've eliminated the most painful fee in the industry." },
-              { icon: Globe, title: "Global Reach", desc: "Connect with collectors and sellers worldwide." },
-            ].map((item, i) => (
-              <motion.div
-                key={item.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="p-5 rounded-xl bg-muted/50 border border-border"
-              >
-                <item.icon className="w-5 h-5 text-primary mb-3" />
-                <h4 className="font-medium text-sm mb-1">{item.title}</h4>
-                <p className="text-xs text-muted-foreground">{item.desc}</p>
-              </motion.div>
+      <section className="border-b border-neutral-200">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-14">
+          <dl className="grid gap-x-12 gap-y-8 md:grid-cols-2">
+            {POINTS.map(([t, d]) => (
+              <div key={t}>
+                <dt className="font-medium text-neutral-900">{t}</dt>
+                <dd className="mt-1 text-neutral-600 leading-relaxed">{d}</dd>
+              </div>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section className="py-16 md:py-24 bg-muted/30 border-t border-border">
-        <div className="max-w-3xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2 className="font-serif text-3xl md:text-4xl font-semibold">Frequently Asked Questions</h2>
-          </div>
-          <div>
-            {faqs.map((faq, i) => (
-              <FAQItem key={i} faq={faq} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Contact */}
-      <section className="py-16 md:py-24 text-center">
-        <div className="max-w-xl mx-auto px-6">
-          <h2 className="font-serif text-3xl font-semibold">Have Questions?</h2>
-          <p className="text-muted-foreground mt-3 text-sm">
-            Our concierge team is here to help. We're available Monday through Saturday.
+          </dl>
+          <p className="mt-10 text-neutral-600">
+            <Link to="/how-it-works" className="underline underline-offset-2">How it works</Link>, step by step, with answers to common questions. Fees are on the <Link to="/pricing" className="underline underline-offset-2">pricing page</Link>.
           </p>
-          <p className="text-primary font-medium mt-4">concierge@everythingvaluable.com</p>
-          <div className="flex justify-center gap-4 mt-8">
-            <Link to="/browse">
-              <Button className="bg-primary text-primary-foreground hover:bg-primary/90 gap-2 rounded-full px-8 h-11">
-                Explore <ArrowRight className="w-4 h-4" />
-              </Button>
-            </Link>
+        </div>
+      </section>
+
+      <section>
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-14">
+          <h2 className="text-xl font-semibold text-neutral-900">Get in touch</h2>
+          <p className="mt-2 max-w-2xl text-neutral-600 leading-relaxed">
+            Questions about a lot go to its seller, from the lot page. For anything else, write to{" "}
+            <a href="mailto:info@everythingvaluable.com" className="underline underline-offset-2">info@everythingvaluable.com</a>.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to="/browse" className="inline-flex h-11 items-center rounded-lg bg-neutral-900 px-5 text-sm font-medium text-white hover:bg-black">Browse lots</Link>
+            <Link to="/sell" className="inline-flex h-11 items-center rounded-lg border border-neutral-300 px-5 text-sm font-medium text-neutral-900 hover:bg-neutral-50">Sell with us</Link>
           </div>
         </div>
       </section>

@@ -10,9 +10,9 @@ import { ShieldAlert } from "lucide-react";
  * Props:
  *   allowedRoles: string[]  — e.g. ["seller","admin","super_admin"]
  *   fallback: "redirect" | "message"  — default "redirect"
- *   redirectTo: string  — default "/seller-access"
+ *   redirectTo: string  — default "/sell"
  */
-export default function RoleGuard({ children, allowedRoles = [], fallback = "redirect", redirectTo = "/seller-access" }) {
+export default function RoleGuard({ children, allowedRoles = [], fallback = "redirect", redirectTo = "/sell" }) {
   const { data: user, isLoading } = useQuery({
     queryKey: ["me"],
     queryFn: () => base44.auth.me(),

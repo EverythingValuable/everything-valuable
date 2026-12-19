@@ -1,119 +1,100 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { CheckCircle, ArrowRight } from "lucide-react";
-import { motion } from "framer-motion";
+
+// Fees, in the same plain voice as How it works. The numbers here match src/lib/terms.js and server/fees.js.
+const EXAMPLES = [1000, 5000, 20000].map((price) => {
+  const fee = price * 0.1 + 30;
+  return { price, fee, credit: fee / 2, toSeller: price - fee / 2, total: price + fee / 2 };
+});
+const usd = (n) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+
+const BUYERS = [
+  ["One service fee", "10% of the price plus $30, on every lot you win, however you win it."],
+  ["Half comes back", "Half of the fee is taken off the amount you owe the seller."],
+  ["Charged when you win", "The fee goes on your card on file when you win. Nothing is charged for bidding, saving or browsing."],
+  ["You pay the seller for the lot", "The seller sends an invoice and you pay them directly. Shipping and sales tax, if any, are on that invoice."],
+];
+const SELLERS = [
+  ["Free to list", "No listing fee, no monthly fee, no charge for photos or imports."],
+  ["No commission taken from you", "Everything Valuable doesn't take a cut of your sale or hold your money."],
+  ["You give the buyer a credit", "Half of the buyer's service fee comes off your invoice. On a $1,000 sale that's $65, so you invoice $935."],
+  ["You're paid directly", "The buyer pays you, the way you choose to be paid."],
+];
+
+function Column({ title, rows }) {
+  return (
+    <div>
+      <h2 className="text-xl font-semibold text-neutral-900">{title}</h2>
+      <dl className="mt-5 space-y-5">
+        {rows.map(([t, d]) => (
+          <div key={t}>
+            <dt className="font-medium text-neutral-900">{t}</dt>
+            <dd className="mt-1 text-neutral-600 leading-relaxed">{d}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
 
 export default function Pricing() {
   return (
-    <div>
-      <section className="py-20 md:py-28 text-center bg-muted/30 border-b border-border">
-        <div className="max-w-3xl mx-auto px-6">
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Transparent Pricing</span>
-          <h1 className="font-serif text-4xl md:text-6xl font-semibold mt-4 text-foreground">
-            No Buyer's Premium. Ever.
-          </h1>
-          <p className="text-muted-foreground mt-6 text-base md:text-lg leading-relaxed max-w-xl mx-auto">
-            We've eliminated the traditional auction buyer's premium. Our innovative fee structure 
-            is transparent, fair, and designed to benefit both buyers and sellers.
+    <div className="bg-white">
+      <section className="border-b border-neutral-200">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-16 md:py-24">
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-neutral-900">Pricing and fees</h1>
+          <p className="mt-4 max-w-2xl text-lg text-neutral-600 leading-relaxed">
+            No buyer's premium. One service fee of 10% plus $30 when you win, and half of it comes back off the seller's invoice. Listing is free.
           </p>
         </div>
       </section>
 
-      {/* For Buyers */}
-      <section className="py-16 md:py-24">
-        <div className="max-w-5xl mx-auto px-6 grid md:grid-cols-2 gap-12 md:gap-20">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-            <h2 className="font-serif text-3xl font-semibold mb-6">For Buyers</h2>
-            <div className="space-y-4">
-              {[
-                "No buyer's premium on any purchase",
-                "Transparent service fee only on Make It Mine™ purchases",
-                "Service fee formula: 10% of item price + $30 flat",
-                "50% of the service fee is credited back to your final invoice",
-                "Shipping, taxes, and duties billed separately and clearly",
-                "Full buyer protection on every transaction",
-                "Secure, encrypted payment processing",
-              ].map((item, i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <CheckCircle className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                  <span className="text-sm text-muted-foreground">{item}</span>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }}>
-            <h2 className="font-serif text-3xl font-semibold mb-6">For Sellers</h2>
-            <div className="space-y-4">
-              {[
-                "Free listing creation and photo uploads",
-                "Full control over start price, reserve, and timing",
-                "Proprietary PRI$OMETER™ technology finds true value",
-                "1stBid$™ preview builds competitive bidding",
-                "Review and approve below-reserve offers",
-                "Dashboard analytics and performance tracking",
-                "Invoice management and payout support",
-              ].map((item, i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <CheckCircle className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                  <span className="text-sm text-muted-foreground">{item}</span>
-                </div>
-              ))}
-            </div>
-          </motion.div>
+      <section className="border-b border-neutral-200">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-14 grid gap-12 md:grid-cols-2">
+          <Column title="If you're buying" rows={BUYERS} />
+          <Column title="If you're selling" rows={SELLERS} />
         </div>
       </section>
 
-      {/* Fee breakdown visual */}
-      <section className="py-16 md:py-24 bg-foreground text-background">
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <h2 className="font-serif text-3xl md:text-4xl font-semibold mb-4">How the Fee Works</h2>
-          <p className="text-background/60 mb-12 max-w-lg mx-auto text-sm">
-            Our innovative split-fee model ensures fairness. Half the processing fee comes back to you.
-          </p>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              { step: "1", title: "Make It Mine", desc: "Click at the current PRI$OMETER price to secure the item instantly." },
-              { step: "2", title: "Service Fee Charged", desc: "A transparent fee of 10% + $30 is charged upfront. No hidden costs." },
-              { step: "3", title: "50% Credited Back", desc: "Half of the fee is applied as a credit to your final invoice." },
-            ].map((s, i) => (
-              <motion.div
-                key={s.step}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="p-8 rounded-2xl border border-background/10 bg-background/5"
-              >
-                <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center font-serif text-xl font-bold mx-auto mb-4">
-                  {s.step}
-                </div>
-                <h3 className="font-serif text-lg font-semibold mb-2">{s.title}</h3>
-                <p className="text-sm text-background/60">{s.desc}</p>
-              </motion.div>
-            ))}
+      <section className="border-b border-neutral-200 bg-neutral-50">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-14">
+          <h2 className="text-xl font-semibold text-neutral-900">What it comes to</h2>
+          <p className="mt-2 text-neutral-600">Before any shipping or sales tax the seller adds.</p>
+          <div className="mt-6 overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-neutral-200 text-neutral-500">
+                  <th scope="col" className="px-4 py-3 font-medium">Winning price</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-right">Service fee</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-right">Credit on the invoice</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-right">You pay the seller</th>
+                  <th scope="col" className="px-4 py-3 font-medium text-right">Buyer pays in all</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {EXAMPLES.map((e) => (
+                  <tr key={e.price} className="border-b border-neutral-100 last:border-0">
+                    <td className="px-4 py-3 font-medium text-neutral-900">{usd(e.price)}</td>
+                    <td className="px-4 py-3 text-right">{usd(e.fee)}</td>
+                    <td className="px-4 py-3 text-right">−{usd(e.credit)}</td>
+                    <td className="px-4 py-3 text-right">{usd(e.toSeller)}</td>
+                    <td className="px-4 py-3 text-right font-medium text-neutral-900">{usd(e.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+          <p className="mt-4 max-w-2xl text-sm text-neutral-600">
+            If your card is declined for the fee, you have 48 hours to update it before the sale is cancelled. The full rules are in the <Link to="/terms" className="underline underline-offset-2">buying rules</Link>.
+          </p>
         </div>
       </section>
 
-      <section className="py-16 md:py-24 text-center">
-        <div className="max-w-xl mx-auto px-6">
-          <h2 className="font-serif text-3xl font-semibold">Start Today</h2>
-          <p className="text-muted-foreground mt-3 text-sm">
-            Join a marketplace built on transparency and trust.
-          </p>
-          <div className="flex justify-center gap-4 mt-8">
-            <Link to="/browse">
-              <Button className="bg-primary text-primary-foreground hover:bg-primary/90 gap-2 rounded-full px-8 h-11">
-                Browse Now <ArrowRight className="w-4 h-4" />
-              </Button>
-            </Link>
-            <Link to="/seller">
-              <Button variant="outline" className="rounded-full px-8 h-11">Become a Seller</Button>
-            </Link>
-          </div>
+      <section>
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-14 flex flex-wrap items-center gap-3">
+          <Link to="/browse" className="inline-flex h-11 items-center rounded-lg bg-neutral-900 px-5 text-sm font-medium text-white hover:bg-black">Browse lots</Link>
+          <Link to="/sell" className="inline-flex h-11 items-center rounded-lg border border-neutral-300 px-5 text-sm font-medium text-neutral-900 hover:bg-neutral-50">Sell with us</Link>
+          <Link to="/how-it-works" className="ml-1 text-sm text-neutral-600 underline underline-offset-2">How buying works</Link>
         </div>
       </section>
     </div>

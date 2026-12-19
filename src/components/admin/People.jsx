@@ -118,6 +118,7 @@ export default function People({ admins = false }) {
   ];
   const rows = pool.filter((u) => filter === "all" ? true : filter === "admin" ? isAdmin(u) : filter === "suspended" ? ["suspended", "locked"].includes(u.account_status) : filter === "test" ? isTest(u.email) : u.role === filter)
     .filter((u) => matches(q, u.email, u.full_name));
+  const real = users.filter((u) => !isTest(u.email));
   const open = users.find((u) => u.id === openId);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin-all", "User"] });
 
@@ -125,10 +126,10 @@ export default function People({ admins = false }) {
     <div className="space-y-6">
       {!admins && (
         <Stats>
-          <Stat label="Accounts" value={users.length} />
-          <Stat label="Sellers" value={users.filter((u) => u.role === "seller").length} />
-          <Stat label="New in 30 days" value={users.filter((u) => Date.now() - new Date(u.created_date).getTime() < 30 * 86400000).length} />
-          <Stat label="Suspended" value={users.filter((u) => ["suspended", "locked"].includes(u.account_status)).length} tone={users.some((u) => u.account_status === "suspended") ? "warn" : undefined} />
+          <Stat label="Accounts" value={real.length} note={users.length > real.length ? `plus ${users.length - real.length} test accounts` : undefined} />
+          <Stat label="Sellers" value={real.filter((u) => u.role === "seller").length} />
+          <Stat label="New in 30 days" value={real.filter((u) => Date.now() - new Date(u.created_date).getTime() < 30 * 86400000).length} />
+          <Stat label="Suspended" value={real.filter((u) => ["suspended", "locked"].includes(u.account_status)).length} tone={real.some((u) => u.account_status === "suspended") ? "warn" : undefined} />
         </Stats>
       )}
       {admins && (

@@ -20,7 +20,6 @@ import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
 import ResetPassword from './pages/ResetPassword';
 import InvoicePage from './pages/InvoicePage';
-import SellerOnboarding from './pages/SellerOnboarding';
 import SellWithUs from './pages/SellWithUs';
 import SellerPublicProfile from './pages/SellerPublicProfile';
 import AdminDashboardNew from './pages/AdminDashboardNew';
@@ -39,9 +38,7 @@ import AdminRisk from './pages/AdminPages/AdminRisk';
 import AdminActivity from './pages/AdminPages/AdminActivity';
 import AdminSettings from './pages/AdminPages/AdminSettings';
 import AdminRoles from './pages/AdminPages/AdminRoles';
-import SellerAccess from './pages/SellerAccess';
 import Dealers from './pages/Dealers';
-import ItemsNearMe from './pages/ItemsNearMe';
 import Login from './pages/Login';
 import Setup from './pages/Setup';
 
@@ -70,7 +67,7 @@ const AuthenticatedApp = () => {
     <Routes>
       {/* Seller workspace — its own sidebar, no shared Navbar/Footer */}
       {sellerRoutes}
-      <Route path="/seller/onboarding" element={<SellerOnboarding />} />
+      <Route path="/seller/onboarding" element={<Navigate to="/seller" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/setup" element={<Setup />} />
@@ -96,7 +93,6 @@ const AuthenticatedApp = () => {
       {/* Public site — with shared Navbar/Footer */}
       <Route element={<AppLayout />}>
         <Route path="/" element={<Home />} />
-        <Route path="/personal-property" element={<Navigate to="/" replace />} />
         <Route path="/browse" element={<Browse />} />
         <Route path="/item/:id" element={<ProductDetail />} />
         <Route path="/buyer" element={<BuyerDashboard />} />
@@ -117,12 +113,8 @@ const AuthenticatedApp = () => {
         <Route path="/hotspot-manager" element={<HotspotManager />} />
         <Route path="/prisometer-licensing" element={<PrisometerLicensing />} />
         */}
-        <Route path="/real-property/*" element={<Navigate to="/" replace />} />
-        <Route path="/hotspot-manager" element={<Navigate to="/" replace />} />
-        <Route path="/prisometer-licensing" element={<Navigate to="/" replace />} />
-        <Route path="/seller-access" element={<SellerAccess />} />
+        <Route path="/seller-access" element={<Navigate to="/sell" replace />} />
         <Route path="/dealers" element={<Dealers />} />
-        <Route path="/items-near-me" element={<ItemsNearMe />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

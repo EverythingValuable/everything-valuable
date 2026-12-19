@@ -271,6 +271,15 @@ export default function ItemEditor() {
   if (!form) return <Spinner />;
 
   const lockedPrices = pricesLocked({ status });
+  // A live lot nobody has bid on can go back to drafts, where its prices can be changed
+  const withdraw = async () => {
+    if (!window.confirm("Take this lot off the site and back to drafts? You can change its prices and publish it again.")) return;
+    setBusy("withdraw"); setMsg(null);
+    try {
+      await base44.entities.Item.update(id, { status: "draft", first_bids_start: null, first_bids_end: null, phase_2_start: null, phase_2_end: null, prisometer_activated_at: null });
+      window.location.reload();
+    } catch (e) { setMsg({ tone: "red", text: e.message }); setBusy(""); }
+  };
   const lockedOpening = openingLocked({ status, bid_count: item?.bid_count, highest_bid: item?.highest_bid });
   const est = item?.estimated_low || item?.estimated_high ? `Your old estimate was ${money(item.estimated_low)}${item.estimated_high ? `–${money(item.estimated_high)}` : ""}.` : null;
   const subs = SUBCATEGORIES[form.category] || [];
@@ -380,7 +389,12 @@ export default function ItemEditor() {
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="s-price">
             <div>
               <h2 id="s-price" className="m-0 text-base font-semibold">Prices</h2>
-              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">{lockedPrices ? "Prices are locked once a lot is live. To change them, withdraw the lot (only if nobody has bid) and publish it again." : `You set all three.${est ? " " + est : ""}`}</p>
+              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">{lockedPrices ? (hasBidsNow ? "Prices are locked once a lot is live, and this lot has bids, so it can't be withdrawn." : "Prices are locked once a lot is live. To change them, withdraw the lot to drafts and publish it again.") : `You set all three.${est ? " " + est : ""}`}</p>
+              {lockedPrices && LIVE.includes(status) && !hasBidsNow && (
+                <button type="button" disabled={!!busy} onClick={withdraw} className="mt-2 inline-flex h-8 items-center rounded-lg border border-[#d4d4d4] bg-white px-3 text-[13px] font-medium hover:bg-[#fafaf9] disabled:opacity-50">
+                  {busy === "withdraw" ? "Withdrawing…" : "Withdraw to drafts"}
+                </button>
+              )}
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Opening bid" hint={lockedOpening && !lockedPrices ? "Locked: this lot has bids." : "Where bidding starts. Buyers see it."}>

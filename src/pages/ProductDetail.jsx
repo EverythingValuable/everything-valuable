@@ -17,6 +17,7 @@ export default function ProductDetail() {
   });
 
   // Track recently viewed + increment view count
+  useEffect(() => { if (item?.title) document.title = `${item.title} · Everything Valuable`; }, [item?.title]);
   useEffect(() => {
     if (itemId) {
       const stored = localStorage.getItem("recentlyViewed");

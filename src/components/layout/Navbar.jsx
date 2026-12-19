@@ -10,7 +10,6 @@ import { MAIN_CATEGORIES, SUBCATEGORIES } from "@/lib/categoryConfig";
 export default function Navbar() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
 
@@ -75,7 +74,6 @@ export default function Navbar() {
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
   // The old portal landing page (dark, transparent header) is gone; the home page is the marketplace.
   const isLanding = false;
-  const showMarketplaceLinks = isLanding || isPersonalProperty;
 
   const headerClass = isLanding
     ? "absolute top-0 left-0 right-0 z-50 bg-transparent"
@@ -104,24 +102,6 @@ export default function Navbar() {
           Test account: you see test lots, an hour passes in a minute, and cards are pretend (ending 0002 declines).
         </div>
       )}
-      {/* Top utility bar — only shown on non-landing pages */}
-      {!isLanding && (
-        <div className="hidden md:flex items-center justify-between px-8 py-1.5 text-xs text-muted-foreground border-b border-border/50">
-          <div className="flex gap-6">
-            <Link to="/how-it-works" className="hover:text-foreground transition-colors">How It Works</Link>
-            <Link to="/pricing" className="hover:text-foreground transition-colors">Pricing &amp; Fees</Link>
-            <Link to="/about" className="hover:text-foreground transition-colors">About</Link>
-          </div>
-          <div className="flex gap-6">
-            <span>Transparent Fees</span>
-            <span>•</span>
-            <span>Verified Sellers</span>
-            <span>•</span>
-            <span>Seller-Defined Terms</span>
-          </div>
-        </div>
-      )}
-
       {/* Main nav bar */}
       <div className="flex items-center justify-between px-5 md:px-10 h-16 md:h-20">
         <div className="flex items-center gap-8">
@@ -148,42 +128,9 @@ export default function Navbar() {
 
           {/* Desktop nav links */}
           <nav className="hidden md:flex items-center gap-6">
-            <Link to="/browse" className={navLinkClass(location.pathname.startsWith("/browse") && !location.search.includes("status=prisometer"))}>
-              Browse
-            </Link>
-
-            {showMarketplaceLinks && (
-              <Link to="/browse?status=prisometer" className={navLinkClass(false)}>
-                Live Now
-              </Link>
-            )}
-
-            {showMarketplaceLinks && (
-              <CategoriesMegaMenu
-                isLanding={isLanding}
-                navLinkClass={navLinkClass}
-                categoriesOpen={categoriesOpen}
-                setCategoriesOpen={setCategoriesOpen}
-              />
-            )}
-
-            {showMarketplaceLinks && (
-              <Link
-                to="/dealers"
-                className={navLinkClass(location.pathname === "/dealers")}
-              >
-                Dealers
-              </Link>
-            )}
-
-            {showMarketplaceLinks && (
-              <Link
-                to="/items-near-me"
-                className={navLinkClass(location.pathname === "/items-near-me")}
-              >
-                Near Me
-              </Link>
-            )}
+            <Link to="/browse" className={navLinkClass(location.pathname.startsWith("/browse"))}>Browse</Link>
+            <Link to="/dealers" className={navLinkClass(location.pathname === "/dealers")}>Dealers</Link>
+            <Link to="/how-it-works" className={navLinkClass(location.pathname === "/how-it-works")}>How it works</Link>
           </nav>
         </div>
 
@@ -218,7 +165,7 @@ export default function Navbar() {
                   : "border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground"
               }`}
             >
-              {isSeller ? "Seller Dashboard" : "Sell With Us"}
+              {isSeller ? "Seller Dashboard" : "Sell with us"}
             </Button>
           </Link>
 
@@ -232,7 +179,7 @@ export default function Navbar() {
                   : "bg-primary text-primary-foreground hover:bg-primary/90"
               }`}
             >
-              Sign In / Join
+              Sign in
             </button>
           )}
 
@@ -357,12 +304,11 @@ export default function Navbar() {
               <Link to="/browse" className={`block py-3 text-sm font-semibold border-b ${isLanding ? "border-white/15 text-white" : "border-border/50"}`} onClick={() => setMobileOpen(false)}>Browse</Link>
               <Link to="/browse?status=prisometer" className={`block py-3 text-sm font-semibold border-b ${isLanding ? "border-white/15 text-white" : "border-border/50 text-primary"}`} onClick={() => setMobileOpen(false)}>Live Now</Link>
               <Link to="/dealers" className={`block py-3 text-sm font-semibold border-b ${isLanding ? "border-white/15 text-white" : "border-border/50"}`} onClick={() => setMobileOpen(false)}>Dealers</Link>
-              <Link to="/items-near-me" className={`block py-3 text-sm font-semibold border-b ${isLanding ? "border-white/15 text-white" : "border-border/50"}`} onClick={() => setMobileOpen(false)}>Near Me</Link>
               <div className={`pt-3 border-t space-y-2 ${isLanding ? "border-white/15" : "border-border/50"}`}>
-                <Link to="/how-it-works" className={`block py-2 text-sm ${isLanding ? "text-white/70" : "text-muted-foreground"}`} onClick={() => setMobileOpen(false)}>How It Works</Link>
-                <Link to="/pricing" className={`block py-2 text-sm ${isLanding ? "text-white/70" : "text-muted-foreground"}`} onClick={() => setMobileOpen(false)}>Pricing &amp; Fees</Link>
+                <Link to="/how-it-works" className={`block py-2 text-sm ${isLanding ? "text-white/70" : "text-muted-foreground"}`} onClick={() => setMobileOpen(false)}>How it works</Link>
+                <Link to="/pricing" className={`block py-2 text-sm ${isLanding ? "text-white/70" : "text-muted-foreground"}`} onClick={() => setMobileOpen(false)}>Pricing and fees</Link>
                 <Link to={isSeller ? "/seller" : "/sell"} className={`block py-2 text-sm font-semibold ${isLanding ? "text-primary" : "text-primary"}`} onClick={() => setMobileOpen(false)}>
-                  {isSeller ? "Seller Dashboard" : "Sell With Us"}
+                  {isSeller ? "Seller Dashboard" : "Sell with us"}
                 </Link>
                 <Link to="/buyer?view=saves" className={`block py-2 text-sm ${isLanding ? "text-white/70" : "text-muted-foreground"}`} onClick={() => setMobileOpen(false)}>My Saves</Link>
                 <Link to="/buyer?view=won" className={`block py-2 text-sm ${isLanding ? "text-white/70" : "text-muted-foreground"}`} onClick={() => setMobileOpen(false)}>Won Items</Link>
@@ -373,7 +319,7 @@ export default function Navbar() {
                     onClick={() => { base44.auth.redirectToLogin(window.location.href); setMobileOpen(false); }}
                     className="w-full mt-2 h-10 bg-primary text-white text-sm font-bold"
                   >
-                    Sign In / Join
+                    Sign in
                   </button>
                 )}
               </div>
@@ -382,88 +328,6 @@ export default function Navbar() {
         )}
       </AnimatePresence>
     </header>
-  );
-}
-
-function CategoriesMegaMenu({ isLanding, navLinkClass, categoriesOpen, setCategoriesOpen }) {
-  const [hoveredCat, setHoveredCat] = useState(MAIN_CATEGORIES[0].value);
-
-  return (
-    <div
-      className="relative"
-      onMouseEnter={() => setCategoriesOpen(true)}
-      onMouseLeave={() => setCategoriesOpen(false)}
-    >
-      <button className={`flex items-center gap-1 ${navLinkClass(false)}`}>
-        Categories <ChevronDown className="w-3.5 h-3.5" />
-      </button>
-      <AnimatePresence>
-        {categoriesOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 4 }}
-            transition={{ duration: 0.15 }}
-            className="absolute top-full left-0 mt-2 bg-card border border-border rounded-xl shadow-2xl z-50 flex"
-            style={{ minWidth: 520 }}
-          >
-            {/* Left: category list */}
-            <div className="w-52 border-r border-border py-2 shrink-0">
-              {MAIN_CATEGORIES.map((cat) => (
-                <Link
-                  key={cat.value}
-                  to={`/browse?category=${cat.value}`}
-                  onMouseEnter={() => setHoveredCat(cat.value)}
-                  onClick={() => setCategoriesOpen(false)}
-                  className={`flex items-center justify-between px-4 py-2.5 text-sm transition-colors group ${
-                    hoveredCat === cat.value
-                      ? "bg-muted text-foreground font-medium"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                  }`}
-                >
-                  {cat.label}
-                  {SUBCATEGORIES[cat.value] && <ChevronRight className="w-3.5 h-3.5 opacity-40 group-hover:opacity-70" />}
-                </Link>
-              ))}
-              <div className="border-t border-border mt-1 pt-1">
-                <Link
-                  to="/browse"
-                  className="block px-4 py-2.5 text-sm font-semibold text-primary hover:bg-muted transition-colors"
-                  onClick={() => setCategoriesOpen(false)}
-                >
-                  View All Categories
-                </Link>
-              </div>
-            </div>
-
-            {/* Right: subcategories */}
-            <div className="flex-1 py-4 px-4 min-w-0">
-              {hoveredCat && SUBCATEGORIES[hoveredCat] ? (
-                <>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-3 px-1">
-                    {MAIN_CATEGORIES.find(c => c.value === hoveredCat)?.label}
-                  </p>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
-                    {SUBCATEGORIES[hoveredCat].map((sub) => (
-                      <Link
-                        key={sub}
-                        to={`/browse?category=${hoveredCat}&subcategory=${encodeURIComponent(sub)}`}
-                        onClick={() => setCategoriesOpen(false)}
-                        className="block px-1 py-2 text-sm text-muted-foreground hover:text-primary hover:bg-muted/50 rounded transition-colors truncate"
-                      >
-                        {sub}
-                      </Link>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground/50 p-2">Hover a category to see subcategories</p>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
   );
 }
 

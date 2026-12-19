@@ -9,7 +9,7 @@ const navItems = [
   { label: "Browse", icon: Search, path: "/browse" },
   { label: "Live", icon: TrendingDown, path: "/browse?status=prisometer" },
   { label: "Saved", icon: Heart, path: "/buyer?view=saves" },
-  { label: "Sell", icon: Store, path: "/seller-access" },
+  { label: "Sell", icon: Store, path: "/sell" },
 ];
 
 export default function MobileBottomNav() {
@@ -32,7 +32,7 @@ export default function MobileBottomNav() {
 
   const resolvedItems = navItems.map(item => {
     if (item.label === "Sell") {
-      return { ...item, path: isSeller ? "/seller" : "/seller-access" };
+      return { ...item, path: isSeller ? "/seller" : "/sell" };
     }
     return item;
   });

@@ -204,7 +204,7 @@ export default function Dealers() {
             Our Dealers &amp; Sellers
           </h1>
           <p className="text-muted-foreground mt-2 max-w-xl text-sm md:text-base">
-            Shop directly from curated galleries, specialist dealers, and independent collectors — each offering authenticated works across every category.
+            The galleries, auction houses and dealers who sell on Everything Valuable. Each one is reviewed before their lots go up.
           </p>
         </div>
       </div>
@@ -221,7 +221,7 @@ export default function Dealers() {
               Have something valuable to sell?
             </h2>
             <p className="text-sm text-background/70 mt-1 max-w-lg">
-              Our vetted dealers specialize in fine art, antiques, jewelry, and collectibles. Contact any seller below to discuss consignment terms, valuations, and next steps.
+              Some of these sellers take consignments. Contact one below to ask about terms, or apply to sell under your own name.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
@@ -238,9 +238,9 @@ export default function Dealers() {
       <div className="border-b border-border bg-muted/30">
         <div className="max-w-screen-2xl mx-auto px-4 md:px-8 py-6 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
           {[
-            { icon: Search, title: "Find a Specialist", desc: "Browse our directory of verified dealers by specialty, location, or category." },
-            { icon: MessageCircle, title: "Reach Out Directly", desc: "Send a message to discuss consignment terms, request a valuation, or ask questions." },
-            { icon: Star, title: "Sell with Confidence", desc: "Your items are listed through our secure, transparent auction and pricing platform." },
+            { icon: Search, title: "Find a specialist", desc: "Search sellers by name, specialty or location." },
+            { icon: MessageCircle, title: "Ask them directly", desc: "Send a seller a message about consigning or about a lot." },
+            { icon: Star, title: "See how they sell", desc: "Each storefront shows the seller's lots, shipping and terms of sale." },
           ].map(({ icon: Icon, title, desc }) => (
             <div key={title} className="flex flex-col items-center gap-2 px-4">
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
