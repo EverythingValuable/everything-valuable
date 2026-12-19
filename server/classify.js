@@ -119,7 +119,7 @@ Answer with JSON only: {"lots":[{"id":"...","category":"...","subcategory":"..."
   ];
 }
 
-function parseJson(s) {
+export function parseJson(s) {
   if (s && typeof s === 'object') return s;
   const m = String(s || '').match(/\{[\s\S]*\}/);
   try { return m ? JSON.parse(m[0]) : null; } catch { return null; }

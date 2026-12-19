@@ -11,6 +11,7 @@ import { useConsignors, useProfile, useRefresh } from "../data";
 import { LIVE, money, num, openingLocked, priceProblem, pricesLocked, publishProblems, endsLabel } from "../lib";
 import TimingFields, { describeTiming, fromLocalInput, timingFromItem, timingToPlan, toLocalInput } from "../components/TimingFields";
 import { daysLabel } from "@/lib/timing";
+import ScreenshotFill from "../components/ScreenshotFill";
 
 const CONDITIONS = [["excellent", "Excellent"], ["very_good", "Very good"], ["good", "Good"], ["fair", "Fair"], ["as_is", "As is"]];
 const EDITABLE = ["draft", "unsold", "scheduled", "declined"];
@@ -127,6 +128,7 @@ export default function ItemEditor() {
   const [msg, setMsg] = useState(null);
   const [uploads, setUploads] = useState(0);
   const [sorted, setSorted] = useState(false);
+  const [filled, setFilled] = useState(() => new Set()); // fields filled from a screenshot, outlined until edited
   const dragFrom = useRef(null);
 
   useEffect(() => {
@@ -137,7 +139,25 @@ export default function ItemEditor() {
 
   const editable = EDITABLE.includes(status);
   const live = LIVE.includes(status) || ["pending_review", "sold"].includes(status);
-  const set = (k, v) => { setForm((f) => ({ ...f, [k]: v })); setDirty(true); };
+  const set = (k, v) => { setForm((f) => ({ ...f, [k]: v })); setDirty(true); if (filled.has(k)) setFilled((x) => { const n = new Set(x); n.delete(k); return n; }); };
+  const hl = (k, base = INPUT) => cn(base, filled.has(k) && "border-[#d97706] ring-2 ring-[#fde68a]");
+
+  // From "Fill from a screenshot": put what was read into the form. Prices only come from clearly labeled fields.
+  const fillFromScreenshot = ({ fields: f = {}, sort } = {}) => {
+    const next = {};
+    const put = (k, v) => { if (v !== null && v !== undefined && v !== "") next[k] = v; };
+    put("title", f.title); put("description", f.description); put("dimensions", f.dimensions);
+    put("condition_notes", f.condition_notes); put("provenance", f.provenance); put("inventory_number", f.inventory_number);
+    put("maker", f.maker || sort?.maker);
+    if (sort?.category) { put("category", sort.category); put("subcategory", sort.subcategory); }
+    put("period", sort?.period); put("style", sort?.style);
+    if (!pricesLocked({ status })) put("reserve_price", f.reserve ? String(f.reserve) : "");
+    if (!openingLocked({ status, bid_count: item?.bid_count, highest_bid: item?.highest_bid })) put("opening_bid", f.opening_bid ? String(f.opening_bid) : "");
+    setForm((cur) => ({ ...cur, ...next }));
+    setFilled(new Set(Object.keys(next)));
+    setSorted(!!sort?.category);
+    setDirty(true);
+  };
 
   // Drafts save themselves a moment after you stop typing; live lots save when you press Save
   const saveNow = async (f = form) => {
@@ -280,6 +300,7 @@ export default function ItemEditor() {
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-5">
+          {editable && <ScreenshotFill onFill={fillFromScreenshot} />}
           {/* Photos */}
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="s-photos">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -311,16 +332,16 @@ export default function ItemEditor() {
           {/* About */}
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="s-about">
             <h2 id="s-about" className="m-0 text-base font-semibold">About the item</h2>
-            <Field label="Title"><input className={INPUT} value={form.title} onChange={(e) => set("title", e.target.value)} onBlur={sortFromTitle} placeholder="Art Deco Bronze Panther Sculpture" /></Field>
+            <Field label="Title"><input className={hl("title")} value={form.title} onChange={(e) => set("title", e.target.value)} onBlur={sortFromTitle} placeholder="Art Deco Bronze Panther Sculpture" /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Category">
-                <select className={INPUT} value={form.category} onChange={(e) => { set("category", e.target.value); set("subcategory", ""); setSorted(false); }}>
+                <select className={hl("category")} value={form.category} onChange={(e) => { set("category", e.target.value); set("subcategory", ""); setSorted(false); }}>
                   <option value="">Choose…</option>
                   {MAIN_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
               </Field>
               <Field label="Subcategory">
-                <select className={INPUT} value={form.subcategory} onChange={(e) => set("subcategory", e.target.value)} disabled={!subs.length}>
+                <select className={hl("subcategory")} value={form.subcategory} onChange={(e) => set("subcategory", e.target.value)} disabled={!subs.length}>
                   <option value="">Choose…</option>
                   {subs.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
@@ -328,18 +349,18 @@ export default function ItemEditor() {
             </div>
             {sorted && <p className="-mt-2 m-0 text-xs text-[#6b6b6b]">Sorted from your title. Change it if it’s wrong.</p>}
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Maker or artist" optional><input className={INPUT} value={form.maker} onChange={(e) => set("maker", e.target.value)} /></Field>
+              <Field label="Maker or artist" optional><input className={hl("maker")} value={form.maker} onChange={(e) => set("maker", e.target.value)} /></Field>
               <Field label="Period" optional>
-                <select className={INPUT} value={form.period} onChange={(e) => set("period", e.target.value)}>
+                <select className={hl("period")} value={form.period} onChange={(e) => set("period", e.target.value)}>
                   <option value="">Choose…</option>
                   {PERIODS.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
               </Field>
-              <Field label="Style" optional><input className={INPUT} value={form.style} onChange={(e) => set("style", e.target.value)} placeholder="Art Deco" /></Field>
+              <Field label="Style" optional><input className={hl("style")} value={form.style} onChange={(e) => set("style", e.target.value)} placeholder="Art Deco" /></Field>
             </div>
-            <Field label="Description"><textarea className={TEXTAREA} rows={5} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="What it is, who made it, marks and signatures, what makes it special." /></Field>
+            <Field label="Description"><textarea className={hl("description", TEXTAREA)} rows={5} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="What it is, who made it, marks and signatures, what makes it special." /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Dimensions" optional><input className={INPUT} value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} placeholder="9 x 22 x 5 in." /></Field>
+              <Field label="Dimensions" optional><input className={hl("dimensions")} value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} placeholder="9 x 22 x 5 in." /></Field>
               <Field label="Condition" optional>
                 <select className={INPUT} value={form.condition} onChange={(e) => set("condition", e.target.value)}>
                   <option value="">Choose…</option>
@@ -347,9 +368,9 @@ export default function ItemEditor() {
                 </select>
               </Field>
             </div>
-            <Field label="Condition report" optional><textarea className={TEXTAREA} rows={2} value={form.condition_notes} onChange={(e) => set("condition_notes", e.target.value)} placeholder="Wear, repairs, chips, losses" /></Field>
-            <Field label="Provenance" optional><input className={INPUT} value={form.provenance} onChange={(e) => set("provenance", e.target.value)} placeholder="Where it came from" /></Field>
-            <Field label="Your inventory number" optional hint="For your own records. Buyers and invoices show only the Everything Valuable item ID."><input className={INPUT} value={form.inventory_number || ""} onChange={(e) => set("inventory_number", e.target.value)} placeholder="e.g. CH-2291" /></Field>
+            <Field label="Condition report" optional><textarea className={hl("condition_notes", TEXTAREA)} rows={2} value={form.condition_notes} onChange={(e) => set("condition_notes", e.target.value)} placeholder="Wear, repairs, chips, losses" /></Field>
+            <Field label="Provenance" optional><input className={hl("provenance")} value={form.provenance} onChange={(e) => set("provenance", e.target.value)} placeholder="Where it came from" /></Field>
+            <Field label="Your inventory number" optional hint="For your own records. Buyers and invoices show only the Everything Valuable item ID."><input className={hl("inventory_number")} value={form.inventory_number || ""} onChange={(e) => set("inventory_number", e.target.value)} placeholder="e.g. CH-2291" /></Field>
           </Card>
 
           {/* Prices */}
@@ -360,13 +381,13 @@ export default function ItemEditor() {
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Opening bid" hint={lockedOpening && !lockedPrices ? "Locked: this lot has bids." : "Where bidding starts. Buyers see it."}>
-                <input className={INPUT} inputMode="numeric" placeholder="$" disabled={lockedOpening} value={form.opening_bid} onChange={(e) => set("opening_bid", e.target.value.replace(/[^0-9.,]/g, ""))} />
+                <input className={hl("opening_bid")} inputMode="numeric" placeholder="$" disabled={lockedOpening} value={form.opening_bid} onChange={(e) => set("opening_bid", e.target.value.replace(/[^0-9.,]/g, ""))} />
               </Field>
               <Field label="PRI$OMETER price" hint="Your asking price. Make It Mine buys at it.">
                 <input className={INPUT} inputMode="numeric" placeholder="$" disabled={lockedPrices} value={form.prisometer_start_price} onChange={(e) => set("prisometer_start_price", e.target.value.replace(/[^0-9.,]/g, ""))} />
               </Field>
               <Field label="Reserve" hint="The least you’ll take. Never shown.">
-                <input className={INPUT} inputMode="numeric" placeholder="$" disabled={lockedPrices} value={form.reserve_price} onChange={(e) => set("reserve_price", e.target.value.replace(/[^0-9.,]/g, ""))} />
+                <input className={hl("reserve_price")} inputMode="numeric" placeholder="$" disabled={lockedPrices} value={form.reserve_price} onChange={(e) => set("reserve_price", e.target.value.replace(/[^0-9.,]/g, ""))} />
               </Field>
             </div>
             {(open > 0 || price > 0 || reserve > 0) && (

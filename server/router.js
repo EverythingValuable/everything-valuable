@@ -7,6 +7,7 @@ import { FUNCTIONS } from './fns/index.js';
 import { fetchCatalog, fetchDetails, approveLots, refreshImported, applyReserves, listSales } from './importer.js';
 import { runTimers } from './timers.js';
 import { classifyLots, fetchFacets } from './classify.js';
+import { readScreenshot } from './screenshot.js';
 import { priceLockError, statusChangeError, timingChangeError } from './pricing.js';
 import { invoicePatchError, invoiceTotals } from './invoices.js';
 import * as classifier from './classify.js';
@@ -204,6 +205,15 @@ export async function handle(request, env, ctx) {
       if (parts[1] === 'liveauctioneers' && parts[2] === 'details' && method === 'POST') {
         const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^\d+$/.test(x)).slice(0, 40);
         return json(await fetchDetails(ids));
+      }
+      // Fill the single-item form from a screenshot of the seller's own inventory record
+      if (parts[1] === 'screenshot' && method === 'POST') {
+        const r = await readScreenshot(env, body.image);
+        if (r.error) return fail(422, r.error);
+        const f = r.fields;
+        const text = [f.date, f.description].filter(Boolean).join(' ');
+        const sort = f.title ? (await classifyLots(env, [{ id: 'one', title: f.title, text }])).one : null;
+        return json({ fields: f, sort: sort || null });
       }
       // Sort lots into categories, subcategories and periods (Workers AI, with rules as the fallback)
       if (parts[1] === 'classify' && method === 'POST') {
