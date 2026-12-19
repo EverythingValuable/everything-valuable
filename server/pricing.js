@@ -24,12 +24,11 @@ export function publishProblems(lot) {
 }
 
 const PRICE_FIELDS = ['opening_bid', 'prisometer_start_price', 'reserve_price', 'below_reserve_percent'];
-// Prices lock once Make It Mine opens; the opening bid also locks once someone has bid.
+// Prices lock as soon as a lot goes live. To change them, withdraw the lot (only possible with no bids) and publish again.
 export function priceLockError(cur, patch) {
   const touched = PRICE_FIELDS.filter((k) => k in patch && n(patch[k]) !== n(cur[k]));
   if (!touched.length) return null;
-  if (['buy_now', 'prisometer', 'pending_review', 'sold'].includes(cur.status)) return 'Prices are locked once Make It Mine opens.';
-  if (touched.includes('opening_bid') && (cur.bid_count > 0 || cur.highest_bid > 0) && cur.status === 'first_bids') return 'The opening bid is locked: this lot already has bids.';
+  if (['first_bids', 'buy_now', 'prisometer', 'pending_review', 'sold'].includes(cur.status)) return 'Prices are locked once a lot is live.';
   return null;
 }
 

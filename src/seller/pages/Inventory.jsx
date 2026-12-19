@@ -19,7 +19,6 @@ const FIELDS = [["opening_bid", "Opening bid"], ["prisometer_start_price", "PRI$
 function rowNote(item) {
   if (item.status === "pending_review") return { warn: true, text: `Offer of ${money(item.pending_offer_amount || item.highest_bid)} waits for you` };
   if (item.status === "sold") return { text: `Sold through ${howSold(item)}` };
-  if (["buy_now", "prisometer"].includes(item.status)) return { text: "Prices lock once Make It Mine opens" };
   if (item.status === "draft" || item.status === "unsold") {
     const p = publishProblems(item);
     if (p.length) return { warn: true, text: p.join(" · ") };
@@ -27,7 +26,6 @@ function rowNote(item) {
     const p = priceProblem(item);
     if (p) return { warn: true, text: p };
   }
-  if (openingLocked(item) && item.status === "first_bids") return { text: "Opening bid locked: it has bids" };
   return null;
 }
 
@@ -244,10 +242,10 @@ export default function Inventory() {
                         <tr key={item.id} className={cn("border-b border-[#f0efed]", selected.has(item.id) ? "bg-[#fafaf9]" : note?.warn ? "bg-[#fffcf7]" : "")}>
                           <td className="px-4 py-3"><input type="checkbox" checked={selected.has(item.id)} onChange={() => toggle(item.id)} aria-label={`Select ${item.title}`} /></td>
                           <th scope="row" className="px-3 py-3 text-left font-normal">
-                            <div className="flex items-center gap-3">
-                              <Thumb item={item} />
+                            <div className="flex items-center gap-4">
+                              <Link to={`/seller/item/${item.id}`} tabIndex={-1} aria-hidden="true"><Thumb item={item} size={80} /></Link>
                               <span className="min-w-0">
-                                <Link to={`/seller/item/${item.id}`} className="block truncate font-medium text-[#171717] hover:underline">{item.title || "Untitled"}</Link>
+                                <Link to={`/seller/item/${item.id}`} className="line-clamp-2 font-medium text-[#171717] hover:underline">{item.title || "Untitled"}</Link>
                                 <span className={cn("mt-0.5 block truncate text-xs", note?.warn ? "text-[#8a4207]" : "text-[#6b6b6b]")}>{note ? [itemNo(item), note.text].filter(Boolean).join(" · ") : sub}</span>
                               </span>
                             </div>

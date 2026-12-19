@@ -377,7 +377,7 @@ export default function ItemEditor() {
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="s-price">
             <div>
               <h2 id="s-price" className="m-0 text-base font-semibold">Prices</h2>
-              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">{lockedPrices ? "Prices are locked once Make It Mine opens." : `You set all three.${est ? " " + est : ""}`}</p>
+              <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">{lockedPrices ? "Prices are locked once a lot is live. To change them, withdraw the lot (only if nobody has bid) and publish it again." : `You set all three.${est ? " " + est : ""}`}</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Opening bid" hint={lockedOpening && !lockedPrices ? "Locked: this lot has bids." : "Where bidding starts. Buyers see it."}>

@@ -29,9 +29,9 @@ export function publishProblems(lot) {
   return out;
 }
 
-// Prices lock once Make It Mine opens; the opening bid also locks once a preview lot has bids
-export const pricesLocked = (item) => ["buy_now", "prisometer", "pending_review", "sold"].includes(item.status);
-export const openingLocked = (item) => pricesLocked(item) || (item.status === "first_bids" && (item.bid_count > 0 || item.highest_bid > 0));
+// Prices lock as soon as a lot goes live
+export const pricesLocked = (item) => ["first_bids", "buy_now", "prisometer", "pending_review", "sold"].includes(item.status);
+export const openingLocked = pricesLocked;
 
 export const STATUS = {
   draft: { label: "Draft", tone: "draft" },

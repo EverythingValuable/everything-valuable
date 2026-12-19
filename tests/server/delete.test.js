@@ -34,7 +34,9 @@ test("sellers only move a lot back to a draft by hand, and prices lock when Make
   expect(statusChangeError(lot({ status: "unsold" }), { status: "draft" })).toBeNull();
   expect(priceLockError(lot({ status: "buy_now", reserve_price: 100 }), { reserve_price: 90 })).toBeTruthy();
   expect(priceLockError(lot({ bid_count: 1, opening_bid: 20 }), { opening_bid: 30 })).toBeTruthy();
-  expect(priceLockError(lot({ bid_count: 1, opening_bid: 20, reserve_price: 50 }), { reserve_price: 60 })).toBeNull();
+  expect(priceLockError(lot({ bid_count: 1, opening_bid: 20, reserve_price: 50 }), { reserve_price: 60 })).toBeTruthy();
+  expect(priceLockError(lot({ status: "first_bids", reserve_price: 50 }), { reserve_price: 60 })).toBeTruthy();
+  expect(priceLockError(lot({ status: "scheduled", reserve_price: 50 }), { reserve_price: 60 })).toBeNull();
   expect(priceLockError(lot({ status: "buy_now", reserve_price: 100 }), { reserve_price: "100" })).toBeNull();
 });
 
