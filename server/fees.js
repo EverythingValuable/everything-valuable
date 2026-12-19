@@ -14,6 +14,8 @@
 // awaiting card processing. Connecting Stripe means filling in chargeCard(); nothing else changes.
 
 import { removeSaleFromInvoices } from './invoices.js';
+import { hourMs } from '../src/lib/timing.js';
+import { isTestEmail, pretendCharge, settingsVia, testInbox } from './testMode.js';
 
 export const FEE_WINDOW_MS = 48 * 3600000;
 const SITE = 'https://everythingvaluable.com';
@@ -32,15 +34,24 @@ export function setCardCharger(fn) { chargeCard = fn; } // for Stripe, and for t
 
 const send = (base44, to, subject, body) => (to ? base44.asServiceRole.integrations.Core.SendEmail({ from_name: 'Everything Valuable', to, subject, body }).catch(() => {}) : null);
 
+// Test buyers pay with pretend cards (server/testMode.js); everyone else through the real card processor
+async function chargeFor(base44, buyer, amount, description) {
+  if (isTestEmail(buyer, await testInbox(settingsVia(base44)))) {
+    const [profile] = await base44.asServiceRole.entities.BuyerProfile.filter({ user_email: buyer });
+    return pretendCharge(profile);
+  }
+  return chargeCard(buyer, amount, description);
+}
+
 export async function chargeBuyerFee(base44, item, { price, buyer, how }) {
   if (!buyer || !(price > 0)) return null;
   const existing = await base44.asServiceRole.entities.FeeCharge.filter({ item_id: item.id });
   const live = existing.find((f) => f.status !== 'void');
   if (live) return live;
   const { fee, credit } = feeFor(price);
-  const card = await chargeCard(buyer, fee, `Service fee: ${item.title}`);
+  const card = await chargeFor(base44, buyer, fee, `Service fee: ${item.title}`);
   const failed = !card.ok && !card.pending;
-  const dueBy = failed ? Date.now() + FEE_WINDOW_MS : null;
+  const dueBy = failed ? Date.now() + FEE_WINDOW_MS * hourMs(item) / 3600000 : null;
   const record = await base44.asServiceRole.entities.FeeCharge.create({
     item_id: item.id, item_title: item.title, buyer_email: buyer, seller_email: item.seller_email,
     sale_price: price, amount: fee, credit_to_buyer: credit, how,
@@ -75,7 +86,7 @@ export async function retryFees(base44, buyerEmail) {
   const now = Date.now();
   for (const f of await base44.asServiceRole.entities.FeeCharge.filter({ buyer_email: buyerEmail, status: 'failed' })) {
     if (f.due_by && new Date(f.due_by).getTime() <= now) continue;
-    const card = await chargeCard(buyerEmail, f.amount, `Service fee: ${f.item_title}`);
+    const card = await chargeFor(base44, buyerEmail, f.amount, `Service fee: ${f.item_title}`);
     if (!card.ok) { out.still_failing++; await base44.asServiceRole.entities.FeeCharge.update(f.id, { error: card.error || 'Declined' }); continue; }
     await base44.asServiceRole.entities.FeeCharge.update(f.id, { status: 'charged', charge_id: card.id || null, error: null, paid_at: new Date().toISOString() });
     await base44.asServiceRole.entities.Item.update(f.item_id, { fee_status: 'charged', fee_due_by: null });

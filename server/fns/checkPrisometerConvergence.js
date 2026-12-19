@@ -1,5 +1,6 @@
 // Ported from base44/functions/checkPrisometerConvergence/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
+import { hourMs } from '../../src/lib/timing.js';
 import { chargeBuyerFee } from '../fees.js';
 import { addSaleToInvoice } from '../invoices.js';
 import { pickRunHours, runHours } from '../pricing.js';
@@ -85,7 +86,7 @@ export default async function handler(req) {
       const reservePrice = item.reserve_price || startPrice * 0.5;
       const belowPercent = item.below_reserve_percent || 10;
       const floorPrice = reservePrice * (1 - belowPercent / 100);
-      const durationMs = runHours(item) * 3600000;
+      const durationMs = runHours(item) * hourMs(item);
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / durationMs, 1);
       const calculatedPrice = startPrice - (startPrice - floorPrice) * progress;

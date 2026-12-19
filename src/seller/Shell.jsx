@@ -68,6 +68,7 @@ function Sidebar({ onNavigate }) {
 function ShellInner() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const { data: me } = useMe();
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
   return (
     <div className="flex min-h-screen bg-[#f5f5f4] font-sans text-[#171717]">
@@ -84,6 +85,11 @@ function ShellInner() {
         </div>
       )}
       <div className="min-w-0 flex-1">
+        {me?.is_test && (
+          <div className="bg-amber-100 px-4 py-1 text-center text-xs font-medium text-amber-900">
+            Test account: your lots are only seen by test accounts, and they run fast (an hour passes in a minute).
+          </div>
+        )}
         <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#e7e5e4] bg-white px-4 md:hidden">
           <button type="button" aria-label="Open menu" onClick={() => setOpen(true)} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[#f5f5f4]"><Menu className="h-5 w-5" /></button>
           <span className="text-sm font-semibold">Everything Valuable</span>

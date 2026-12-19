@@ -3,7 +3,9 @@ import { createClientFromRequest } from '../shim.js';
 import { chargeBuyerFee } from '../fees.js';
 import { addSaleToInvoice } from '../invoices.js';
 import { runHours } from '../pricing.js';
+import { hourMs } from '../../src/lib/timing.js';
 import { requireTerms } from '../terms.js';
+import { crossesTestLine, settingsVia, testInbox } from '../testMode.js';
 
 
 // Make It Mine, run on the server.
@@ -24,7 +26,7 @@ function livePrice(item, now) {
   const reserve = item.reserve_price || start * 0.5;
   const below = item.below_reserve_percent || 10;
   const floor = reserve * (1 - below / 100);
-  const duration = runHours(item) * 3600000;
+  const duration = runHours(item) * hourMs(item);
   const progress = Math.min((now - new Date(item.prisometer_activated_at).getTime()) / duration, 1);
   const calc = start - (start - floor) * progress;
   return Math.round(Math.max(calc, floor, item.highest_bid || 0) * 100) / 100;
@@ -68,6 +70,7 @@ export default async function handler(req) {
     if (action === 'lock') {
       if (!OPEN.includes(item.status)) return json({ error: 'Make It Mine is not available on this item right now.' }, 409);
       if (item.seller_email === user.email) return json({ error: 'You cannot buy your own item.' }, 403);
+      if (crossesTestLine(user.email, item, await testInbox(settingsVia(base44)))) return json({ error: item.is_test ? 'This is a test lot. Only test accounts can buy it.' : 'Test accounts can only buy test lots.' }, 403);
       if (!lockExpired(item, now) && item.make_it_mine_buyer !== user.email) {
         return json({ error: 'Another buyer is checking out this item. Try again in a moment.' }, 409);
       }

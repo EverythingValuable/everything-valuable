@@ -2,6 +2,7 @@
 // site traffic at most once a minute, so phases change on time without a separate scheduler.
 
 import { store } from './store.js';
+import { hourMs } from '../src/lib/timing.js';
 import activatePrisometer from './fns/activatePrisometer.js';
 import checkPrisometerConvergence from './fns/checkPrisometerConvergence.js';
 import { createClientFromRequest } from './shim.js';
@@ -34,7 +35,7 @@ export async function runTimers(db, { force = false, setups = !force } = {}) {
       status: 'first_bids',
       first_bids_end: item.first_bids_end && new Date(item.first_bids_end).getTime() > startMs
         ? item.first_bids_end
-        : new Date(startMs + hours * 3600000).toISOString(),
+        : new Date(startMs + hours * hourMs(item)).toISOString(),
       current_price: item.prisometer_start_price,
     });
     opened++;

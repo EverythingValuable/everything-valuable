@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { hourMs } from "@/lib/timing";
 import { motion } from "framer-motion";
 import { Clock, Pause, Check } from "lucide-react";
 import HowBuyingWorks from "@/components/product/HowBuyingWorks";
@@ -70,7 +71,7 @@ function PhaseTracker({ item }) {
   const mimHours = item.phase_2_duration_hours || 0;
   const mimEnd = item.phase_2_end
     ? new Date(item.phase_2_end).getTime()
-    : previewEnd && mimHours ? previewEnd + mimHours * 3600000 : null;
+    : previewEnd && mimHours ? previewEnd + mimHours * hourMs(item) : null;
   const mimPrice = item.prisometer_start_price ? `$${Math.floor(item.prisometer_start_price).toLocaleString("en-US")}` : null;
 
   const steps = [

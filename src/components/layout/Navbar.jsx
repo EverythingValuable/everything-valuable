@@ -98,6 +98,12 @@ export default function Navbar() {
 
   return (
     <header className={headerClass}>
+      {/* A test account (Admin › Settings › Test accounts) sees test lots, on a fast clock, with pretend cards */}
+      {user?.is_test && (
+        <div className="bg-amber-100 px-4 py-1 text-center text-xs font-medium text-amber-900">
+          Test account: you see test lots, an hour passes in a minute, and cards are pretend (ending 0002 declines).
+        </div>
+      )}
       {/* Top utility bar — only shown on non-landing pages */}
       {!isLanding && (
         <div className="hidden md:flex items-center justify-between px-8 py-1.5 text-xs text-muted-foreground border-b border-border/50">

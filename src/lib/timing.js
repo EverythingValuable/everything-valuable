@@ -12,6 +12,9 @@ export const PREVIEW_DAYS = [1, 2, 3, 5, 7, 10, 14, 21, 28];
 export const PHASE_DAYS = [1, 2, 3, 5, 7, 10, 14];
 export const END_TIMES = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00"];
 export const MIN_PREVIEW_MS = 3600000;          // an hour
+
+// How long an "hour" lasts on this lot: a real hour, or a minute on a test lot's fast clock (server/testMode.js)
+export const hourMs = (item) => (Number(item?.hour_ms) > 0 ? Number(item.hour_ms) : 3600000);
 export const MAX_PREVIEW_MS = 120 * 86400000;   // about four months
 
 export const timeLabel = (hhmm) => {
@@ -47,8 +50,9 @@ export function atTimeOfDay(ms, hhmm, timeZone) {
 export function previewEndFrom(startMs, plan) {
   if (plan.preview_end_at) return new Date(plan.preview_end_at).getTime();
   const hours = Number(plan.first_bids_duration_hours) || 72;
-  const end = startMs + hours * 3600000;
-  return plan.preview_end_time ? atTimeOfDay(end, plan.preview_end_time, plan.seller_tz) : end;
+  const end = startMs + hours * hourMs(plan);
+  // A test lot's fast clock ignores the time of day, or a 1-day preview would last until tomorrow evening
+  return plan.preview_end_time && !plan.hour_ms ? atTimeOfDay(end, plan.preview_end_time, plan.seller_tz) : end;
 }
 
 // { start, end, live } for publishing now (or at the plan's start), or { error }
@@ -59,7 +63,7 @@ export function previewWindow(plan, now = Date.now()) {
   const start = live ? now : planned;
   const end = previewEndFrom(start, plan);
   if (Number.isNaN(end)) return { error: "The preview end isn’t a date." };
-  if (end - start < MIN_PREVIEW_MS) return { error: plan.preview_end_at ? "The preview has to end at least an hour after it starts." : "The preview has to run at least an hour." };
+  if (end - start < MIN_PREVIEW_MS * hourMs(plan) / 3600000) return { error: plan.preview_end_at ? "The preview has to end at least an hour after it starts." : "The preview has to run at least an hour." };
   if (end - start > MAX_PREVIEW_MS) return { error: "Keep the preview under four months." };
   return { start, end, live };
 }

@@ -1,5 +1,6 @@
 // Ported from base44/functions/activatePrisometer/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
+import { hourMs } from '../../src/lib/timing.js';
 import { chargeBuyerFee } from '../fees.js';
 import { addSaleToInvoice } from '../invoices.js';
 
@@ -165,7 +166,7 @@ export default async function handler(req) {
         const freshP1 = await base44.asServiceRole.entities.Item.get(item.id);
         if (!freshP1 || freshP1.status !== 'first_bids') continue;
         const phase2Hours = item.phase_2_duration_hours || 72;
-        const phase2End = new Date(now + phase2Hours * 3600000).toISOString();
+        const phase2End = new Date(now + phase2Hours * hourMs(item)).toISOString();
         await base44.asServiceRole.entities.Item.update(item.id, {
           status: 'buy_now',
           phase_2_start: nowISO,

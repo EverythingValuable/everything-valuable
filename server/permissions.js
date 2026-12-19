@@ -1,3 +1,4 @@
+import { hourMs } from '../src/lib/timing.js';
 import { runHours } from './pricing.js';
 // Who can read and write what. Base44 had no rules set, so anyone could change anything from the browser.
 
@@ -11,7 +12,7 @@ const OWNER_FIELDS = ['created_by', 'user_email', 'seller_email', 'buyer_email',
   'recipient_email', 'email', 'agent_email', 'owner_email'];
 
 // Records only admins may touch directly (the server functions still can)
-const ADMIN_ONLY_WRITE = new Set(['AdminLog', 'User', 'Bid', 'LotUpdate', 'FeeCharge', 'TermsAgreement']);
+const ADMIN_ONLY_WRITE = new Set(['AdminLog', 'User', 'Bid', 'LotUpdate', 'Setting', 'PasswordReset', 'FeeCharge', 'TermsAgreement']);
 
 // Anyone may send these without an account
 const ANON_CREATE = new Set(['SellerInquiry']);
@@ -75,7 +76,8 @@ export function dropPerHour(item) {
   const start = item.prisometer_start_price || 0;
   const hours = runHours(item);
   if (!start || !hours) return null;
-  return Math.round(((start - floorPrice(item)) / hours) * 10000) / 10000;
+  // per real hour, so a test lot on the fast clock drops at its sped-up rate
+  return Math.round(((start - floorPrice(item)) / (hours * hourMs(item) / 3600000)) * 10000) / 10000;
 }
 
 // Round down to a tidy number: $5 steps under $100, $25 under $1,000, $50 under $5,000, then $100 and $250

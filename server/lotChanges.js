@@ -20,7 +20,7 @@ export const MIN_STAGE_HOURS_AFTER_CHANGE = 24;
 const MERGE_MINUTES = 30; // edits close together are one change on the lot page
 
 const LIVE = ['first_bids', 'buy_now', 'prisometer'];
-const H = 3600000;
+import { hourMs } from '../src/lib/timing.js';
 const norm = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const STAGE_END = { first_bids: 'first_bids_end', buy_now: 'phase_2_end' };
 
@@ -44,13 +44,13 @@ export function stagePush(item, now) {
   const k = STAGE_END[item.status];
   const end = stageEnd(item);
   if (!k || !end) return {};
-  const min = now + MIN_STAGE_HOURS_AFTER_CHANGE * H;
+  const min = now + MIN_STAGE_HOURS_AFTER_CHANGE * hourMs(item);
   return end < min ? { [k]: new Date(min).toISOString() } : {};
 }
 
 export function retractUntil(item, now) {
   const end = stageEnd(item);
-  const until = now + RETRACT_HOURS * H;
+  const until = now + RETRACT_HOURS * hourMs(item);
   return new Date(end ? Math.min(until, end) : until).toISOString();
 }
 

@@ -2,6 +2,7 @@
 import { createClientFromRequest } from '../shim.js';
 import { publishProblems } from '../pricing.js';
 import { previewWindow } from '../../src/lib/timing.js';
+import { clockFields, isTestEmail, settingsVia, testInbox } from '../testMode.js';
 
 const json = (body, status = 200) => Response.json(body, { status });
 const CAN_PUBLISH = ['draft', 'unsold', 'scheduled', 'declined'];
@@ -16,6 +17,7 @@ export default async function handler(req) {
     const now = Date.now();
     if (startAt && Number.isNaN(new Date(startAt).getTime())) return json({ error: 'That start time is not a date.' }, 400);
     const out = { published: [], scheduled: [], skipped: [] };
+    const inbox = await testInbox(settingsVia(base44));
 
     for (const id of ids.slice(0, 25)) { // the website sends batches of 20
       const item = await base44.asServiceRole.entities.Item.get(id);
@@ -24,11 +26,14 @@ export default async function handler(req) {
       const problems = publishProblems(item);
       if (problems.length) { out.skipped.push({ id, title: item.title, reason: problems[0] }); continue; }
       // Each lot's own plan: start now or on its date, preview for its length or until its end date
-      const plan = startAt ? { ...item, planned_start_at: startAt } : item;
+      // A test seller's lot runs on the fast clock (server/testMode.js)
+      const clock = clockFields(isTestEmail(item.seller_email, inbox));
+      const plan = { ...item, ...clock, ...(startAt ? { planned_start_at: startAt } : {}) };
       const win = previewWindow(plan, now);
       if (win.error) { out.skipped.push({ id, title: item.title, reason: win.error }); continue; }
       const goesLive = win.live;
       await base44.asServiceRole.entities.Item.update(id, {
+        ...clock,
         status: goesLive ? 'first_bids' : 'scheduled',
         first_bids_start: new Date(win.start).toISOString(),
         first_bids_end: new Date(win.end).toISOString(),

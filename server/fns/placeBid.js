@@ -1,8 +1,10 @@
 // Ported from base44/functions/placeBid/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
 import { runHours } from '../pricing.js';
+import { hourMs } from '../../src/lib/timing.js';
 import { openingBid } from '../permissions.js';
 import { requireTerms } from '../terms.js';
+import { crossesTestLine, settingsVia, testInbox } from '../testMode.js';
 
 
 // Places a bid on the server so the browser never writes Bid or Item records directly.
@@ -20,7 +22,7 @@ function livePrice(item, now) {
   const reserve = item.reserve_price || start * 0.5;
   const below = item.below_reserve_percent || 10;
   const floor = reserve * (1 - below / 100);
-  const duration = runHours(item) * 3600000;
+  const duration = runHours(item) * hourMs(item);
   const progress = Math.min((now - new Date(item.prisometer_activated_at).getTime()) / duration, 1);
   const calc = start - (start - floor) * progress;
   return Math.max(calc, floor, item.highest_bid || 0);
@@ -46,6 +48,9 @@ export default async function handler(req) {
     if (!OPEN.includes(item.status)) return json({ error: 'Bidding is closed on this item.' }, 409);
     if (item.seller_email && item.seller_email === user.email) {
       return json({ error: 'You cannot bid on your own item.' }, 403);
+    }
+    if (crossesTestLine(user.email, item, await testInbox(settingsVia(base44)))) {
+      return json({ error: item.is_test ? 'This is a test lot. Only test accounts can bid on it.' : 'Test accounts can only bid on test lots.' }, 403);
     }
 
     const now = Date.now();

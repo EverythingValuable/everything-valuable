@@ -10,7 +10,10 @@ import { classifyLots, fetchFacets } from './classify.js';
 import { readScreenshot } from './screenshot.js';
 import { priceLockError, statusChangeError, timingChangeError } from './pricing.js';
 import { recordLotChange, notifyLotChange } from './lotChanges.js';
-import { deliver, setMailTransport } from './mailer.js';
+import { deliver, setMailTransport, SITE } from './mailer.js';
+import { forgetTestInbox, isTestEmail, testInbox } from './testMode.js';
+import { requestPasswordReset, resetPassword } from './passwordReset.js';
+import { clearTestData } from './testCleanup.js';
 import { invoicePatchError, invoiceTotals } from './invoices.js';
 import * as classifier from './classify.js';
 
@@ -38,7 +41,14 @@ export async function handle(request, env, ctx) {
   const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const method = request.method.toUpperCase();
   const s = store(db);
-  const user = await currentUser(db, request);
+  const signedIn = await currentUser(db, request);
+  // Test accounts (server/testMode.js): flagged on the user, and only they and admins see test lots
+  const inbox = await testInbox(s);
+  const user = signedIn ? { ...signedIn, is_test: isTestEmail(signedIn.email, inbox) } : null;
+  const seesTest = isAdmin(user) || !!user?.is_test;
+  const hiddenTest = (entity, d) => !seesTest && (
+    (entity === 'Item' && (d.is_test || isTestEmail(d.seller_email, inbox)))
+    || (entity === 'SellerProfile' && isTestEmail(d.user_email, inbox)));
 
   // Sale timers run alongside normal traffic, at most once a minute
   if (ctx?.waitUntil) ctx.waitUntil(runTimers(db).catch((e) => console.error('timers', e)));
@@ -86,7 +96,20 @@ export async function handle(request, env, ctx) {
         if (!u || !(await checkPassword(db, email, password || ''))) return fail(401, 'That email and password don’t match.');
         if (['suspended', 'locked', 'deleted'].includes(u.account_status)) return fail(403, 'This account is not active.');
         const { token, expires } = await createSession(db, u.email);
-        return json(u, 200, { 'Set-Cookie': sessionCookie(token, expires) });
+        return json({ ...u, is_test: isTestEmail(u.email, inbox) }, 200, { 'Set-Cookie': sessionCookie(token, expires) });
+      }
+      // Forgot password: always the same answer, so nobody can find out which emails have accounts
+      if (action === 'forgot' && method === 'POST') {
+        const { email } = await readJson(request);
+        await requestPasswordReset(db, s, normEmail(email)).catch((e) => console.error('reset', e));
+        return json({ success: true });
+      }
+      if (action === 'reset' && method === 'POST') {
+        const { token, password } = await readJson(request);
+        const r = await resetPassword(db, s, token, password);
+        if (r.error) return fail(400, r.error);
+        const { token: session, expires } = await createSession(db, r.email);
+        return json({ success: true }, 200, { 'Set-Cookie': sessionCookie(session, expires) });
       }
       if (action === 'register' && method === 'POST') {
         const { email, password, full_name } = await readJson(request);
@@ -98,7 +121,12 @@ export async function handle(request, env, ctx) {
         const u = await s.create('User', { email: e, full_name: String(full_name || '').slice(0, 120), role: 'buyer', account_status: 'active' }, e);
         await setPassword(db, e, password);
         const { token, expires } = await createSession(db, e);
-        return json(u, 200, { 'Set-Cookie': sessionCookie(token, expires) });
+        const first = String(full_name || '').trim().split(/\s+/)[0];
+        await deliver(db, {
+          to: e, kind: 'welcome', subject: 'Welcome to Everything Valuable',
+          body: `${first ? `Hi ${first},` : 'Hi,'}\n\nYour Everything Valuable account is ready. You can save lots, set price alerts and, once you add a card, bid and use Make It Mine.\n\nStart browsing: ${SITE}/browse\n\nNew here? This explains how lots sell, in a minute: ${SITE}/how-it-works`,
+        }, e);
+        return json({ ...u, is_test: isTestEmail(e, inbox) }, 200, { 'Set-Cookie': sessionCookie(token, expires) });
       }
       if (action === 'logout') {
         await destroySession(db, request);
@@ -128,12 +156,12 @@ export async function handle(request, env, ctx) {
         try { query = JSON.parse(url.searchParams.get('q') || '{}'); } catch { return fail(400, 'Bad query'); }
         const sort = url.searchParams.get('sort') || '-created_date';
         const limit = Number(url.searchParams.get('limit')) || undefined;
-        const docs = (await s.filter(entity, query, sort)).filter((d) => canRead(entity, user, d)).map(view);
+        const docs = (await s.filter(entity, query, sort)).filter((d) => canRead(entity, user, d) && !hiddenTest(entity, d)).map(view);
         return json(limit ? docs.slice(0, limit) : docs);
       }
       if (method === 'GET' && id) {
         const d = await s.get(entity, id);
-        if (!d || !canRead(entity, user, d)) return fail(404, 'Not found');
+        if (!d || !canRead(entity, user, d) || hiddenTest(entity, d)) return fail(404, 'Not found');
         return json(view(d));
       }
       if (method === 'POST' && !id) {
@@ -261,6 +289,25 @@ export async function handle(request, env, ctx) {
         return json(await approveLots(db, user, profile, body));
       }
       return fail(404, 'Unknown import route');
+    }
+
+    // ── test accounts: the test inbox setting, and clearing everything test accounts made ─
+    if (parts[0] === 'admin' && parts[1] === 'test-inbox') {
+      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      if (method === 'GET') return json({ inbox });
+      if (method === 'POST') {
+        const v = String((await readJson(request)).inbox || '').trim().toLowerCase();
+        if (v && !/^[^@\s+]+@[^@\s]+\.[^@\s]+$/.test(v)) return fail(400, 'Enter a plain email address, without a + part.');
+        const [row] = await s.filter('Setting', { key: 'test_inbox' });
+        if (row) await s.update('Setting', row.id, { value: v }); else await s.create('Setting', { key: 'test_inbox', value: v }, user.email);
+        forgetTestInbox();
+        return json({ inbox: v || null });
+      }
+    }
+    if (parts[0] === 'admin' && parts[1] === 'clear-test' && method === 'POST') {
+      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      if (!inbox) return fail(400, 'Set a test inbox first.');
+      return json(await clearTestData(db, s, inbox));
     }
 
     // ── a test email, so staff can check sending works (admins only, to their own address) ─

@@ -132,7 +132,9 @@ export default function AddCardModal({ onClose, onSuccess }) {
 
           <div className="flex items-start gap-1.5 text-xs text-muted-foreground pt-1 leading-relaxed">
             <Lock className="w-3 h-3 shrink-0" />
-            <span>Demo: no payments are connected yet, so nothing is charged. Only the last 4 digits are saved. Use a test number like 4242 4242 4242 4242.</span>
+            <span>{user?.is_test
+              ? "Test account: this card is pretend. A card ending 0002 is always declined; any other number works."
+              : "Demo: no payments are connected yet, so nothing is charged. Only the last 4 digits are saved. Use a test number like 4242 4242 4242 4242."}</span>
           </div>
         </div>
 

@@ -18,6 +18,7 @@ import Pricing from './pages/Pricing';
 import About from './pages/About';
 import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
+import ResetPassword from './pages/ResetPassword';
 import InvoicePage from './pages/InvoicePage';
 import SellerOnboarding from './pages/SellerOnboarding';
 import SellWithUs from './pages/SellWithUs';
@@ -71,6 +72,7 @@ const AuthenticatedApp = () => {
       {sellerRoutes}
       <Route path="/seller/onboarding" element={<SellerOnboarding />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/setup" element={<Setup />} />
 
       {/* Admin workspace */}

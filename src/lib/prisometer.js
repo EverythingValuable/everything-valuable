@@ -1,3 +1,4 @@
+import { hourMs } from "./timing.js";
 // The PRI$OMETER's moving price, in one place.
 //
 // Buyers never get the floor, the reserve or how long the PRI$OMETER runs (those would give
@@ -8,14 +9,14 @@
 function model(item) {
   const start = item.prisometer_start_price || 0;
   if (item.prisometer_drop_per_hour != null) {
-    return { start, ratePerMs: item.prisometer_drop_per_hour / 3600000, floor: item.prisometer_floor_price ?? null };
+    return { start, ratePerMs: item.prisometer_drop_per_hour / hourMs(item), floor: item.prisometer_floor_price ?? null };
   }
   const hours = Number(item.prisometer_run_hours) || Number(item.prisometer_duration_hours);
   if (hours) {
     const reserve = item.reserve_price || start * 0.5;
     const below = item.below_reserve_percent || 10;
     const floor = reserve * (1 - below / 100);
-    return { start, ratePerMs: (start - floor) / (hours * 3600000), floor };
+    return { start, ratePerMs: (start - floor) / (hours * hourMs(item)), floor };
   }
   return null;
 }
