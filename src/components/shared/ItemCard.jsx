@@ -85,6 +85,9 @@ export function StatusChip({ status }) {
       </span>
     );
   }
+  if (status === "withdrawn") {
+    return <span className="inline-flex shrink-0 rounded-md bg-neutral-100 px-2 py-1 text-[11px] font-medium text-neutral-700">Withdrawn</span>;
+  }
   return null;
 }
 

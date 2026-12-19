@@ -297,6 +297,15 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
     (userBids && userBids.length > 0 && userBids.some(b => b.amount === item.highest_bid))
   );
 
+  if (item.status === "withdrawn") {
+    return (
+      <div className="rounded-xl bg-neutral-50 p-4 text-sm">
+        <p className="font-semibold text-foreground">This lot was withdrawn</p>
+        <p className="mt-0.5 text-muted-foreground">It's no longer for sale. Any bids on it were cancelled, and nobody is charged.</p>
+      </div>
+    );
+  }
+
   // Not signed in — show branded sign-in gate instead of bidding UI
   if (!currentUser && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
     return (

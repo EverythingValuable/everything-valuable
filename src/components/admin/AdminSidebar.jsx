@@ -60,12 +60,12 @@ export default function AdminSidebar({ open, onToggle }) {
   useQuery({
     queryKey: ['admin-badge-counts'],
     queryFn: async () => {
-      const [apps, tickets, disputes] = await Promise.all([
+      const [apps, open] = await Promise.all([
         base44.entities.SellerApplication.filter({ application_status: 'pending' }),
         base44.entities.SupportTicket.filter({ status: 'open' }),
-        base44.entities.Dispute.filter({ status: 'open' }),
       ]);
-      
+      const disputes = open.filter((t) => t.category === 'dispute');
+      const tickets = open.filter((t) => t.category !== 'dispute');
       setBadgeCounts({
         pending_sellers: apps.length,
         open_tickets: tickets.length,

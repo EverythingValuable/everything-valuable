@@ -1,14 +1,10 @@
 import AdminShell from '@/components/admin/AdminShell';
+import { ActivityLog } from '@/components/admin/Ops';
 
 export default function AdminActivity() {
   return (
-    <AdminShell
-      pageTitle="Admin Activity Log"
-      pageSubtitle="Track admin decisions, account changes, approvals, listing edits, and financial actions."
-    >
-      <div className="text-center text-muted-foreground py-12">
-        <p>Activity Log dashboard coming soon.</p>
-      </div>
+    <AdminShell pageTitle="Activity Log" pageSubtitle="Everything that happened on the site, newest first.">
+      <ActivityLog />
     </AdminShell>
   );
 }

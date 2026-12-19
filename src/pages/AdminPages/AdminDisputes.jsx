@@ -1,14 +1,10 @@
 import AdminShell from '@/components/admin/AdminShell';
+import TicketDesk from '@/components/admin/TicketDesk';
 
 export default function AdminDisputes() {
   return (
-    <AdminShell
-      pageTitle="Disputes Center"
-      pageSubtitle="Review transaction disputes, buyer claims, seller issues, and resolution status."
-    >
-      <div className="text-center text-muted-foreground py-12">
-        <p>Disputes dashboard coming soon.</p>
-      </div>
+    <AdminShell pageTitle="Disputes" pageSubtitle="Support messages filed as a dispute between a buyer and a seller.">
+      <TicketDesk disputes />
     </AdminShell>
   );
 }

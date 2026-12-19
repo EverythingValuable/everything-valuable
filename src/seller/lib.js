@@ -43,12 +43,13 @@ export const STATUS = {
   sold: { label: "Sold", tone: "green" },
   unsold: { label: "Didn’t sell", tone: "plain" },
   declined: { label: "Withdrawn", tone: "plain" },
+  withdrawn: { label: "Taken down by Everything Valuable", tone: "amber" },
 };
 
 export const STATUS_TABS = [
   ["all", "All"], ["draft", "Drafts"], ["scheduled", "Scheduled"], ["first_bids", "1stBid$ Preview"],
   ["buy_now", "Make It Mine"], ["prisometer", "PRI$OMETER"], ["pending_review", "Under review"],
-  ["sold", "Sold"], ["unsold", "Didn’t sell"],
+  ["sold", "Sold"], ["unsold", "Didn’t sell"], ["withdrawn", "Taken down"],
 ];
 
 export const LIVE = ["first_bids", "buy_now", "prisometer"];

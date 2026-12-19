@@ -1,14 +1,10 @@
 import AdminShell from '@/components/admin/AdminShell';
+import { Revenue } from '@/components/admin/Money';
 
 export default function AdminRevenue() {
   return (
-    <AdminShell
-      pageTitle="Revenue Dashboard"
-      pageSubtitle="Monitor platform revenue, gross sales, and financial metrics."
-    >
-      <div className="text-center text-muted-foreground py-12">
-        <p>Revenue dashboard coming soon.</p>
-      </div>
+    <AdminShell pageTitle="Revenue" pageSubtitle="What sold on Everything Valuable and what Everything Valuable earned.">
+      <Revenue />
     </AdminShell>
   );
 }

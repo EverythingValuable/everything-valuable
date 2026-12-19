@@ -15,6 +15,8 @@ import { forgetTestInbox, isTestEmail, testInbox } from './testMode.js';
 import { requestPasswordReset, resetPassword } from './passwordReset.js';
 import { clearTestData } from './testCleanup.js';
 import { runFullTest } from './testRun.js';
+import { ticketCreated, ticketUpdate } from './support.js';
+import { takeDown } from './adminOps.js';
 import { invoicePatchError, invoiceTotals } from './invoices.js';
 import * as classifier from './classify.js';
 
@@ -169,6 +171,7 @@ export async function handle(request, env, ctx) {
         const body = await readJson(request);
         if (!canCreate(entity, user, body)) return fail(user ? 403 : 401, user ? 'Not allowed' : 'Sign in first');
         const d = await s.create(entity, stampOwnership(entity, user, body), user?.email || null);
+        if (entity === 'SupportTicket') await ticketCreated(db, d).catch((e) => console.error('ticket email', e));
         return json(view(d));
       }
       if ((method === 'PATCH' || method === 'PUT') && id) {
@@ -310,6 +313,29 @@ export async function handle(request, env, ctx) {
       if (!isAdmin(user)) return fail(403, user ? `Only an admin can do this. You're signed in as ${user.email}: sign out and sign in as an admin.` : 'Sign in as an admin first.');
       if (!inbox) return fail(400, 'Set a test inbox first.');
       return json(await runFullTest({ db, env, handle, adminCookie: request.headers.get('Cookie') || '' }));
+    }
+    // Admin › Support Tickets: reply by email, status, priority, private notes
+    if (parts[0] === 'admin' && parts[1] === 'ticket' && method === 'POST') {
+      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      const r = await ticketUpdate(db, s, user, await readJson(request));
+      return r.error ? fail(400, r.error) : json(r.ticket);
+    }
+    if (parts[0] === 'admin' && parts[1] === 'take-down' && method === 'POST') {
+      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      const r = await takeDown(db, s, user, await readJson(request));
+      return r.error ? fail(400, r.error) : json(r);
+    }
+    // Admin › Marketplace Health: when the sale clock last ran, and email delivery
+    if (parts[0] === 'admin' && parts[1] === 'health' && method === 'GET') {
+      if (!isAdmin(user)) return fail(403, 'Not allowed');
+      const day = Date.now() - 86400000;
+      const mail = (await s.all('EmailLog')).filter((e) => new Date(e.created_date).getTime() > day);
+      return json({
+        last_tick: Number(await s.getMeta('last_tick')) || null,
+        email_24h: { total: mail.length, sent: mail.filter((e) => e.sent).length, failed: mail.filter((e) => !e.sent && e.error).length, logged_only: mail.filter((e) => !e.sent && !e.error).length },
+        email_errors: mail.filter((e) => !e.sent && e.error).slice(-10).map((e) => ({ to: e.to, subject: e.subject, error: e.error, at: e.created_date })),
+        mailer_connected: !!env.MAILER,
+      });
     }
     if (parts[0] === 'admin' && parts[1] === 'clear-test' && method === 'POST') {
       if (!isAdmin(user)) return fail(403, user ? `Only an admin can do this. You're signed in as ${user.email}: sign out and sign in as an admin.` : 'Sign in as an admin first.');

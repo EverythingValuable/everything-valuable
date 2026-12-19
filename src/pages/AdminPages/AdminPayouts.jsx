@@ -1,14 +1,10 @@
 import AdminShell from '@/components/admin/AdminShell';
+import { Payouts } from '@/components/admin/Money';
 
 export default function AdminPayouts() {
   return (
-    <AdminShell
-      pageTitle="Seller Payouts"
-      pageSubtitle="Manage seller payouts, track payment status, and issue seller statements."
-    >
-      <div className="text-center text-muted-foreground py-12">
-        <p>Payouts dashboard coming soon.</p>
-      </div>
+    <AdminShell pageTitle="Payouts" pageSubtitle="Where each seller stands with their buyers.">
+      <Payouts />
     </AdminShell>
   );
 }

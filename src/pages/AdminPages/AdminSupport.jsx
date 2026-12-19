@@ -1,14 +1,10 @@
 import AdminShell from '@/components/admin/AdminShell';
+import TicketDesk from '@/components/admin/TicketDesk';
 
 export default function AdminSupport() {
   return (
-    <AdminShell
-      pageTitle="Customer Support Center"
-      pageSubtitle="Manage buyer, seller, bidding, payment, and listing support issues."
-    >
-      <div className="text-center text-muted-foreground py-12">
-        <p>Support Center dashboard coming soon.</p>
-      </div>
+    <AdminShell pageTitle="Support Tickets" pageSubtitle="Messages from buyers and sellers. Replies go out by email from Everything Valuable.">
+      <TicketDesk />
     </AdminShell>
   );
 }
