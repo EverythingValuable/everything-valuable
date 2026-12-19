@@ -3,7 +3,9 @@
 // unpaid sales and sends reminders and price alerts. It holds no data and no secrets.
 //
 // Set up in the Cloudflare dashboard: Workers & Pages > Create > Worker named "ev-clock", paste this file,
-// then Settings > Triggers > Cron Triggers > add "* * * * *" (every minute).
+// then Settings > Trigger events > Cron triggers > every 1 minute.
+// Cloudflare Access must let /api/tick through on both everythingvaluable.com and everything-valuable.pages.dev
+// (the "EV clock" Access application, a Bypass policy for that one path).
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(fetch("https://everythingvaluable.com/api/tick", { method: "POST" }).then((r) => r.text()).catch(() => {}));
@@ -11,6 +13,6 @@ export default {
   // Opening the Worker's address shows what the site answered, to check the connection by hand
   async fetch() {
     const r = await fetch("https://everythingvaluable.com/api/tick", { method: "POST", redirect: "manual" });
-    return new Response(`site answered ${r.status}${r.status === 200 ? ": " + (await r.text()) : " (a 302 means Cloudflare Access is still blocking /api/tick)"}`);
+    return new Response("site answered " + r.status + (r.status === 200 ? ": " + (await r.text()) : " to " + String(r.headers.get("location")).split("?")[0]));
   },
 };

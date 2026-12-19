@@ -18,10 +18,10 @@ function serviceRequest(db) {
   return req;
 }
 
-export async function runTimers(db, { force = false, setups = !force } = {}) {
+export async function runTimers(db, { force = false, setups = !force, every = EVERY_MS } = {}) {
   const s = store(db);
   const last = Number(await s.getMeta('last_tick')) || 0;
-  if (!force && Date.now() - last < EVERY_MS) return { skipped: true };
+  if (!force && Date.now() - last < every) return { skipped: true };
   await s.setMeta('last_tick', Date.now());
   // One-time profile setups (see server/setup/)
   if (setups) await applyCollectiveHudsonSetup(s).catch((e) => console.error('setup', e));

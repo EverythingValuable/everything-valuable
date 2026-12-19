@@ -59,7 +59,8 @@ export async function handle(request, env, ctx) {
   // The clock Worker (workers/ev-clock.js) calls /api/tick once a minute so the sale clock keeps time when nobody is
   // browsing. It runs the same once-a-minute clock a page visit does, and says nothing about what it did.
   if (parts[0] === 'tick') {
-    const r = await runTimers(db).catch((e) => { console.error('timers', e); return { error: true }; });
+    // The Worker arrives once a minute, give or take a second, so its gap is half a minute: it never skips a beat
+    const r = await runTimers(db, { every: 30000 }).catch((e) => { console.error('timers', e); return { error: true }; });
     return json({ ok: !r.error, ran: !r.skipped && !r.error });
   }
   if (ctx?.waitUntil) ctx.waitUntil(runTimers(db).catch((e) => console.error('timers', e)));
