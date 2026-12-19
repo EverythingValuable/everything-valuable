@@ -79,11 +79,43 @@ const functions = {
   invoke: (name, args = {}) => request("POST", `/functions/${encodeURIComponent(name)}`, args, { raw: true }),
 };
 
+// Big photos are shrunk in the browser before upload: at most 2400 px on the long side, saved as JPEG
+// (WebP for PNGs, to keep transparency), stepping quality down until the file is under ~850 KB.
+const UPLOAD_LIMIT = 850_000;
+async function shrinkImage(file) {
+  if (!file.type?.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") return file;
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { return file; }
+  const tooBig = Math.max(bmp.width, bmp.height) > 2400;
+  if (file.size <= UPLOAD_LIMIT && !tooBig) { bmp.close?.(); return file; }
+  const type = file.type === "image/png" ? "image/webp" : "image/jpeg";
+  const ext = type === "image/webp" ? "webp" : "jpg";
+  let side = Math.min(2400, Math.max(bmp.width, bmp.height));
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const k = side / Math.max(bmp.width, bmp.height);
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext("2d");
+    if (type === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    for (const q of [0.88, 0.8, 0.72]) {
+      const blob = await new Promise((r) => c.toBlob(r, type, q));
+      if (blob && blob.size <= UPLOAD_LIMIT) {
+        bmp.close?.();
+        return new File([blob], file.name.replace(/\.[^.]+$/, "") + "." + ext, { type });
+      }
+    }
+    side = Math.round(side * 0.8);
+  }
+  bmp.close?.();
+  return file; // the server will say it's too large
+}
+
 const integrations = {
   Core: {
     async UploadFile({ file }) {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", await shrinkImage(file));
       return request("POST", "/files", fd);
     },
     SendEmail: (args) => request("POST", "/integrations/SendEmail", args),

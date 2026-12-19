@@ -286,7 +286,9 @@ export async function handle(request, env, ctx) {
         }
         const r = await db.prepare('SELECT type, data FROM files WHERE id = ?').bind(parts[1]).first();
         if (!r) return fail(404, 'Not found');
-        return new Response(r.data, { headers: { 'Content-Type': r.type, 'Cache-Control': 'public, max-age=31536000, immutable' } });
+        // D1 hands BLOBs back as an array of numbers (or an ArrayBuffer): turn either into real bytes
+        const bytes = r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : Uint8Array.from(r.data || []);
+        return new Response(bytes, { headers: { 'Content-Type': r.type, 'Cache-Control': 'public, max-age=31536000, immutable' } });
       }
     }
 
