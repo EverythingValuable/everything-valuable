@@ -1,389 +1,297 @@
-import { thumb } from "@/lib/utils";
-import React, { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import React, { useMemo } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent } from "@/components/ui/card";
-import { Heart, Gavel, Zap, AlertCircle, Settings, Package, Trophy, Bell } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
-import BuyerProfileForm from "@/components/buyer/BuyerProfileForm";
-import ActiveBidRow from "@/components/buyer/ActiveBidRow";
-import RecommendedItems from "@/components/buyer/RecommendedItems";
+import { base44 } from "@/api/base44Client";
+import { thumb } from "@/lib/utils";
+import { linesOf } from "@/lib/invoiceMath";
 import ItemCard from "@/components/shared/ItemCard";
-import PurchaseCard, { AwaitingInvoiceCard } from "@/components/buyer/PurchaseCard";
+import BuyerProfileForm from "@/components/buyer/BuyerProfileForm";
 import PriceAlertsTab from "@/components/buyer/PriceAlertsTab";
+import RecommendedItems from "@/components/buyer/RecommendedItems";
 import ContactSupportModal from "@/components/shared/ContactSupportModal";
 
-const categoryLabels = {
-  fine_art: "Fine Art", jewelry: "Jewelry", watches: "Watches", furniture: "Furniture",
-  decorative_art: "Decorative Art", design: "Design", antiques: "Antiques",
-  collectibles: "Collectibles", photography: "Photography", sculpture: "Sculpture",
-  ceramics: "Ceramics", textiles: "Textiles", books: "Books", asian_antiques: "Asian Antiques",
-  fashion_accessories: "Fashion Accessories", watches_clocks: "Watches & Clocks", other: "Other"
-};
+// My account, laid out like an order history: a plain menu on the left, and on the right one block per
+// order that says where it stands and what to do next.
 
-const savedStatusConfig = {
-  first_bids: { label: "1stBid$ Live", color: "bg-primary/10 text-primary border-primary/20" },
-  prisometer:  { label: "PRI$OMETER™ Active", color: "bg-red-50 text-red-600 border-red-200" },
-  sold:        { label: "Sold", color: "bg-muted text-muted-foreground border-border" },
-};
+const SECTIONS = [
+  ["won", "Won"],
+  ["bids", "My bids"],
+  ["saved", "Saved"],
+  ["alerts", "Price alerts"],
+  ["account", "Account"],
+];
+// Older links (emails, bookmarks) used other names
+const ALIASES = { purchases: "won", watchlist: "saved", settings: "account", profile: "account" };
+const LIVE = ["first_bids", "buy_now", "prisometer"];
+const ENDED = ["sold", "unsold", "declined", "pending_review"];
 
-function SavedItemCard({ itemId }) {
+const money = (n) => `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
+const dayTime = (iso) => (iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+const feeFor = (price) => { const fee = Math.round((price * 0.1 + 30) * 100) / 100; return { fee, credit: Math.round(fee * 50) / 100 }; };
+const STAGE = { first_bids: "1stBid$ Preview", buy_now: "Make It Mine", prisometer: "PRI$OMETER" };
 
-  const { data: item } = useQuery({
-    queryKey: ["item-mini", itemId],
-    queryFn: () => base44.entities.Item.filter({ id: itemId }).then(r => r[0]),
-    enabled: !!itemId,
-    staleTime: 60000,
-  });
-
-
-  // Hide inactive listings
-  if (item && ["sold", "unsold", "declined", "draft"].includes(item.status)) return null;
-
-  if (!item) return <div className="aspect-[3/4] rounded-xl bg-muted animate-pulse" />;
-  return <ItemCard item={item} />;
+function Thumb({ src }) {
+  return src
+    ? <img src={thumb(src, 200)} alt="" className="h-20 w-20 shrink-0 border border-neutral-200 bg-neutral-50 object-contain" />
+    : <div className="h-20 w-20 shrink-0 border border-neutral-200 bg-neutral-50" />;
 }
 
-const STAT_CARDS = (watchlist, activeBids, outbidCount, needsActionCount) => [
-  {
-    label: "Watching",
-    value: watchlist.length,
-    icon: Heart,
-    tab: "watchlist",
-    accent: "text-rose-500",
-    bg: "bg-rose-50",
-    border: "border-rose-100",
-  },
-  {
-    label: "Active Bids",
-    value: activeBids.length,
-    icon: Gavel,
-    tab: "bids",
-    accent: "text-primary",
-    bg: "bg-primary/8",
-    border: "border-primary/15",
-  },
-  {
-    label: "Outbid",
-    value: outbidCount,
-    icon: Trophy,
-    tab: "bids",
-    accent: outbidCount > 0 ? "text-amber-600" : "text-muted-foreground",
-    bg: outbidCount > 0 ? "bg-amber-50" : "bg-muted/50",
-    border: outbidCount > 0 ? "border-amber-100" : "border-border",
-  },
-  {
-    label: "Needs Action",
-    value: needsActionCount,
-    icon: AlertCircle,
-    tab: "purchases",
-    accent: needsActionCount > 0 ? "text-orange-600" : "text-muted-foreground",
-    bg: needsActionCount > 0 ? "bg-orange-50" : "bg-muted/50",
-    border: needsActionCount > 0 ? "border-orange-100" : "border-border",
-  },
-];
+function ItemLine({ id, title, evId, price, image }) {
+  return (
+    <div className="flex items-start gap-4 py-3">
+      <Link to={`/item/${id}`} tabIndex={-1} aria-hidden="true"><Thumb src={image} /></Link>
+      <div className="min-w-0 pt-1">
+        <Link to={`/item/${id}`} className="block font-medium text-neutral-900 hover:underline">{title}</Link>
+        {evId && <p className="text-sm text-neutral-500">{evId}</p>}
+        <p className="text-sm text-neutral-700">{money(price)}</p>
+      </div>
+    </div>
+  );
+}
+
+function SideLinks({ children }) {
+  return <div className="flex shrink-0 flex-col items-end gap-2 text-sm">{children}</div>;
+}
+const sideLink = "text-neutral-700 underline underline-offset-2 hover:text-neutral-950";
+const button = "inline-flex h-10 items-center px-4 text-sm font-semibold tracking-wide text-white bg-neutral-900 hover:bg-black";
+
+// One order: header line, where it stands, the next step, the items
+function Order({ header, total, status, note, tone = "plain", action, links, lines, fee }) {
+  const toneClass = tone === "alert" ? "text-red-700" : tone === "done" ? "text-green-800" : "text-neutral-900";
+  return (
+    <section className="border border-neutral-200 bg-white">
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-neutral-200 bg-neutral-50 px-5 py-3 text-sm text-neutral-600">
+        <div className="flex flex-wrap gap-x-6 gap-y-1">{header.filter(Boolean).map((h) => <span key={h}>{h}</span>)}</div>
+        {total != null && <span className="font-medium text-neutral-900">Total: {money(total)}</span>}
+      </header>
+      <div className="px-5 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 max-w-xl">
+            <p className={`font-semibold ${toneClass}`}>{status}</p>
+            {note && <p className="mt-1 text-sm text-neutral-600">{note}</p>}
+            {fee && <p className="mt-1 text-sm text-neutral-600">{fee}</p>}
+            {action && <div className="mt-3">{action}</div>}
+          </div>
+          {links && <SideLinks>{links}</SideLinks>}
+        </div>
+        <div className="mt-2 divide-y divide-neutral-100">{lines}</div>
+      </div>
+    </section>
+  );
+}
+
+function Empty({ title, children }) {
+  return (
+    <div className="border border-dashed border-neutral-300 bg-white px-6 py-14 text-center">
+      <p className="font-medium text-neutral-900">{title}</p>
+      <p className="mt-1 text-sm text-neutral-500">{children}</p>
+    </div>
+  );
+}
+
+const fetchItems = (ids) => Promise.all(ids.map((id) => base44.entities.Item.filter({ id }).then((r) => r[0]))).then((r) => r.filter(Boolean));
 
 export default function BuyerDashboard() {
   const location = useLocation();
-  const searchParams = new URLSearchParams(location.search);
-  const defaultTab = searchParams.get("tab") || "watchlist";
-  const [tab, setTab] = useState(defaultTab);
-  const [supportOpen, setSupportOpen] = useState(false);
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.search);
+  const raw = params.get("view") || params.get("tab") || "won";
+  const section = SECTIONS.some(([k]) => k === (ALIASES[raw] || raw)) ? (ALIASES[raw] || raw) : "won";
+  const go = (k) => navigate(`/buyer?view=${k}`);
+  const [supportOpen, setSupportOpen] = React.useState(false);
 
-  const { data: user } = useQuery({ queryKey: ["me"], queryFn: () => base44.auth.me() });
+  const { data: user, isLoading: loadingUser } = useQuery({ queryKey: ["me"], queryFn: () => base44.auth.me(), retry: false });
+  const email = user?.email;
 
-  const { data: watchlist = [] } = useQuery({
-    queryKey: ["buyer-watchlist", user?.email],
-    queryFn: () => base44.entities.WatchlistItem.filter({ user_email: user?.email }, "-created_date", 50),
-    enabled: !!user?.email,
-    initialData: [],
-  });
-
-  const { data: rawBids = [] } = useQuery({
-    queryKey: ["buyer-bids", user?.email],
-    queryFn: () => base44.entities.Bid.filter({ bidder_email: user?.email }, "-created_date", 200).then((r) => r.filter((b) => b.status !== "retracted")),
-    enabled: !!user?.email,
-    initialData: [],
-  });
-
-  // One entry per item — most recent bid wins
-  const bids = Object.values(
-    rawBids.reduce((acc, bid) => {
-      if (!acc[bid.item_id] || new Date(bid.created_date) > new Date(acc[bid.item_id].created_date)) {
-        acc[bid.item_id] = bid;
-      }
-      return acc;
-    }, {})
-  );
-
-  // Invoices the sellers have sent (drafts stay with the seller), and wins still waiting on one
-  const { data: purchases = [] } = useQuery({
-    queryKey: ["buyer-purchases", user?.email],
-    queryFn: () => base44.entities.Invoice.filter({ buyer_email: user?.email }, "-created_date", 100).then((r) => r.filter((v) => v.status !== "cancelled")),
-    enabled: !!user?.email,
-    initialData: [],
+  const { data: invoices = [] } = useQuery({
+    queryKey: ["buyer-purchases", email],
+    queryFn: () => base44.entities.Invoice.filter({ buyer_email: email }, "-created_date", 100).then((r) => r.filter((v) => v.status !== "cancelled")),
+    enabled: !!email,
   });
   const { data: wins = [] } = useQuery({
-    queryKey: ["buyer-wins", user?.email],
-    queryFn: () => base44.entities.Item.filter({ sold_to_email: user?.email, status: "sold" }, "-updated_date", 100),
-    enabled: !!user?.email,
-    initialData: [],
+    queryKey: ["buyer-wins", email],
+    queryFn: () => base44.entities.Item.filter({ sold_to_email: email, status: "sold" }, "-updated_date", 100),
+    enabled: !!email,
   });
-  const invoicedIds = new Set(purchases.flatMap((v) => v.item_ids || [v.item_id]));
-  const awaitingInvoice = wins.filter((w) => !invoicedIds.has(w.id));
-
-  // Fetch items for all bid item IDs so we can filter out inactive ones for accurate counts
-  const bidItemIds = bids.map(b => b.item_id);
-  const { data: bidItems = [] } = useQuery({
-    queryKey: ["bid-items", bidItemIds.join(",")],
-    queryFn: async () => {
-      if (!bidItemIds.length) return [];
-      const results = await Promise.all(bidItemIds.map(id => base44.entities.Item.filter({ id }).then(r => r[0])));
-      return results.filter(Boolean);
-    },
-    enabled: bidItemIds.length > 0,
-    staleTime: 30000,
+  const { data: offers = [] } = useQuery({
+    queryKey: ["buyer-offers", email],
+    queryFn: () => base44.entities.Item.filter({ pending_offer_email: email, status: "pending_review" }),
+    enabled: !!email,
+  });
+  const { data: rawBids = [] } = useQuery({
+    queryKey: ["buyer-bids", email],
+    queryFn: () => base44.entities.Bid.filter({ bidder_email: email }, "-created_date", 300).then((r) => r.filter((b) => b.status !== "retracted")),
+    enabled: !!email,
+  });
+  const { data: watchlist = [] } = useQuery({
+    queryKey: ["buyer-watchlist", email],
+    queryFn: () => base44.entities.WatchlistItem.filter({ user_email: email }, "-created_date", 100),
+    enabled: !!email,
   });
 
-  const INACTIVE = ["sold", "unsold", "declined"];
-  const activeItemIds = new Set(bidItems.filter(i => !INACTIVE.includes(i.status)).map(i => i.id));
+  // My highest bid on each lot
+  const myBids = useMemo(() => Object.values(rawBids.reduce((acc, b) => {
+    if (!acc[b.item_id] || b.amount > acc[b.item_id].amount) acc[b.item_id] = b;
+    return acc;
+  }, {})), [rawBids]);
+  const bidIds = myBids.map((b) => b.item_id);
+  const { data: bidItems = [] } = useQuery({ queryKey: ["bid-items", bidIds.join(",")], queryFn: () => fetchItems(bidIds), enabled: bidIds.length > 0 });
+  const savedIds = watchlist.map((w) => w.item_id);
+  const { data: savedItems = [] } = useQuery({ queryKey: ["watchlist-items", savedIds.join(",")], queryFn: () => fetchItems(savedIds), enabled: savedIds.length > 0 });
 
-  const activeBids = bids.filter(b => activeItemIds.has(b.item_id));
-  const outbidCount = activeBids.filter(b => {
-    const item = bidItems.find(i => i.id === b.item_id);
-    return item && item.highest_bidder_email && item.highest_bidder_email !== user?.email;
-  }).length;
-  const needsActionCount = purchases.filter(p => p.status === "sent").length;
+  const winById = Object.fromEntries(wins.map((w) => [w.id, w]));
+  const invoicedIds = new Set(invoices.flatMap((v) => linesOf(v).map((l) => l.item_id)));
+  const awaiting = wins.filter((w) => !invoicedIds.has(w.id));
+  const declined = wins.filter((w) => w.fee_status === "failed");
+  const liveBids = myBids.map((b) => ({ bid: b, item: bidItems.find((i) => i.id === b.item_id) })).filter((x) => x.item && LIVE.includes(x.item.status));
+  const outbid = liveBids.filter((x) => x.item.highest_bidder_email !== email);
+  const liveSaved = savedItems.filter((i) => !["draft", "unsold", "declined"].includes(i.status) && !(i.status === "sold" && i.sold_to_email !== email));
+  const toPay = invoices.filter((v) => v.status === "sent");
 
-  // Watchlist: fetch items to get accurate visible count
-  const watchlistItemIds = watchlist.map(w => w.item_id);
-  const { data: watchlistItems = [] } = useQuery({
-    queryKey: ["watchlist-items", watchlistItemIds.join(",")],
-    queryFn: async () => {
-      if (!watchlistItemIds.length) return [];
-      const results = await Promise.all(watchlistItemIds.map(id => base44.entities.Item.filter({ id }).then(r => r[0])));
-      return results.filter(Boolean);
-    },
-    enabled: watchlistItemIds.length > 0,
-    staleTime: 60000,
-  });
-  const activeWatchCount = watchlistItems.filter(i => !["sold", "unsold", "declined", "draft"].includes(i.status)).length;
+  const counts = {
+    won: wins.length,
+    bids: liveBids.length + offers.length,
+    saved: liveSaved.length,
+  };
+  const flags = { won: toPay.length + declined.length, bids: outbid.length };
 
-  const pendingPurchases = purchases.filter(p => !["paid", "shipped", "delivered"].includes(p.status));
-  const hasPurchases = purchases.length > 0 || awaitingInvoice.length > 0;
-  const completedPurchases = purchases.filter(p => ["paid", "shipped", "delivered"].includes(p.status));
-
-  // Lots you bid on or saved whose description changed in the last 48 hours
+  // Lots you follow whose description changed in the last 48 hours
   const recentChange = (i) => i?.description_changed_at && Date.now() - new Date(i.description_changed_at).getTime() < 48 * 3600000;
-  const changedLots = [...new Map([...bidItems, ...watchlistItems]
-    .filter((i) => recentChange(i) && !INACTIVE.includes(i.status))
-    .map((i) => [i.id, i])).values()];
+  const changedLots = [...new Map([...bidItems, ...savedItems].filter((i) => recentChange(i) && LIVE.includes(i.status)).map((i) => [i.id, i])).values()];
 
-  const statCards = STAT_CARDS({ length: activeWatchCount }, activeBids, outbidCount, needsActionCount);
+  const help = <button type="button" onClick={() => setSupportOpen(true)} className={sideLink}>Get help</button>;
+
+  // ── Won ─────────────────────────────────────────────────────────
+  const wonSection = (
+    <div className="space-y-5">
+      {declined.map((w) => (
+        <Order key={`d-${w.id}`} header={[day(w.updated_date), w.seller_name]} total={w.sold_price}
+          tone="alert" status="Your card was declined for the service fee"
+          note={`Update your card${w.fee_due_by ? ` by ${dayTime(w.fee_due_by)}` : ""} to keep this win. After that, the sale is cancelled.`}
+          action={<button type="button" onClick={() => go("account")} className={button}>UPDATE CARD</button>}
+          links={<>{help}</>}
+          lines={<ItemLine id={w.id} title={w.title} evId={w.ev_id} price={w.sold_price} image={w.images?.[0]} />} />
+      ))}
+      {invoices.map((inv) => {
+        const lines = linesOf(inv);
+        const seller = inv.seller?.name || lines[0]?.seller_name || "the seller";
+        const fee = lines.reduce((a, l) => a + (Number(l.service_fee) || feeFor(l.price).fee), 0);
+        const credit = lines.reduce((a, l) => a + (Number(l.fee_credit) || feeFor(l.price).credit), 0);
+        const state = inv.status === "sent"
+          ? { status: `Invoice ready: pay ${seller} ${money(inv.total_amount)}`, note: inv.due_date ? `Due ${Number(inv.due_days) === 0 ? "on receipt" : day(inv.due_date)}. Pay the seller directly, using the instructions on the invoice.` : "Pay the seller directly, using the instructions on the invoice.", action: <Link to={`/invoice/${inv.id}`} className={button}>VIEW INVOICE & PAY</Link> }
+          : inv.status === "payment_reported"
+            ? { status: `You told ${seller} you paid`, note: "Waiting for them to confirm it arrived." }
+            : { status: "Paid", tone: "done", note: `${seller} confirmed your payment${inv.paid_at ? ` on ${day(inv.paid_at)}` : ""}. Pickup or shipping is set out on your invoice.` };
+        return (
+          <Order key={inv.id} header={[`Invoice ${inv.number}`, day(inv.sent_at || inv.created_date), seller]} total={inv.total_amount}
+            {...state}
+            fee={`Service fee ${money(fee)} charged · ${money(credit)} credited on this invoice`}
+            links={<><Link to={`/invoice/${inv.id}`} className={sideLink}>View invoice</Link>{help}</>}
+            lines={lines.map((l) => {
+              const w = winById[l.item_id];
+              return <ItemLine key={l.item_id} id={l.item_id} title={l.title || w?.title} evId={l.ev_id || w?.ev_id} price={l.price} image={l.image || w?.images?.[0]} />;
+            })} />
+        );
+      })}
+      {awaiting.filter((w) => w.fee_status !== "failed").map((w) => {
+        const { fee, credit } = feeFor(w.sold_price || 0);
+        return (
+          <Order key={`a-${w.id}`} header={[day(w.updated_date), w.seller_name]} total={w.sold_price}
+            status="Waiting for the seller’s invoice"
+            note="The seller sends it with their payment instructions. We’ll email you when it arrives."
+            fee={`Service fee ${money(fee)} ${w.fee_status === "charged" ? "charged" : "recorded"} · ${money(credit)} will be credited on the invoice`}
+            links={<>{help}</>}
+            lines={<ItemLine id={w.id} title={w.title} evId={w.ev_id} price={w.sold_price} image={w.images?.[0]} />} />
+        );
+      })}
+      {!wins.length && !invoices.length && <Empty title="Nothing won yet">Lots you win or buy with Make It Mine show up here, with their invoices. <Link to="/browse" className="underline">Browse lots</Link></Empty>}
+    </div>
+  );
+
+  // ── My bids ─────────────────────────────────────────────────────
+  const bidsSection = (
+    <div className="space-y-5">
+      {offers.map((i) => (
+        <Order key={`o-${i.id}`} header={[STAGE.prisometer, i.seller_name]} status={`Your offer of ${money(i.pending_offer_amount)} is with the seller`}
+          note="It came in under the reserve, so the seller decides. We’ll email you their answer. Nothing is charged unless they accept."
+          links={<Link to={`/item/${i.id}`} className={sideLink}>View lot</Link>}
+          lines={<ItemLine id={i.id} title={i.title} evId={i.ev_id} price={i.pending_offer_amount} image={i.images?.[0]} />} />
+      ))}
+      {liveBids.map(({ bid, item }) => {
+        const leading = item.highest_bidder_email === email;
+        return (
+          <Order key={item.id} header={[STAGE[item.status], item.seller_name, item.first_bids_end && item.status === "first_bids" ? `Preview ends ${dayTime(item.first_bids_end)}` : null]}
+            tone={leading ? "done" : "alert"}
+            status={leading ? "You’re the high bidder" : `Outbid: the high bid is ${money(item.highest_bid)}`}
+            note={`Your bid: ${money(bid.amount)}`}
+            action={leading ? null : <Link to={`/item/${item.id}`} className={button}>BID AGAIN</Link>}
+            links={<Link to={`/item/${item.id}`} className={sideLink}>View lot</Link>}
+            lines={<ItemLine id={item.id} title={item.title} evId={item.ev_id} price={item.highest_bid} image={item.images?.[0]} />} />
+        );
+      })}
+      {!liveBids.length && !offers.length && <Empty title="No bids on open lots">Lots you bid on show up here while they’re open. <Link to="/browse" className="underline">Browse lots</Link></Empty>}
+      {myBids.some((b) => bidItems.find((i) => i.id === b.item_id && ENDED.includes(i.status) && i.sold_to_email !== email && i.pending_offer_email !== email)) && (
+        <p className="text-sm text-neutral-500">Lots you bid on that have ended without you winning aren’t listed.</p>
+      )}
+    </div>
+  );
+
+  const savedSection = liveSaved.length ? (
+    <>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">{liveSaved.map((i) => <ItemCard key={i.id} item={i} />)}</div>
+      <RecommendedItems watchlist={watchlist} bids={rawBids} userEmail={email} />
+    </>
+  ) : <Empty title="Nothing saved yet">Tap the heart on any lot to keep it here. <Link to="/browse" className="underline">Browse lots</Link></Empty>;
+
+  const body = { won: wonSection, bids: bidsSection, saved: savedSection, alerts: <PriceAlertsTab userEmail={email} />, account: <BuyerProfileForm user={user} /> }[section];
+  const title = SECTIONS.find(([k]) => k === section)[1];
+
+  if (!loadingUser && !user) {
+    return (
+      <div className="mx-auto max-w-md px-6 py-20 text-center">
+        <h1 className="text-2xl text-neutral-950">My account</h1>
+        <p className="mt-2 text-sm text-neutral-600">Sign in to see your bids, wins and invoices.</p>
+        <Link to="/login?next=%2Fbuyer" className={`${button} mt-5`}>SIGN IN</Link>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-[hsl(40,20%,97%)]">
-      <div className="max-w-[1400px] mx-auto px-4 md:px-6 lg:px-8 py-10">
-
-        {/* Page Header */}
-        <div className="mb-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-primary/70 mb-1">Collecting Dashboard</p>
-          <h1 className="font-serif text-3xl md:text-4xl font-semibold text-foreground">
-            {user?.full_name ? `Welcome back, ${user.full_name.split(" ")[0]}.` : "Your Collecting Dashboard"}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1.5">Track everything you're watching, bidding on, and collecting.</p>
-        </div>
-
-        {changedLots.length > 0 && (
-          <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-neutral-800">
-            <p className="font-semibold text-neutral-900">A seller changed the description of {changedLots.length === 1 ? "a lot" : `${changedLots.length} lots`} you’re following</p>
-            <p className="mt-1">Check what changed. If you bid before the change, you can withdraw your bid from the lot page for 48 hours.</p>
-            <ul className="mt-2 space-y-1">
-              {changedLots.map((i) => (
-                <li key={i.id}><Link to={`/item/${i.id}`} className="font-medium underline underline-offset-2">{i.title}</Link></li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {/* Stat Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-          {statCards.map(s => (
-            <button
-              key={s.label}
-              onClick={() => setTab(s.tab)}
-              className={`group text-left rounded-2xl border p-4 bg-card shadow-sm hover:shadow-md transition-all duration-200 ${s.border}`}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className={`w-8 h-8 rounded-lg ${s.bg} flex items-center justify-center`}>
-                  <s.icon className={`w-3.5 h-3.5 ${s.accent}`} />
-                </div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{s.label}</p>
-              </div>
-              <p className={`font-sans text-3xl font-bold leading-none mt-1 ${s.accent}`}>{s.value}</p>
-            </button>
-          ))}
-        </div>
-
-        {/* Tabs */}
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="mb-6 bg-transparent p-0 h-auto gap-1 flex-wrap">
-            {[
-              { value: "watchlist", icon: Heart, label: "Watching" },
-              { value: "alerts",    icon: Bell, label: "Price Alerts" },
-              { value: "bids",      icon: Gavel, label: "Bids" },
-              { value: "purchases", icon: Package, label: "Purchases" },
-              { value: "settings",  icon: Settings, label: "Profile" },
-            ].map(t => (
-              <TabsTrigger
-                key={t.value}
-                value={t.value}
-                className="gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all
-                  data-[state=active]:bg-card data-[state=active]:border data-[state=active]:border-primary/30
-                  data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:font-semibold
-                  data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:text-foreground"
-              >
-                <t.icon className="w-3.5 h-3.5" />
-                {t.label}
-                {t.value === "purchases" && needsActionCount > 0 && (
-                  <span className="ml-0.5 w-4 h-4 rounded-full bg-orange-500 text-white text-[9px] font-bold flex items-center justify-center">
-                    {needsActionCount}
-                  </span>
-                )}
-              </TabsTrigger>
+    <div className="min-h-screen bg-white">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 md:flex-row md:gap-10 md:px-6">
+        {/* Menu: a column on desktop, a scrolling row on phones */}
+        <nav aria-label="My account" className="md:w-52 md:shrink-0">
+          <p className="mb-3 hidden text-xs font-semibold uppercase tracking-wider text-neutral-500 md:block">My account</p>
+          <ul className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+            {SECTIONS.map(([k, label]) => (
+              <li key={k}>
+                <button type="button" onClick={() => go(k)} aria-current={section === k ? "page" : undefined}
+                  className={`flex w-full items-center justify-between gap-3 whitespace-nowrap border-l-2 px-3 py-2 text-left text-sm ${section === k ? "border-neutral-900 bg-neutral-50 font-semibold text-neutral-950" : "border-transparent text-neutral-700 hover:bg-neutral-50"}`}>
+                  <span>{label}{counts[k] ? ` (${counts[k]})` : ""}</span>
+                  {flags[k] > 0 && <span className="h-2 w-2 rounded-full bg-red-600" aria-label="needs attention" />}
+                </button>
+              </li>
             ))}
-          </TabsList>
+          </ul>
+        </nav>
 
-          {/* WATCHING */}
-          <TabsContent value="watchlist">
-            {watchlist.length === 0 ? (
-              <Card className="border-dashed"><CardContent className="p-14 text-center">
-                <Heart className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="font-serif text-xl text-muted-foreground">Nothing saved yet</p>
-                <p className="text-sm text-muted-foreground/70 mt-1 mb-4">Browse the marketplace and save items you're interested in.</p>
-                <Link to="/browse" className="text-sm text-primary font-medium hover:underline">Browse the marketplace →</Link>
-              </CardContent></Card>
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
-                {watchlist.map(w => (
-                  <SavedItemCard key={w.id} itemId={w.item_id} watchlistId={w.id} />
-                ))}
-              </div>
-            )}
-          </TabsContent>
+        <main className="min-w-0 flex-1">
+          <h1 className="text-2xl font-normal text-neutral-950">{title}</h1>
+          {section === "won" && <p className="mt-1 text-sm text-neutral-500">{wins.length} {wins.length === 1 ? "lot" : "lots"}</p>}
 
-          {/* PRICE ALERTS */}
-          <TabsContent value="alerts">
-            <PriceAlertsTab userEmail={user?.email} />
-          </TabsContent>
-
-          {/* BIDS */}
-          <TabsContent value="bids">
-            {activeBids.length === 0 ? (
-              <Card className="border-dashed"><CardContent className="p-14 text-center">
-                <Gavel className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="font-serif text-xl text-muted-foreground">No active bids</p>
-                <p className="text-sm text-muted-foreground/70 mt-1">Start bidding on items in the marketplace.</p>
-              </CardContent></Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {activeBids.map(bid => (
-                  <ActiveBidRow key={bid.id} bid={bid} currentUser={user} />
-                ))}
-              </div>
-            )}
-          </TabsContent>
-
-          {/* PURCHASES */}
-          <TabsContent value="purchases">
-            {!hasPurchases ? (
-              <Card className="border-dashed"><CardContent className="p-14 text-center">
-                <Package className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="font-serif text-xl text-muted-foreground">No purchases yet</p>
-                <p className="text-sm text-muted-foreground/70 mt-1">Items you win or purchase will appear here.</p>
-                <Link to="/browse" className="text-sm text-primary font-medium mt-3 inline-block hover:underline">Browse Items →</Link>
-              </CardContent></Card>
-            ) : (
-              <div className="flex gap-8 items-start">
-                {/* Main column */}
-                <div className="flex-1 min-w-0 space-y-5">
-                  {awaitingInvoice.length > 0 && (
-                    <div className="space-y-3">
-                      {awaitingInvoice.map(item => <AwaitingInvoiceCard key={item.id} item={item} />)}
-                    </div>
-                  )}
-                  {pendingPurchases.length > 0 && (
-                    <div>
-                      {needsActionCount > 0 && (
-                        <div className="flex items-center gap-2 mb-3">
-                          <AlertCircle className="w-4 h-4 text-orange-500" />
-                          <p className="text-xs font-semibold text-orange-700 uppercase tracking-wide">Action Required</p>
-                        </div>
-                      )}
-                      <div className="space-y-4">
-                        {pendingPurchases.map(inv => <PurchaseCard key={inv.id} invoice={inv} />)}
-                      </div>
-                    </div>
-                  )}
-                  {completedPurchases.length > 0 && (
-                    <div>
-                      {pendingPurchases.length > 0 && (
-                        <div className="flex items-center gap-3 my-5">
-                          <div className="h-px flex-1 bg-border" />
-                          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed Purchases</p>
-                          <div className="h-px flex-1 bg-border" />
-                        </div>
-                      )}
-                      <div className="space-y-4">
-                        {completedPurchases.map(inv => <PurchaseCard key={inv.id} invoice={inv} />)}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Sidebar */}
-                <div className="hidden lg:block w-64 shrink-0 space-y-4">
-                  <div className="rounded-2xl border border-border bg-card p-5">
-                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Need Assistance?</p>
-                    <p className="text-sm text-foreground font-serif leading-relaxed mb-3">
-                      Our team is here to help with any questions about your purchase, shipping, or payment.
-                    </p>
-                    <button onClick={() => setSupportOpen(true)} className="text-xs text-primary font-medium hover:underline text-left">
-                      Contact Support →
-                    </button>
-                  </div>
-                  <div className="rounded-2xl border border-border bg-card p-5">
-                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Buyer Protection</p>
-                    <ul className="space-y-2 text-xs text-muted-foreground leading-relaxed">
-                      <li className="flex items-start gap-2"><span className="text-primary mt-0.5">✓</span> Seller-verified listings</li>
-                      <li className="flex items-start gap-2"><span className="text-primary mt-0.5">✓</span> Invoice documentation</li>
-                      <li className="flex items-start gap-2"><span className="text-primary mt-0.5">✓</span> Dispute resolution support</li>
-                      <li className="flex items-start gap-2"><span className="text-primary mt-0.5">✓</span> Provenance & condition notes</li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            )}
-          </TabsContent>
-
-          {/* SETTINGS */}
-          <TabsContent value="settings">
-            <div className="mb-5">
-              <h3 className="font-serif text-2xl font-semibold">My Profile</h3>
-              <p className="text-sm text-muted-foreground mt-1">Required to confirm purchases. Your info is auto-filled on invoices.</p>
+          {changedLots.length > 0 && (
+            <div className="mt-5 border border-amber-300 bg-amber-50 p-4 text-sm text-neutral-800">
+              <p className="font-semibold text-neutral-900">A seller changed the description of {changedLots.length === 1 ? "a lot" : `${changedLots.length} lots`} you follow</p>
+              <p className="mt-1">If you bid before the change, you can withdraw your bid from the lot page for 48 hours.</p>
+              <ul className="mt-2 space-y-1">{changedLots.map((i) => <li key={i.id}><Link to={`/item/${i.id}`} className="font-medium underline underline-offset-2">{i.title}</Link></li>)}</ul>
             </div>
-            <BuyerProfileForm user={user} />
-          </TabsContent>
-        </Tabs>
+          )}
 
-        {/* Recommendations */}
-        <RecommendedItems watchlist={watchlist} bids={bids} userEmail={user?.email} />
-
-        <ContactSupportModal open={supportOpen} onClose={() => setSupportOpen(false)} user={user} />
+          <div className="mt-6">{body}</div>
+        </main>
       </div>
+      <ContactSupportModal open={supportOpen} onClose={() => setSupportOpen(false)} user={user} />
     </div>
   );
 }
