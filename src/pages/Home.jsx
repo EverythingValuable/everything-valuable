@@ -76,7 +76,7 @@ export default function Home() {
         </section>
       )}
 
-      <HowItWorksSection />
+      <HowItWorksSection item={items.find((i) => i.images?.[0] && i.category === "fine_art") || items.find((i) => i.images?.[0])} />
       <SellersSection />
     </div>
   );

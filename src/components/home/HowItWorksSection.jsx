@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import PhonePreview from "./PhonePreview";
 
 // The three phases every lot moves through, in plain words
 const STEPS = [
@@ -21,7 +22,7 @@ const STEPS = [
   },
 ];
 
-export default function HowItWorksSection() {
+export default function HowItWorksSection({ item }) {
   return (
     <section className="mt-16 border-t border-neutral-200 py-16 md:mt-24 md:py-24">
       <div className="mx-auto max-w-[1600px] px-4 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
@@ -58,14 +59,7 @@ export default function HowItWorksSection() {
         </div>
 
         <div className="lg:col-span-5 flex justify-center">
-          <div className="w-full max-w-sm rounded-3xl bg-[#f5f5f4] p-6 md:p-8">
-            <img
-              src="/media/site/485f64f2c_680F99DC-F429-4F97-91AE-A2AB2C37AF08.png"
-              alt="An item on Everything Valuable shown on a phone, with the price and the high bid"
-              loading="lazy"
-              className="w-full h-auto mix-blend-multiply"
-            />
-          </div>
+          <PhonePreview item={item} />
         </div>
       </div>
     </section>
