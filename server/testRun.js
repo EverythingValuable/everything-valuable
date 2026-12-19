@@ -14,7 +14,7 @@ import { testInbox } from './testMode.js';
 import { clearTestData } from './testCleanup.js';
 import { setMailPace } from './mailer.js';
 
-const PHOTO = '/media/site/2955b40d6_90013264_Catalog_G4g1RR5nKs.jpg';
+const PHOTO = '/media/test-lot.jpg'; // a plain picture marked TEST LOT
 const randomPassword = () => [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(36)).join('');
 
 export async function runFullTest(opts) {
