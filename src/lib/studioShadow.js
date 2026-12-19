@@ -317,8 +317,9 @@ export function finishCutout(image, { side = 1200, background = "#ffffff", finis
   const out = document.createElement("canvas"); out.width = side; out.height = side;
   const ctx = out.getContext("2d");
   if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, side, side); }
-  const frame = placement(subject, side, side, finish.pad);
-  const layer = studioShadow(subject, frame, finish);
+  // finish: null leaves the shadow out and just centres the item on the background
+  const frame = placement(subject, side, side, (finish || STUDIO).pad);
+  const layer = finish ? studioShadow(subject, frame, finish) : null;
   if (layer) {
     const tile = document.createElement("canvas"); tile.width = layer.w; tile.height = layer.h;
     const tctx = tile.getContext("2d");

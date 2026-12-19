@@ -134,12 +134,12 @@ function FullTest() {
   );
 }
 
-// A cut-out with LotStudio's studio shadow drawn under it, made in the browser
+// A cut-out centred on the tile the way the cover photo studio makes it (no shadow by default)
 function StudioTile({ src }) {
   const [url, setUrl] = React.useState("");
   React.useEffect(() => {
     const im = new Image();
-    im.onload = () => { try { setUrl(finishCutout(im, { side: 900 }).toDataURL("image/jpeg", 0.9)); } catch { setUrl(""); } };
+    im.onload = () => { try { setUrl(finishCutout(im, { side: 900, finish: null }).toDataURL("image/jpeg", 0.9)); } catch { setUrl(""); } };
     im.src = src;
   }, [src]);
   return url ? <img src={url} alt="" className="h-full w-full object-contain mix-blend-multiply" /> : null;
@@ -177,7 +177,7 @@ function CutoutTest() {
                 <div className="grid grid-cols-3 gap-3">
                   <figure><div className="aspect-square bg-[#f4f3f1]"><img src={i.images[0]} alt="" className="h-full w-full object-contain p-4 mix-blend-multiply" /></div><figcaption className="mt-1 text-xs text-muted-foreground">Now (original, blended)</figcaption></figure>
                   <figure><div className="aspect-square bg-[#f4f3f1]"><img src={`/api/admin/cutout/${id}`} alt="" loading="lazy" className="h-full w-full object-contain p-4" /></div><figcaption className="mt-1 text-xs text-muted-foreground">Cutout on the grey tile</figcaption></figure>
-                  <figure><div className="aspect-square bg-[#f4f3f1]"><StudioTile src={`/api/admin/cutout/${id}`} /></div><figcaption className="mt-1 text-xs text-muted-foreground">Cutout with the studio shadow</figcaption></figure>
+                  <figure><div className="aspect-square bg-[#f4f3f1]"><StudioTile src={`/api/admin/cutout/${id}`} /></div><figcaption className="mt-1 text-xs text-muted-foreground">Studio version (centred, no shadow)</figcaption></figure>
                 </div>
               </li>
             );

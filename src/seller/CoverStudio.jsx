@@ -3,7 +3,7 @@
 // chooses; the original photo is kept so it can be put back.
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { finishCutout } from "@/lib/studioShadow";
+import { finishCutout, STUDIO } from "@/lib/studioShadow";
 
 const onSite = (url) => typeof url === "string" && url.startsWith("/api/files/");
 
@@ -31,6 +31,7 @@ function hasTransparency(im) {
 export default function CoverStudio({ cover, original, onUse, onRestore }) {
   const [kind, setKind] = useState(null); // "cutout" | "photo" | null (not on the site, or not checked yet)
   const [preview, setPreview] = useState(null); // { url, canvas }
+  const [shadow, setShadow] = useState(false); // off unless the seller asks for it
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
@@ -44,7 +45,7 @@ export default function CoverStudio({ cover, original, onUse, onRestore }) {
 
   if (!cover) return null;
 
-  const make = async () => {
+  const make = async (withShadow = shadow) => {
     setBusy("make"); setError("");
     try {
       let src = cover;
@@ -54,7 +55,7 @@ export default function CoverStudio({ cover, original, onUse, onRestore }) {
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The automatic cutout didn't work for this photo.");
         src = URL.createObjectURL(await res.blob());
       }
-      const canvas = finishCutout(await load(src), { side: 1400 });
+      const canvas = finishCutout(await load(src), { side: 1400, finish: withShadow ? STUDIO : null });
       setPreview({ url: canvas.toDataURL("image/jpeg", 0.9), canvas });
     } catch (e) { setError(e.message); }
     setBusy("");
@@ -77,7 +78,7 @@ export default function CoverStudio({ cover, original, onUse, onRestore }) {
     <div className="mt-4 rounded-[10px] border border-[#e5e5e5] bg-[#fafaf9] p-4">
       <p className="m-0 text-sm font-semibold">Cover photo studio</p>
       <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">
-        Put the cover photo on clean white with a soft studio shadow, so your items match every other item on the site. Only the cover changes.
+        Put the cover photo on a clean, plain background, centred, so your items match every other item on the site. Only the cover changes.
       </p>
 
       {!onSite(cover) && <p className="m-0 mt-3 text-[13px] text-[#6b6b6b]">This cover photo is linked from another site, so it can't be edited here. Upload the photo to use the studio.</p>}
@@ -87,8 +88,8 @@ export default function CoverStudio({ cover, original, onUse, onRestore }) {
 
       {onSite(cover) && !original && !preview && kind && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="button" className={`${btn} bg-[#171717] text-white hover:bg-black`} disabled={!!busy} onClick={make}>
-            {busy === "make" ? "Working…" : kind === "cutout" ? "Add the studio shadow" : "Cut out and add the shadow"}
+          <button type="button" className={`${btn} bg-[#171717] text-white hover:bg-black`} disabled={!!busy} onClick={() => make()}>
+            {busy === "make" ? "Working…" : kind === "cutout" ? "Make the studio version" : "Cut out the background"}
           </button>
           <span className="text-[13px] text-[#6b6b6b]">{kind === "cutout" ? "This photo already has a clear background." : "The background is removed automatically."}</span>
         </div>
@@ -100,13 +101,17 @@ export default function CoverStudio({ cover, original, onUse, onRestore }) {
             <figure className="m-0"><div className="aspect-square bg-[#f0efed]"><img src={cover} alt="" className="h-full w-full object-contain" /></div><figcaption className="mt-1 text-xs text-[#6b6b6b]">Now</figcaption></figure>
             <figure className="m-0"><div className="aspect-square bg-[#f4f3f1]"><img src={preview.url} alt="" className="h-full w-full object-contain mix-blend-multiply" /></div><figcaption className="mt-1 text-xs text-[#6b6b6b]">Studio version, as it will look on the site</figcaption></figure>
           </div>
+          <label className="mt-3 flex items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={shadow} disabled={!!busy} onChange={(e) => { setShadow(e.target.checked); make(e.target.checked); }} />
+            Add a soft shadow under the item
+          </label>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={`${btn} bg-[#171717] text-white hover:bg-black`} disabled={!!busy} onClick={use}>{busy === "use" ? "Saving…" : "Use the studio version"}</button>
             <button type="button" className={`${btn} border border-[#d4d4d4] bg-white`} disabled={!!busy} onClick={() => setPreview(null)}>Keep the original</button>
           </div>
         </div>
       )}
-      {error && <p className="m-0 mt-3 text-[13px] text-red-700">{error}{kind === "photo" ? " You can also upload a cut-out with a clear background (a PNG) and add the shadow to that." : ""}</p>}
+      {error && <p className="m-0 mt-3 text-[13px] text-red-700">{error}{kind === "photo" ? " You can also upload a cut-out with a clear background (a PNG) and use that." : ""}</p>}
     </div>
   );
 }
