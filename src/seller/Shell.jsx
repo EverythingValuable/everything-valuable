@@ -35,7 +35,7 @@ function Sidebar({ onNavigate }) {
   return (
     <aside className="flex min-h-full flex-col gap-[22px] bg-white px-3.5 py-5 text-[#171717]">
       <Link to="/seller" onClick={onNavigate} className="flex items-center gap-2.5 px-1.5 text-[#171717] no-underline">
-        <span className="flex h-8 w-8 items-center justify-center rounded-[7px] bg-[#D60A1B] text-[13px] font-bold text-white">EV</span>
+        <img src="/icon-192.png" alt="" className="h-8 w-8 shrink-0" />
         <span className="flex min-w-0 flex-col">
           <span className="text-sm font-semibold">Everything Valuable</span>
           <span className="truncate text-xs text-[#6b6b6b]">{profile?.display_name || me?.full_name || "Your gallery"}</span>
