@@ -42,7 +42,7 @@ export default function PrisometerExplainer() {
           {/* Right: Visual Mobile Mockup */}
           <div className="flex justify-center lg:justify-end">
             <img 
-              src="https://media.base44.com/images/public/69beac1c3231aaeb891946d5/485f64f2c_680F99DC-F429-4F97-91AE-A2AB2C37AF08.png" 
+              src="/media/site/485f64f2c_680F99DC-F429-4F97-91AE-A2AB2C37AF08.png" 
               alt="Prisometer Mobile Experience" 
               className="max-w-full h-auto rounded-xl w-full lg:max-w-sm"
             />

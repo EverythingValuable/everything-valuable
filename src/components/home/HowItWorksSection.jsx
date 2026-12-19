@@ -60,7 +60,7 @@ export default function HowItWorksSection() {
         <div className="lg:col-span-5 flex justify-center">
           <div className="w-full max-w-sm rounded-3xl bg-[#f5f5f4] p-6 md:p-8">
             <img
-              src="https://media.base44.com/images/public/69beac1c3231aaeb891946d5/485f64f2c_680F99DC-F429-4F97-91AE-A2AB2C37AF08.png"
+              src="/media/site/485f64f2c_680F99DC-F429-4F97-91AE-A2AB2C37AF08.png"
               alt="A lot on Everything Valuable shown on a phone, with the price and the high bid"
               loading="lazy"
               className="w-full h-auto mix-blend-multiply"

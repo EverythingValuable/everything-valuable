@@ -51,7 +51,7 @@ const AuthenticatedApp = () => {
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-background">
         <div className="text-center space-y-4">
-          <img src="https://media.base44.com/images/public/69beac1c3231aaeb891946d5/3a2676053_LOGOEV.png" alt="Everything Valuable Logo" className="h-12 w-auto mx-auto" />
+          <img src="/media/site/3a2676053_LOGOEV.png" alt="Everything Valuable Logo" className="h-12 w-auto mx-auto" />
           <div className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin mx-auto"></div>
         </div>
       </div>

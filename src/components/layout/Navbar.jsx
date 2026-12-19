@@ -134,7 +134,7 @@ export default function Navbar() {
           {/* Logo */}
           <Link to={homeLink} className="flex items-center gap-2 shrink-0">
             <img
-              src={isLanding ? "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/0c824150a_LOGOEV.png" : "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/3a2676053_LOGOEV.png"}
+              src={isLanding ? "/media/site/0c824150a_LOGOEV.png" : "/media/site/3a2676053_LOGOEV.png"}
               alt="Everything Valuable Logo"
               className="h-8 md:h-10 w-auto"
             />

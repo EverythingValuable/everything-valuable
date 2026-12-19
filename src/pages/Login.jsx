@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const LOGO = "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/3a2676053_LOGOEV.png";
+const LOGO = "/media/site/3a2676053_LOGOEV.png";
 
 // Sign in or create a buyer account. Galleries and admins sign in here too.
 export default function Login() {

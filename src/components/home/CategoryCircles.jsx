@@ -19,19 +19,19 @@ const CATEGORY_CARDS = {
   },
   decorative_art: {
     icon: FlaskConical,
-    image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/b1b4cc42b_Screenshot2026-04-30at11135PM.jpg",
+    image: "/media/site/b1b4cc42b_Screenshot2026-04-30at11135PM.jpg",
   },
   jewelry: {
     icon: Gem,
-    image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/b0f841fcb_Screenshot2026-04-30at10709PM.JPG",
+    image: "/media/site/b0f841fcb_Screenshot2026-04-30at10709PM.JPG",
   },
   asian_antiques: {
     icon: Globe,
-    image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/989e3552b_Screenshot2026-04-30at10825PM.jpg",
+    image: "/media/site/989e3552b_Screenshot2026-04-30at10825PM.jpg",
   },
   fashion_accessories: {
     icon: Shirt,
-    image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/2955b40d6_90013264_Catalog_G4g1RR5nKs.jpg",
+    image: "/media/site/2955b40d6_90013264_Catalog_G4g1RR5nKs.jpg",
   },
   watches_clocks: {
     icon: Watch,
@@ -43,7 +43,7 @@ const CATEGORY_CARDS = {
   },
   collectibles: {
     icon: Archive,
-    image: "https://media.base44.com/images/public/69beac1c3231aaeb891946d5/2e269e108_Screenshot2026-04-30at11320PM.jpg",
+    image: "/media/site/2e269e108_Screenshot2026-04-30at11320PM.jpg",
   },
 };
 
