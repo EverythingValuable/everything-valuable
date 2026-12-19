@@ -85,9 +85,9 @@ export function StatusChip({ status }) {
 export function Thumb({ item, size = 44 }) {
   const src = imageOf(item);
   const style = { width: size, height: size, flex: `0 0 ${size}px` };
-  if (!src) return <span style={style} className="box-border rounded-lg border border-dashed border-[#d4d4d4]" aria-hidden="true" />;
+  if (!src) return <span style={style} className="box-border inline-block rounded-lg border border-dashed border-[#d4d4d4]" aria-hidden="true" />;
   return (
-    <span style={style} className="overflow-hidden rounded-lg bg-[#f0efed]">
+    <span style={style} className="inline-block overflow-hidden rounded-lg bg-[#f0efed]">
       <img src={src} alt="" loading="lazy" className="h-full w-full object-contain" />
     </span>
   );
