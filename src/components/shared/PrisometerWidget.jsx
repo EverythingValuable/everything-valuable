@@ -6,7 +6,7 @@ import { callFunction } from "@/lib/callFunction";
 import { useQueryClient } from "@tanstack/react-query";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-const PRISOMETER_INFO = "The PRI$OMETER™ is our live declining-price engine. The price starts high and drops continuously over time. You can place a bid at any moment — or use Make It Mine to buy instantly at the current price. The longer you wait, the lower the price — but someone else may buy it first.";
+const PRISOMETER_INFO = "The PRI$OMETER is our live declining-price engine. The price starts high and drops continuously over time. You can place a bid at any moment — or use Make It Mine to buy instantly at the current price. The longer you wait, the lower the price — but someone else may buy it first.";
 
 export default function PrisometerWidget({ item, compact = false }) {
   const [displayPrice, setDisplayPrice] = useState(item.current_price || item.prisometer_start_price);
@@ -72,7 +72,7 @@ export default function PrisometerWidget({ item, compact = false }) {
               className="flex items-center gap-1.5"
             >
               <div className="w-2 h-2 rounded-full bg-red-500" />
-              <span className="text-xs font-bold text-red-600 uppercase tracking-wider">PRI$OMETER™ Live</span>
+              <span className="text-xs font-bold text-red-600 uppercase tracking-wider">PRI$OMETER Live</span>
             </motion.div>
           )}
           {isPaused && (
@@ -82,7 +82,7 @@ export default function PrisometerWidget({ item, compact = false }) {
             </div>
           )}
           {item.status === "first_bids" && (
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">PRI$OMETER™ Start Price</span>
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">PRI$OMETER Start Price</span>
           )}
         </div>
         <div className="flex items-baseline gap-1">
@@ -199,7 +199,7 @@ function WidgetFull({ item, displayPrice, cents, isActive, isPaused, pauseTimeLe
           {(item.status === "first_bids" || item.status === "prisometer") && (
             <div className="flex items-center justify-center gap-1.5 mb-1">
               <p className="text-sm font-semibold text-foreground">
-                PRI$OMETER<sup className="text-[9px] ml-0.5">™</sup>
+                PRI$OMETER<sup className="text-[9px] ml-0.5"></sup>
               </p>
               <TooltipProvider>
                 <Tooltip>

@@ -92,7 +92,7 @@ export default function SetPriceAlertModal({ isOpen, onClose, item, user }) {
             Price Alert
           </DialogTitle>
           <DialogDescription>
-            Get notified when {item?.title} reaches your target price or when PRI$OMETER™ activates.
+            Get notified when {item?.title} reaches your target price or when PRI$OMETER activates.
           </DialogDescription>
         </DialogHeader>
 
@@ -130,7 +130,7 @@ export default function SetPriceAlertModal({ isOpen, onClose, item, user }) {
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 flex gap-2">
               <AlertCircle className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
               <p className="text-xs text-blue-700">
-                You'll also be notified when PRI$OMETER™ activates on this item, regardless of your target price.
+                You'll also be notified when PRI$OMETER activates on this item, regardless of your target price.
               </p>
             </div>
 

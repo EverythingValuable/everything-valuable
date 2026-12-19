@@ -8,6 +8,7 @@ import ItemCard from "@/components/shared/ItemCard";
 import BuyerProfileForm from "@/components/buyer/BuyerProfileForm";
 import PriceAlertsTab from "@/components/buyer/PriceAlertsTab";
 import RecommendedItems from "@/components/buyer/RecommendedItems";
+import BuyerMessages, { useMyMessages } from "@/components/buyer/BuyerMessages";
 import ContactSupportModal from "@/components/shared/ContactSupportModal";
 
 // My account, laid out like an order history: a plain menu on the left, and on the right one block per
@@ -17,11 +18,12 @@ const SECTIONS = [
   ["won", "Won"],
   ["bids", "My bids"],
   ["saved", "Saved"],
+  ["messages", "Messages"],
   ["alerts", "Price alerts"],
   ["account", "Account"],
 ];
 // Older links (emails, bookmarks) used other names
-const ALIASES = { purchases: "won", watchlist: "saved", settings: "account", profile: "account" };
+const ALIASES = { inbox: "messages", saves: "saved", purchases: "won", watchlist: "saved", settings: "account", profile: "account" };
 const LIVE = ["first_bids", "buy_now", "prisometer"];
 const ENDED = ["sold", "unsold", "declined", "pending_review"];
 
@@ -149,12 +151,14 @@ export default function BuyerDashboard() {
   const liveSaved = savedItems.filter((i) => !["draft", "unsold", "declined"].includes(i.status) && !(i.status === "sold" && i.sold_to_email !== email));
   const toPay = invoices.filter((v) => v.status === "sent");
 
+  const { data: myMessages = [] } = useMyMessages(email);
+  const unreadMessages = myMessages.filter((m) => m.recipient_email === email && !m.read).length;
   const counts = {
     won: wins.length,
     bids: liveBids.length + offers.length,
     saved: liveSaved.length,
   };
-  const flags = { won: toPay.length + declined.length, bids: outbid.length };
+  const flags = { won: toPay.length + declined.length, bids: outbid.length, messages: unreadMessages };
 
   // Lots you follow whose description changed in the last 48 hours
   const recentChange = (i) => i?.description_changed_at && Date.now() - new Date(i.description_changed_at).getTime() < 48 * 3600000;
@@ -239,12 +243,11 @@ export default function BuyerDashboard() {
 
   const savedSection = liveSaved.length ? (
     <>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">{liveSaved.map((i) => <ItemCard key={i.id} item={i} />)}</div>
-      <RecommendedItems watchlist={watchlist} bids={rawBids} userEmail={email} />
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3">{liveSaved.map((i) => <ItemCard key={i.id} item={i} />)}</div>
     </>
   ) : <Empty title="Nothing saved yet">Tap the heart on any item to keep it here. <Link to="/browse" className="underline">Browse items</Link></Empty>;
 
-  const body = { won: wonSection, bids: bidsSection, saved: savedSection, alerts: <PriceAlertsTab userEmail={email} />, account: <BuyerProfileForm user={user} /> }[section];
+  const body = { won: wonSection, bids: bidsSection, saved: savedSection, messages: <BuyerMessages user={user} />, alerts: <PriceAlertsTab userEmail={email} />, account: <BuyerProfileForm user={user} /> }[section];
   const title = SECTIONS.find(([k]) => k === section)[1];
 
   if (!loadingUser && !user) {
@@ -289,6 +292,7 @@ export default function BuyerDashboard() {
           )}
 
           <div className="mt-6">{body}</div>
+          {section !== "account" && <RecommendedItems followed={[...bidItems, ...savedItems, ...wins]} userEmail={email} />}
         </main>
       </div>
       <ContactSupportModal open={supportOpen} onClose={() => setSupportOpen(false)} user={user} />

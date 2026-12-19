@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Clock, Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-const FIRSTBIDS_INFO = "1stBid$™ is the preview bidding phase before the PRI$OMETER™ opens. Place early bids to signal interest and help set the competitive tone. The highest bid from this phase carries over when the live declining-price engine begins.";
+const FIRSTBIDS_INFO = "1stBid$ is the preview bidding phase before the PRI$OMETER opens. Place early bids to signal interest and help set the competitive tone. The highest bid from this phase carries over when the live declining-price engine begins.";
 
 export default function FirstBidsCountdown({ endTime, compact = false }) {
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -55,7 +55,7 @@ export default function FirstBidsCountdown({ endTime, compact = false }) {
        <div className="flex items-center justify-center gap-2">
          <Clock className="w-4 h-4 text-primary" />
          <span className="font-display text-sm font-bold uppercase tracking-wider text-primary">
-           1stBid$<sup className="text-[9px] ml-0.5">™</sup> Preview
+           1stBid$<sup className="text-[9px] ml-0.5"></sup> Preview
          </span>
          <TooltipProvider>
            <Tooltip>

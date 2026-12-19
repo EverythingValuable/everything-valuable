@@ -17,6 +17,7 @@ import { clearTestData } from './testCleanup.js';
 import { runFullTest } from './testRun.js';
 import { ticketCreated, ticketUpdate } from './support.js';
 import { takeDown } from './adminOps.js';
+import { messageProblem, messageCreated } from './notify.js';
 import { invoicePatchError, invoiceTotals } from './invoices.js';
 import * as classifier from './classify.js';
 
@@ -170,8 +171,10 @@ export async function handle(request, env, ctx) {
       if (method === 'POST' && !id) {
         const body = await readJson(request);
         if (!canCreate(entity, user, body)) return fail(user ? 403 : 401, user ? 'Not allowed' : 'Sign in first');
+        if (entity === 'Message' && !isAdmin(user)) { const problem = await messageProblem(s, user, body); if (problem) return fail(400, problem); }
         const d = await s.create(entity, stampOwnership(entity, user, body), user?.email || null);
         if (entity === 'SupportTicket') await ticketCreated(db, d).catch((e) => console.error('ticket email', e));
+        if (entity === 'Message') await messageCreated(db, s, d).catch((e) => console.error('message email', e));
         return json(view(d));
       }
       if ((method === 'PATCH' || method === 'PUT') && id) {

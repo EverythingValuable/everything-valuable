@@ -8,7 +8,7 @@ const navItems = [
   { label: "Home", icon: Home, path: "/" },
   { label: "Browse", icon: Search, path: "/browse" },
   { label: "Live", icon: TrendingDown, path: "/browse?status=prisometer" },
-  { label: "Saved", icon: Heart, path: "/buyer?view=saves" },
+  { label: "Saved", icon: Heart, path: "/buyer?view=saved" },
   { label: "Sell", icon: Store, path: "/sell" },
 ];
 

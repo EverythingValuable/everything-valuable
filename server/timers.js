@@ -2,6 +2,7 @@
 // site traffic at most once a minute, so phases change on time without a separate scheduler.
 
 import { store } from './store.js';
+import { firePriceAlerts } from './notify.js';
 import { hourMs } from '../src/lib/timing.js';
 import activatePrisometer from './fns/activatePrisometer.js';
 import checkPrisometerConvergence from './fns/checkPrisometerConvergence.js';
@@ -45,5 +46,6 @@ export async function runTimers(db, { force = false, setups = !force } = {}) {
   const c = await (await checkPrisometerConvergence(serviceRequest(db))).json();
   // Declined fees past their 48 hours: the sale is cancelled and the lot goes back to the seller
   const feesCancelled = await expireFees(createClientFromRequest(serviceRequest(db)));
-  return { opened, activate: a, converge: c, feesCancelled };
+  const alerts = await firePriceAlerts(db, s).catch((e) => { console.error('price alerts', e); return 0; });
+  return { opened, activate: a, converge: c, feesCancelled, alerts };
 }

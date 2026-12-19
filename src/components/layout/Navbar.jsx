@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Heart, User, Menu, X, ChevronDown, ChevronRight, Bookmark, Trophy, LayoutDashboard, LogOut, ShieldCheck, Moon, Sun } from "lucide-react";
+import { Search, Heart, User, Menu, X, ChevronDown, ChevronRight, Bookmark, Trophy, MessageCircle, LayoutDashboard, LogOut, ShieldCheck, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { base44 } from "@/api/base44Client";
@@ -198,9 +198,11 @@ export default function Navbar() {
                         <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                       </div>
                       <div className="py-1">
-                        <DropLink to="/buyer?view=saves" icon={Bookmark} label="My Saves" onClick={() => setProfileOpen(false)} />
-                        <DropLink to="/buyer?view=won" icon={Trophy} label="Won Items" onClick={() => setProfileOpen(false)} />
-                        <DropLink to="/buyer?view=profile" icon={User} label="My Profile" onClick={() => setProfileOpen(false)} />
+                        <DropLink to="/buyer?view=won" icon={Trophy} label="Won" onClick={() => setProfileOpen(false)} />
+                        <DropLink to="/buyer?view=bids" icon={LayoutDashboard} label="My bids" onClick={() => setProfileOpen(false)} />
+                        <DropLink to="/buyer?view=saved" icon={Bookmark} label="Saved" onClick={() => setProfileOpen(false)} />
+                        <DropLink to="/buyer?view=messages" icon={MessageCircle} label="Messages" onClick={() => setProfileOpen(false)} />
+                        <DropLink to="/buyer?view=account" icon={User} label="Account" onClick={() => setProfileOpen(false)} />
                       </div>
                       {isSeller && (
                         <>
@@ -299,8 +301,8 @@ export default function Navbar() {
                 <Link to={isSeller ? "/seller" : "/sell"} className={`block py-2 text-sm font-semibold ${isLanding ? "text-primary" : "text-primary"}`} onClick={() => setMobileOpen(false)}>
                   {isSeller ? "Seller Dashboard" : "Sell with us"}
                 </Link>
-                <Link to="/buyer?view=saves" className={`block py-2 text-sm ${isLanding ? "text-white/70" : "text-muted-foreground"}`} onClick={() => setMobileOpen(false)}>My Saves</Link>
-                <Link to="/buyer?view=won" className={`block py-2 text-sm ${isLanding ? "text-white/70" : "text-muted-foreground"}`} onClick={() => setMobileOpen(false)}>Won Items</Link>
+                <Link to="/buyer?view=saved" className={`block py-2 text-sm ${isLanding ? "text-white/70" : "text-muted-foreground"}`} onClick={() => setMobileOpen(false)}>Saved</Link>
+                <Link to="/buyer?view=won" className={`block py-2 text-sm ${isLanding ? "text-white/70" : "text-muted-foreground"}`} onClick={() => setMobileOpen(false)}>Won</Link>
                 {isSeller && <Link to="/seller" className="block py-2 text-sm font-semibold text-primary" onClick={() => setMobileOpen(false)}>Seller Dashboard</Link>}
                 {isAdmin && <Link to="/admin" className="block py-2 text-sm font-semibold text-purple-700" onClick={() => setMobileOpen(false)}>Admin Dashboard</Link>}
                 {!user && (

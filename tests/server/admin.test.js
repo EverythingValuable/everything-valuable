@@ -68,3 +68,37 @@ test('support tickets, replies, take-downs and suspensions', async () => {
   expect(r.data.success).toBe(true);
   expect((await call('b', 'GET', 'auth/me')).data?.email).toBeUndefined();
 });
+
+test('messages go between a buyer and the item’s seller, with an email; price alerts fire once', async () => {
+  const { firePriceAlerts } = await import('../../server/notify.js');
+  const s = store(env.DB);
+  await call('b2', 'POST', 'auth/register', { email: 'ask@example.com', password: 'buyer-password-2', full_name: 'Ask Er' });
+  const item = await s.create('Item', { title: 'Silver tray', seller_email: 'info@collectivehudson.com', status: 'buy_now', opening_bid: 100, reserve_price: 300, prisometer_start_price: 500 }, 'x');
+  // To someone who isn't the seller: refused
+  expect((await call('b2', 'POST', 'entities/Message', { item_id: item.id, recipient_email: 'stranger@example.com', body: 'hi' })).status).toBe(400);
+  expect((await call('b2', 'POST', 'entities/Message', { item_id: item.id, recipient_email: 'info@collectivehudson.com', body: '  ' })).status).toBe(400);
+  let r = await call('b2', 'POST', 'entities/Message', { item_id: item.id, recipient_email: 'info@collectivehudson.com', body: 'Is it marked?', sender_name: 'Ask Er' });
+  expect(r.status).toBe(200);
+  expect(r.data.sender_email).toBe('ask@example.com');
+  let mail = (await s.all('EmailLog')).filter((m) => m.kind === 'message');
+  expect(mail.length).toBe(1);
+  expect(mail[0].to).toBe('info@collectivehudson.com');
+  expect(mail[0].body).toContain('Is it marked?');
+  expect(mail[0].body).toContain('/seller/messages');
+  expect(mail[0].body).not.toContain('ask@example.com');
+  // The seller answers; the buyer is told and sent to their message center
+  r = await call('ch', 'POST', 'entities/Message', { item_id: item.id, recipient_email: 'ask@example.com', body: 'Yes, Gorham.' });
+  expect(r.status).toBe(200);
+  mail = (await s.all('EmailLog')).filter((m) => m.kind === 'message');
+  expect(mail[1].to).toBe('ask@example.com');
+  expect(mail[1].body).toContain('/buyer?view=messages');
+
+  // A price alert at or above the asking price fires as soon as Make It Mine is open, and only once
+  await s.create('PriceAlert', { item_id: item.id, user_email: 'ask@example.com', target_price: 500, status: 'active' }, 'ask@example.com');
+  await s.create('PriceAlert', { item_id: item.id, user_email: 'ask@example.com', target_price: 200, status: 'active' }, 'ask@example.com');
+  expect(await firePriceAlerts(env.DB, s)).toBe(1);
+  expect(await firePriceAlerts(env.DB, s)).toBe(0);
+  const alerts = await s.filter('PriceAlert', { item_id: item.id });
+  expect(alerts.map((a) => a.status).sort()).toEqual(['active', 'triggered']);
+  expect((await s.all('EmailLog')).filter((m) => m.kind === 'price_alert').length).toBe(1);
+});

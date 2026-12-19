@@ -97,10 +97,10 @@ export default function PriceAlertsTab({ userEmail }) {
                             {statusLabels.active.label}
                           </Badge>
                           {item?.status === "first_bids" && (
-                            <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-xs">1stBid$™</Badge>
+                            <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-xs">1stBid$</Badge>
                           )}
                           {item?.status === "prisometer" && (
-                            <Badge variant="outline" className="bg-red-50 text-red-600 border-red-200 text-xs">PRI$OMETER™</Badge>
+                            <Badge variant="outline" className="bg-red-50 text-red-600 border-red-200 text-xs">PRI$OMETER</Badge>
                           )}
                           <span className="text-xs text-muted-foreground">
                             Target: <span className="font-semibold text-foreground">${alert.target_price.toLocaleString("en-US")}</span>

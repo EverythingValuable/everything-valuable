@@ -190,8 +190,8 @@ export default function ItemPreviewModal({ item: initialItem, onClose }) {
               {/* Status badges */}
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge variant="outline" className="text-xs">{categoryLabels[item.category] || item.category}</Badge>
-                {item.status === "first_bids" && <Badge className="bg-primary/10 text-primary border-primary/20 text-xs">1stBid$™ Active</Badge>}
-                {item.status === "prisometer" && <Badge className="bg-red-50 text-red-600 border-red-200 text-xs">PRI$OMETER™ Live</Badge>}
+                {item.status === "first_bids" && <Badge className="bg-primary/10 text-primary border-primary/20 text-xs">1stBid$ Active</Badge>}
+                {item.status === "prisometer" && <Badge className="bg-red-50 text-red-600 border-red-200 text-xs">PRI$OMETER Live</Badge>}
               </div>
 
               {/* Title */}
