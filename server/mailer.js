@@ -10,6 +10,10 @@ export const FROM = { email: 'notifications@mail.everythingvaluable.com', name: 
 export const REPLY_TO = 'info@everythingvaluable.com';
 export const SITE = 'https://everythingvaluable.com';
 
+// The logo in emails. It must load for anyone, so while the site is behind Cloudflare Access it comes from
+// the public GitHub repo; once the site is public, switch this to `${SITE}/email/logo.png`.
+export const LOGO_URL = 'https://raw.githubusercontent.com/EverythingValuable/everything-valuable/cloudflare/public/email/logo.png';
+
 let transport = null;
 export function setMailTransport(t) { transport = t || null; }
 
@@ -28,9 +32,7 @@ export function wrap(text) {
   return `<!doctype html><html><body style="margin:0;background:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#171717">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f4;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px">
-<tr><td style="padding:24px 28px 8px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td style="background:#d7381b;color:#fff;font-weight:700;font-size:15px;padding:6px 7px;line-height:1">EV</td>
-<td style="padding-left:10px;font-weight:600;font-size:15px">Everything Valuable</td></tr></table></td></tr>
+<tr><td style="padding:24px 28px 8px"><img src="${LOGO_URL}" width="200" alt="Everything Valuable" style="display:block;width:200px;height:auto;border:0;font-weight:600;font-size:16px;color:#171717"></td></tr>
 <tr><td style="padding:16px 28px 8px;font-size:15px">${paras}</td></tr>
 <tr><td style="padding:8px 28px 24px;font-size:12px;color:#737373;border-top:1px solid #f0efed">Everything Valuable · Questions? Reply to this email or write to ${REPLY_TO}.</td></tr>
 </table></td></tr></table></body></html>`;
