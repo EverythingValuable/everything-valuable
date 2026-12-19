@@ -104,7 +104,7 @@ export default function BuyerDashboard() {
 
   const { data: rawBids = [] } = useQuery({
     queryKey: ["buyer-bids", user?.email],
-    queryFn: () => base44.entities.Bid.filter({ bidder_email: user?.email }, "-created_date", 200),
+    queryFn: () => base44.entities.Bid.filter({ bidder_email: user?.email }, "-created_date", 200).then((r) => r.filter((b) => b.status !== "retracted")),
     enabled: !!user?.email,
     initialData: [],
   });
@@ -176,6 +176,12 @@ export default function BuyerDashboard() {
   const hasPurchases = purchases.length > 0 || awaitingInvoice.length > 0;
   const completedPurchases = purchases.filter(p => ["paid", "shipped", "delivered"].includes(p.status));
 
+  // Lots you bid on or saved whose description changed in the last 48 hours
+  const recentChange = (i) => i?.description_changed_at && Date.now() - new Date(i.description_changed_at).getTime() < 48 * 3600000;
+  const changedLots = [...new Map([...bidItems, ...watchlistItems]
+    .filter((i) => recentChange(i) && !INACTIVE.includes(i.status))
+    .map((i) => [i.id, i])).values()];
+
   const statCards = STAT_CARDS({ length: activeWatchCount }, activeBids, outbidCount, needsActionCount);
 
   return (
@@ -190,6 +196,18 @@ export default function BuyerDashboard() {
           </h1>
           <p className="text-sm text-muted-foreground mt-1.5">Track everything you're watching, bidding on, and collecting.</p>
         </div>
+
+        {changedLots.length > 0 && (
+          <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-neutral-800">
+            <p className="font-semibold text-neutral-900">A seller changed the description of {changedLots.length === 1 ? "a lot" : `${changedLots.length} lots`} you’re following</p>
+            <p className="mt-1">Check what changed. If you bid before the change, you can withdraw your bid from the lot page for 48 hours.</p>
+            <ul className="mt-2 space-y-1">
+              {changedLots.map((i) => (
+                <li key={i.id}><Link to={`/item/${i.id}`} className="font-medium underline underline-offset-2">{i.title}</Link></li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Stat Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">

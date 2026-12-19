@@ -80,7 +80,7 @@ export default async function handler(req) {
       // anti-snipe lets competing buyers counter before the highest bidder wins.
       if (prisometerStart > 0 && highestBid >= prisometerStart) {
         // Check for a qualifying bid placed within the anti-snipe window
-        const bids = await base44.asServiceRole.entities.Bid.filter({ item_id: item.id });
+        const bids = (await base44.asServiceRole.entities.Bid.filter({ item_id: item.id })).filter((b) => b.status !== 'retracted');
         const recentQualifying = bids.some(b => {
           const created = b.created_date ? new Date(b.created_date).getTime() : 0;
           return b.amount >= prisometerStart && (now - created) < antiSnipeWindowMin * 60000;

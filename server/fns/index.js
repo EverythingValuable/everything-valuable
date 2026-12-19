@@ -13,9 +13,10 @@ import makeItMine from './makeItMine.js';
 import placeBid from './placeBid.js';
 import publishItems from './publishItems.js';
 import removeBid from './removeBid.js';
+import retractBid from './retractBid.js';
 import resendDeclinedEmail from './resendDeclinedEmail.js';
 import resendWelcomeEmail from './resendWelcomeEmail.js';
 import retryMyFees from './retryMyFees.js';
 import submitSellerApplication from './submitSellerApplication.js';
 
-export const FUNCTIONS = { activatePrisometer, adminApproveRejectSeller, adminUpdateUser, bulkUploadItems, bulkUploadPhotos, checkPriceAlerts, checkPrisometerConvergence, decideOffer, deleteItems, invoiceAction, makeItMine, placeBid, publishItems, removeBid, resendDeclinedEmail, resendWelcomeEmail, retryMyFees, submitSellerApplication };
+export const FUNCTIONS = { activatePrisometer, adminApproveRejectSeller, adminUpdateUser, bulkUploadItems, bulkUploadPhotos, checkPriceAlerts, checkPrisometerConvergence, decideOffer, deleteItems, invoiceAction, makeItMine, placeBid, publishItems, removeBid, retractBid, resendDeclinedEmail, resendWelcomeEmail, retryMyFees, submitSellerApplication };

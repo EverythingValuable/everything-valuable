@@ -138,6 +138,7 @@ export default function ItemEditor() {
   }, [isNew, item, profile, form]);
 
   const editable = EDITABLE.includes(status);
+  const hasBidsNow = LIVE.includes(status) && (item?.bid_count > 0 || item?.highest_bid > 0);
   const live = LIVE.includes(status) || ["pending_review", "sold"].includes(status);
   const set = (k, v) => { setForm((f) => ({ ...f, [k]: v })); setDirty(true); if (filled.has(k)) setFilled((x) => { const n = new Set(x); n.delete(k); return n; }); };
   const hl = (k, base = INPUT) => cn(base, filled.has(k) && "border-[#d97706] ring-2 ring-[#fde68a]");
@@ -244,6 +245,7 @@ export default function ItemEditor() {
   };
 
   const saveLive = async () => {
+    if (hasBidsNow && !window.confirm("This lot has bids. Bidders will see exactly what you changed in the title, description, maker, date, condition, dimensions or provenance, and anyone who bid before the change can withdraw their bid for 48 hours. A change in the last 24 hours of a stage extends it so 24 hours remain. Save the changes?")) return;
     setBusy("save"); setMsg(null);
     try { await saveNow(); await refresh("seller-items"); setMsg({ tone: "green", text: "Saved." }); }
     catch (e) { setMsg({ tone: "red", text: e.message }); }
@@ -296,6 +298,7 @@ export default function ItemEditor() {
       </header>
 
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      {hasBidsNow && <Notice>This lot has bids. If you change its description, bidders see what changed and can withdraw their bids for 48 hours.</Notice>}
       {status === "pending_review" && <Notice>An offer is waiting on this lot. <Link to="/seller/results" className="font-semibold underline">Decide on Results</Link>.</Notice>}
 
       <div className="flex flex-wrap items-start gap-6">

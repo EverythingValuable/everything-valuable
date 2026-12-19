@@ -9,6 +9,7 @@ import { runTimers } from './timers.js';
 import { classifyLots, fetchFacets } from './classify.js';
 import { readScreenshot } from './screenshot.js';
 import { priceLockError, statusChangeError, timingChangeError } from './pricing.js';
+import { recordLotChange } from './lotChanges.js';
 import { invoicePatchError, invoiceTotals } from './invoices.js';
 import * as classifier from './classify.js';
 
@@ -156,7 +157,9 @@ export async function handle(request, env, ctx) {
           if (bad) return fail(409, bad);
           return json(view(await s.update(entity, id, { ...clean, ...invoiceTotals({ ...cur, ...clean }) })));
         }
-        return json(view(await s.update(entity, id, clean)));
+        // A description change after bids: recorded for bidders, who may then withdraw (server/lotChanges.js)
+        const extra = entity === 'Item' ? await recordLotChange(s, cur, clean) : {};
+        return json(view(await s.update(entity, id, { ...clean, ...extra })));
       }
       if (method === 'DELETE' && id) {
         const cur = await s.get(entity, id);

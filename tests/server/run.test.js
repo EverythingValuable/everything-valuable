@@ -148,6 +148,27 @@ test('full flow', async () => {
   expect(r.data[0].bidder_email).toBe('buyer@x.com');
   r = await call('anon', 'GET', `entities/Bid?q=${encodeURIComponent(JSON.stringify({ item_id: lampId }))}`);
   expect(r.data[0].bidder_email).toBe('another-buyer');
+  // a description change after bids: recorded, shown to everyone, and the earlier bidder may withdraw
+  {
+    r = await call('buyer', 'POST', 'functions/retractBid', { itemId: lampId });
+    expect(r.status).toBe(409); // nothing changed yet
+    r = await call('ch', 'PATCH', `entities/Item/${lampId}`, { title: 'Cameo lamp in the style of Galle' });
+    expect(r.status).toBe(200); expect(r.data.description_changed_at).toBeTruthy();
+    r = await call('anon', 'GET', `entities/LotUpdate?q=${encodeURIComponent(JSON.stringify({ item_id: lampId }))}`);
+    expect(r.data.length).toBe(1); expect(r.data[0].changes[0].after).toBe('Cameo lamp in the style of Galle');
+    r = await call('buyer', 'POST', 'entities/LotUpdate', { item_id: lampId, changes: [] });
+    expect(r.status).toBe(403);
+    r = await call('buyer', 'POST', 'functions/retractBid', { itemId: lampId });
+    expect(r.status).toBe(200); expect(r.data.withdrawn).toBe(3); expect(r.data.highest_bid).toBe(0);
+    r = await call('buyer', 'GET', `entities/Item/${lampId}`);
+    expect(r.data.highest_bid).toBe(0); expect(r.data.bid_count).toBe(0);
+    r = await call('buyer', 'POST', 'functions/retractBid', { itemId: lampId });
+    expect(r.status).toBe(409); // already withdrawn
+    r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9001 });
+    expect(r.status).toBe(200);
+    r = await call('buyer', 'POST', 'functions/retractBid', { itemId: lampId });
+    expect(r.status).toBe(409); // a bid after the change can't be withdrawn
+  }
 
   // Make It Mine not in phase 1
   r = await call('buyer', 'POST', 'functions/makeItMine', { itemId: lampId, action: 'lock' });

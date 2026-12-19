@@ -102,6 +102,7 @@ export const DEFAULTS = {
   "priority": "medium"
  },
  "TermsAgreement": {},
+ "LotUpdate": {},
  "User": {
   "role": "buyer",
   "seller_status": "not_applied",

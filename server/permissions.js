@@ -4,14 +4,14 @@ import { runHours } from './pricing.js';
 import { isAdmin, isSeller } from './auth.js';
 
 // Readable by anyone (private fields are still removed below)
-const PUBLIC = new Set(['Item', 'Bid', 'SellerProfile', 'Artist', 'RealEstateListing', 'RealEstateAgent', 'ItemHotspot']);
+const PUBLIC = new Set(['Item', 'Bid', 'LotUpdate', 'SellerProfile', 'Artist', 'RealEstateListing', 'RealEstateAgent', 'ItemHotspot']);
 
 // A private record belongs to whoever's email appears in one of these fields
 const OWNER_FIELDS = ['created_by', 'user_email', 'seller_email', 'buyer_email', 'bidder_email', 'sender_email',
   'recipient_email', 'email', 'agent_email', 'owner_email'];
 
 // Records only admins may touch directly (the server functions still can)
-const ADMIN_ONLY_WRITE = new Set(['AdminLog', 'User', 'Bid', 'FeeCharge', 'TermsAgreement']);
+const ADMIN_ONLY_WRITE = new Set(['AdminLog', 'User', 'Bid', 'LotUpdate', 'FeeCharge', 'TermsAgreement']);
 
 // Anyone may send these without an account
 const ANON_CREATE = new Set(['SellerInquiry']);

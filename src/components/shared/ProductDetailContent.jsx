@@ -20,6 +20,7 @@ import SetPriceAlertModal from "@/components/product/SetPriceAlertModal";
 import ContactSupportModal from "@/components/shared/ContactSupportModal";
 import { useIsMobile } from "@/hooks/use-mobile";
 import LotOutcome from "@/components/product/LotOutcome";
+import LotChanges from "@/components/product/LotChanges";
 import { formatDimensions } from "@/lib/dimensionsParser";
 
 // Small live price display for the sticky mobile bar
@@ -336,6 +337,7 @@ export default function ProductDetailContent({ itemId }) {
                     <PriceConvergenceModuleWrapper item={item} />
                   </div>
                 )}
+                {item.description_changed_at && <LotChanges item={item} user={user} />}
                 {isOpen && <BidSection item={item} />}
                 {isOpen && <BidIncrements tiers={sellerProfile?.bid_increment_tiers} />}
                 {outcome && <LotOutcome {...outcome} sellerName={sellerName} />}
