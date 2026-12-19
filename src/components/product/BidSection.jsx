@@ -29,7 +29,7 @@ function openingBid(item) {
   return vals.length ? Math.min(...vals) : 0;
 }
 
-export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
+export default function BidSection({ item, onMakeItMine, onCancel }) {
   const [bidAmount, setBidAmount] = useState("");
 
   const [showConfirm, setShowConfirm] = useState(false);
@@ -79,7 +79,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   });
 
   const termsAgreed = useTermsAgreed(item, currentUser, sellerProfile);
-  const needsBidTerms = !demo && (!termsAgreed || askTermsAgain);
+  const needsBidTerms = !termsAgreed || askTermsAgain;
 
   // Start countdown when confirm panel opens
   // Subscribe to live bid updates
@@ -152,18 +152,12 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
         throw new Error(`Bid must be higher than current high bid of $${currentHighest.toLocaleString()}`);
       }
 
-      if (demo) {
-        demo.actions.simulateBid(amount, true);
-        return;
-      }
-
       if (needsBidTerms && !agreeBid) throw new Error("Tick the box to agree to the terms first.");
       // Checked and saved on the server (terms, high bid, increments, price cap, simultaneous bids)
       await callFunction("placeBid", { itemId: item.id, amount, ...(needsBidTerms ? { agreeTerms: true } : {}) });
     },
     onSuccess: () => {
       setBidAmount("");
-      if (demo) return;
       setAgreeBid(false);
       setAskTermsAgain(false);
       queryClient.invalidateQueries({ queryKey: ["terms-agreement", item.id] });
@@ -178,16 +172,11 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   });
 
   const getLivePrice = () => {
-    if (demo) return item.current_price || item.prisometer_start_price;
     if (isTicking(item)) return Math.max(livePriceAt(item), item.highest_bid || 0);
     return item.current_price || item.prisometer_start_price;
   };
 
   const handleOpenConfirm = async () => {
-    if (demo) {
-      demo.actions.makeItMine();
-      return;
-    }
     // The server freezes the price for this buyer only, so two people can't buy the same item
     try {
       const res = await callFunction("makeItMine", { itemId: item.id, action: "lock" });
@@ -209,7 +198,6 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
     setIsPaused(false);
     setAgreeMim(false);
     if (onCancel) onCancel();
-    if (demo) return;
     try {
       await callFunction("makeItMine", { itemId: item.id, action: "cancel" });
     } catch (err) {
@@ -284,9 +272,10 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
     return options;
   };
 
-  const isOwnListing = !demo && currentUser && item.seller_email && currentUser.email === item.seller_email;
+  const isOwnListing = currentUser && item.seller_email && currentUser.email === item.seller_email;
   const canBid = !isOwnListing && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer");
-  const canMakeItMine = !isOwnListing && item.status === "buy_now" && !item.make_it_mine_active;
+  // Open in Make It Mine and all through the PRI$OMETER drop (at the current price)
+  const canMakeItMine = !isOwnListing && (item.status === "buy_now" || item.status === "prisometer") && !item.make_it_mine_active;
   const buyNowDisabledPhase1 = !isOwnListing && item.status === "first_bids";
   const currentPrice = item.current_price || item.prisometer_start_price;
   const currentHighestBid = item.highest_bid || 0;
@@ -309,7 +298,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
   );
 
   // Not signed in — show branded sign-in gate instead of bidding UI
-  if (!demo && !currentUser && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
+  if (!currentUser && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
     return (
       <div className="space-y-2.5">
         <button
@@ -341,7 +330,7 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
 
   // Signed in but no card on file — require payment method before bidding
   const hasPaymentMethod = !!buyerProfile?.payment_method_label;
-  if (!demo && currentUser && !hasPaymentMethod && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
+  if (currentUser && !hasPaymentMethod && (item.status === "first_bids" || item.status === "buy_now" || item.status === "prisometer")) {
     return (
       <>
         {showAddCard && (
@@ -395,14 +384,16 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
 
 
 
-      {/* Make It Mine button — active only in Phase 2 (Make It Mine) */}
+      {/* Make It Mine button: Phase 2 at the PRI$OMETER price, Phase 3 at the current price */}
       {canMakeItMine && !showConfirm && !bidSuccess && (
         <Button
           onClick={handleOpenConfirm}
           className="w-full h-12 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-[15px] font-semibold gap-2"
         >
           <ShoppingBag className="w-5 h-5" />
-          Make It Mine · ${Math.floor(item.current_price || item.prisometer_start_price || 0).toLocaleString("en-US")}
+          {item.status === "prisometer"
+            ? "Make It Mine at the current price"
+            : `Make It Mine · $${Math.floor(item.current_price || item.prisometer_start_price || 0).toLocaleString("en-US")}`}
         </Button>
       )}
 
@@ -585,14 +576,14 @@ export default function BidSection({ item, onMakeItMine, onCancel, demo }) {
 
           <FeeBreakdownDisplay amount={price} showConfirmButton={false} />
 
-          {!demo && <TermsCheck checked={agreeMim} onChange={setAgreeMim} profile={sellerProfile} sellerName={item.seller_name} />}
+          <TermsCheck checked={agreeMim} onChange={setAgreeMim} profile={sellerProfile} sellerName={item.seller_name} />
 
           <p className="text-xs text-muted-foreground text-center">Press "Confirm" to place your offer</p>
 
           <div className="flex gap-3">
             <Button
               onClick={() => confirmMutation.mutate()}
-              disabled={confirmMutation.isPending || (!demo && !agreeMim)}
+              disabled={confirmMutation.isPending || !agreeMim}
               className="flex-1 h-11 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold rounded-lg"
             >
               {confirmMutation.isPending ? "Processing..." : "Confirm"}

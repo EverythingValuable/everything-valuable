@@ -245,7 +245,7 @@ function PriceBlock({ item, dotClass, phaseLabel, live = false, cd = null, price
   );
 }
 
-export default function PriceConvergenceModule({ item, isActive, isPaused, pauseTimeLeft, displayPrice, cents, formatPrice, demoMode = false }) {
+export default function PriceConvergenceModule({ item, isActive, isPaused, pauseTimeLeft, displayPrice, cents, formatPrice }) {
   const offerGap = Math.max(0, displayPrice - (item.highest_bid || 0));
   let countdownTarget = null;
   if (item.status === "first_bids") countdownTarget = item.first_bids_end;
@@ -279,7 +279,7 @@ export default function PriceConvergenceModule({ item, isActive, isPaused, pause
       <PriceBlock {...common} dotClass="bg-primary" phaseLabel="PRI$OMETER Live" live
         priceState="moving" ticking={isActive}
         priceHint="The price is moving toward the highest offer. Bid up to the current price."
-        closingIn={closingIn} gap={gapStep} showGap={demoMode}
+        closingIn={closingIn} gap={gapStep}
         explanation="The price moves until it meets the highest bid. If that bid is at or above the seller's reserve, the sale completes automatically; if it's below, the seller decides." />
     );
   }

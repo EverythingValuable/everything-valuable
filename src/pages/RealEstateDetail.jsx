@@ -6,11 +6,6 @@ import ReactMarkdown from "react-markdown";
 import { Heart, Share2, ChevronRight, ChevronDown, Bed, Bath, Square, MapPin, FileText, Shield, BookOpen } from "lucide-react";
 import DocumentDownloadModal from "../components/realestate/DocumentDownloadModal";
 import RealEstateAgentMessaging from "../components/realestate/RealEstateAgentMessaging";
-import DemoControls from "../components/demo/DemoControls";
-import DemoConvergenceMoment from "../components/demo/DemoConvergenceMoment";
-import useDemoListing from "../components/demo/useDemoListing";
-import { useDemoMode } from "@/hooks/useDemoMode";
-import useDemoTickingPrice from "@/hooks/useDemoTickingPrice";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -145,15 +140,13 @@ function CollapsibleSection({ title, defaultOpen = true, children }) {
   );
 }
 
-function PriceWrapper({ item, isPaused, pauseTimeLeft, demoPrice, demoMode }) {
-  const [displayPrice, setDisplayPrice] = useState(demoPrice ?? (item.current_price || item.prisometer_start_price));
+function PriceWrapper({ item, isPaused, pauseTimeLeft }) {
+  const [displayPrice, setDisplayPrice] = useState(item.current_price || item.prisometer_start_price);
   const [cents, setCents] = useState(0);
   const intervalRef = useRef(null);
   const isActive = item.status === "prisometer";
-  const demoClock = useDemoTickingPrice(demoPrice, demoMode && isActive && !isPaused);
 
   useEffect(() => {
-    if (demoPrice !== undefined) return; // demo price comes from the demo clock
     if (isActive && item.prisometer_activated_at && item.prisometer_duration_hours && !isPaused) {
       const startTime = new Date(item.prisometer_activated_at).getTime();
       const startPrice = item.prisometer_start_price;
@@ -174,7 +167,7 @@ function PriceWrapper({ item, isPaused, pauseTimeLeft, demoPrice, demoMode }) {
     } else {
       setDisplayPrice(item.current_price || item.prisometer_start_price);
     }
-  }, [item, isActive, isPaused, demoPrice]);
+  }, [item, isActive, isPaused]);
 
   return (
     <PriceConvergenceModule
@@ -182,10 +175,9 @@ function PriceWrapper({ item, isPaused, pauseTimeLeft, demoPrice, demoMode }) {
       isActive={isActive}
       isPaused={isPaused}
       pauseTimeLeft={pauseTimeLeft}
-      displayPrice={demoClock ? demoClock.price : displayPrice}
-      cents={demoClock ? demoClock.cents : cents}
+      displayPrice={displayPrice}
+      cents={cents}
       formatPrice={p => Math.floor(p).toLocaleString("en-US")}
-      demoMode={demoMode}
     />
   );
 }
@@ -194,9 +186,7 @@ export default function RealEstateDetail() {
   const pathParts = window.location.pathname.split("/");
   const listingId = pathParts[pathParts.length - 1];
   const listing = FAKE_LISTINGS[listingId];
-  const [demoOn] = useDemoMode();
-  const demo = useDemoListing(listing);
-  const item = demoOn && demo.item ? demo.item : listing;
+  const item = listing;
   const [user, setUser] = useState(null);
   const { toast } = useToast();
   const [isPaused, setIsPaused] = useState(false);
@@ -266,7 +256,6 @@ export default function RealEstateDetail() {
   }
 
   const livePhase = ["first_bids", "buy_now", "prisometer"].includes(item?.status);
-  const demoOutcome = demoOn ? demo.state.outcome : null;
 
   const handleSave = () => {
     if (!user) { base44.auth.redirectToLogin(); return; }
@@ -466,29 +455,21 @@ export default function RealEstateDetail() {
               </div>
 
               {/* Price / phase module */}
-              {livePhase && !demoOutcome && (
+              {livePhase && (
                 <PriceWrapper
                   item={item}
                   isPaused={isPaused}
                   pauseTimeLeft={pauseTimeLeft}
-                  demoPrice={demoOn ? demo.state.price : undefined}
-                  demoMode={demoOn}
                 />
               )}
 
               {/* Bid section */}
-              {livePhase && !demoOutcome && (
+              {livePhase && (
                 <RealEstateBidSection
                   item={item}
-                  demo={demoOn ? demo : null}
                   onMakeItMine={() => setIsPaused(true)}
                   onCancel={() => setIsPaused(false)}
                 />
-              )}
-
-              {/* Demo convergence outcome */}
-              {livePhase && demoOutcome && (
-                <DemoConvergenceMoment outcome={demoOutcome} price={demo.state.price} highest={demo.state.highest} />
               )}
 
               <Separator />
@@ -538,7 +519,6 @@ export default function RealEstateDetail() {
         </div>
       </div>
 
-      {demoOn && <DemoControls listing={listing} demo={demo} />}
     </div>
   );
 }

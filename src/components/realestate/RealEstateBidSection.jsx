@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/use-toast";
 
 const CONFIRM_SECONDS = 120;
 
-export default function RealEstateBidSection({ item, onMakeItMine, onCancel, demo }) {
+export default function RealEstateBidSection({ item, onMakeItMine, onCancel }) {
   const [bidAmount, setBidAmount] = useState("");
   const [customBid, setCustomBid] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
@@ -62,11 +62,6 @@ export default function RealEstateBidSection({ item, onMakeItMine, onCancel, dem
         throw new Error(`Bid must be higher than current high bid of $${currentHighest.toLocaleString()}`);
       }
 
-      if (demo) {
-        demo.actions.setHighest(amount);
-        return;
-      }
-
       await base44.entities.Bid.create({ item_id: item.id, amount, phase: item.status });
       await base44.entities.Item.update(item.id, {
         highest_bid: amount,
@@ -103,10 +98,6 @@ export default function RealEstateBidSection({ item, onMakeItMine, onCancel, dem
   };
 
   const handleOpenConfirm = async () => {
-    if (demo) {
-      demo.actions.converge();
-      return;
-    }
     const price = getLivePrice();
     setLockedPrice(price);
     setIsPaused(true);
@@ -207,18 +198,6 @@ export default function RealEstateBidSection({ item, onMakeItMine, onCancel, dem
 
   return (
     <div className="space-y-4">
-      {demo && item.status === "first_bids" && (
-        <div className="space-y-2">
-          <button
-            disabled
-            className="w-full h-14 rounded-xl border-2 border-dashed border-border text-base font-semibold text-muted-foreground inline-flex items-center justify-center gap-2 cursor-not-allowed"
-          >
-            <ShoppingBag className="w-5 h-5" />
-            Make It Mine
-          </button>
-        </div>
-      )}
-
       {canMakeItMine && !showConfirm && !showBidConfirm && (
         <>
           <Button

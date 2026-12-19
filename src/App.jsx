@@ -69,7 +69,6 @@ const AuthenticatedApp = () => {
       {/* Seller workspace — its own sidebar, no shared Navbar/Footer */}
       {sellerRoutes}
       <Route path="/seller/onboarding" element={<SellerOnboarding />} />
-      <Route path="/seller/profile" element={<SellerPublicProfile />} />
       <Route path="/login" element={<Login />} />
       <Route path="/setup" element={<Setup />} />
 
@@ -104,6 +103,7 @@ const AuthenticatedApp = () => {
         <Route path="/terms" element={<Terms />} />
         <Route path="/invoice/:id" element={<InvoicePage />} />
         <Route path="/sell" element={<SellWithUs />} />
+        <Route path="/seller/profile" element={<SellerPublicProfile />} />
         {/* Real estate is parked for now: its pages are kept in the code but not reachable.
             To bring it back, restore these routes and the nav links in Navbar.jsx.
         <Route path="/real-property" element={<RealEstateHome />} />

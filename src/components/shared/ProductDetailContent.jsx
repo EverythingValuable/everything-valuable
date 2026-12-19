@@ -21,20 +21,14 @@ import ContactSupportModal from "@/components/shared/ContactSupportModal";
 import { useIsMobile } from "@/hooks/use-mobile";
 import LotOutcome from "@/components/product/LotOutcome";
 import { formatDimensions } from "@/lib/dimensionsParser";
-import { useDemoMode } from "@/hooks/useDemoMode";
-import useDemoTickingPrice from "@/hooks/useDemoTickingPrice";
-import useDemoListing from "@/components/demo/useDemoListing";
-import DemoControls from "@/components/demo/DemoControls";
 
 // Small live price display for the sticky mobile bar
-function MobileStickyPrice({ item, demoPrice }) {
-  const demoClock = useDemoTickingPrice(demoPrice, item.status === "prisometer" && !item.make_it_mine_active && !item.demo_frozen);
-  const [displayPrice, setDisplayPrice] = useState(demoPrice ?? (item.current_price || item.prisometer_start_price));
+function MobileStickyPrice({ item }) {
+  const [displayPrice, setDisplayPrice] = useState(item.current_price || item.prisometer_start_price);
   const [cents, setCents] = useState(0);
   const intervalRef = useRef(null);
 
   useEffect(() => {
-    if (demoPrice !== undefined) return; // demo price comes from the demo clock
     if (!isTicking(item)) {
       setDisplayPrice(item.current_price || item.prisometer_start_price);
       return;
@@ -47,10 +41,10 @@ function MobileStickyPrice({ item, demoPrice }) {
     update();
     intervalRef.current = setInterval(update, 60);
     return () => clearInterval(intervalRef.current);
-  }, [item, demoPrice]);
+  }, [item]);
 
-  const shownPrice = demoClock ? demoClock.price : displayPrice;
-  const shownCents = demoClock ? demoClock.cents : cents;
+  const shownPrice = displayPrice;
+  const shownCents = cents;
 
   return (
     <span className="font-price text-xl font-bold text-foreground tabular-nums">
@@ -83,8 +77,8 @@ function CollapsibleSection({ title, defaultOpen = true, first = false, children
   );
 }
 
-function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
-  const [displayPrice, setDisplayPrice] = useState(demoPrice ?? (item.current_price || item.prisometer_start_price));
+function PriceConvergenceModuleWrapper({ item }) {
+  const [displayPrice, setDisplayPrice] = useState(item.current_price || item.prisometer_start_price);
   const [cents, setCents] = useState(0);
   const [pauseTimeLeft, setPauseTimeLeft] = useState(0);
   const intervalRef = useRef(null);
@@ -93,7 +87,6 @@ function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
 
   const isActive = item.status === "prisometer" && !item.make_it_mine_active;
   const isPaused = (item.status === "prisometer" || item.status === "buy_now") && item.make_it_mine_active;
-  const demoClock = useDemoTickingPrice(demoPrice, demoMode && isActive && !isPaused);
 
   useEffect(() => {
     if (!isPaused || !item.make_it_mine_expires) return;
@@ -119,13 +112,13 @@ function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
   }, [item.id]);
 
   useEffect(() => {
-    if (demoPrice !== undefined) return; // demo price comes from the demo clock
     if (isActive && isTicking(item)) {
       const highestBid = item.highest_bid || 0;
 
       const updatePrice = () => {
         // Never shown below the highest bid
-        const currentPrice = Math.max(livePriceAt(item), highestBid);
+        const calculatedPrice = livePriceAt(item);
+        const currentPrice = Math.max(calculatedPrice, highestBid);
         setDisplayPrice(currentPrice);
         // 4 decimal places: value in 1/10000ths of a dollar
         setCents(Math.floor((currentPrice % 1) * 10000));
@@ -144,7 +137,7 @@ function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
     } else {
       setDisplayPrice(item.current_price || item.prisometer_start_price);
     }
-  }, [item, isActive, demoPrice]);
+  }, [item, isActive]);
 
   const formatPrice = (price) => Math.floor(price).toLocaleString("en-US");
 
@@ -154,10 +147,9 @@ function PriceConvergenceModuleWrapper({ item, demoPrice, demoMode }) {
       isActive={isActive}
       isPaused={isPaused}
       pauseTimeLeft={pauseTimeLeft}
-      displayPrice={demoClock ? demoClock.price : displayPrice}
-      cents={demoClock ? demoClock.cents : cents}
+      displayPrice={displayPrice}
+      cents={cents}
       formatPrice={formatPrice}
-      demoMode={demoMode}
     />
   );
 }
@@ -169,22 +161,18 @@ export default function ProductDetailContent({ itemId }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const isMobile = useIsMobile();
-  const [demoOn] = useDemoMode();
 
   // All hooks must be called unconditionally before any early returns
   useEffect(() => {
     base44.auth.me().then(setUser).catch(() => {});
   }, []);
 
-  const { data: loadedItem, isLoading } = useQuery({
+  const { data: item, isLoading } = useQuery({
     queryKey: ["item", itemId],
     queryFn: () => base44.entities.Item.filter({ id: itemId }).then(items => items[0]),
     enabled: !!itemId,
   });
 
-  const demo = useDemoListing(loadedItem);
-  const item = demoOn && demo.item ? demo.item : loadedItem;
-  const demoOutcome = demoOn ? demo.state.outcome : null;
 
 
   const { data: sellerProfile } = useQuery({
@@ -255,10 +243,8 @@ export default function ProductDetailContent({ itemId }) {
   };
 
   const isOpen = ["first_bids", "buy_now", "prisometer"].includes(item.status);
-  // Once bidding is over: the sale (or the offer waiting on the seller), from the demo or the real lot
-  const outcome = demoOutcome
-    ? { kind: demoOutcome === "above" ? "sold" : "offer", price: demo.state.salePrice ?? demo.state.price, via: demo.state.via, mine: demo.state.mine }
-    : item.status === "sold" && item.sold_price
+  // Once bidding is over: the sale, or the offer waiting on the seller
+  const outcome = item.status === "sold" && item.sold_price
       ? { kind: "sold", price: item.sold_price, via: item.sold_via, mine: !!user && item.sold_to_email === user.email }
       : item.status === "pending_review" && item.pending_offer_amount
         ? { kind: "offer", price: item.pending_offer_amount, mine: !!user && item.pending_offer_email === user.email }
@@ -313,7 +299,7 @@ export default function ProductDetailContent({ itemId }) {
           {item.status === "buy_now" && (
             <span className="text-lg font-semibold tabular-nums text-neutral-900">${item.prisometer_start_price?.toLocaleString("en-US")}</span>
           )}
-          {item.status === "prisometer" && <MobileStickyPrice item={item} demoPrice={demoOn ? demo.state.price : undefined} />}
+          {item.status === "prisometer" && <MobileStickyPrice item={item} />}
         </div>
       )}
 
@@ -345,13 +331,13 @@ export default function ProductDetailContent({ itemId }) {
                   )}
                 </div>
 
-                {isOpen && !demoOutcome && (
+                {isOpen && (
                   <div className="border-t border-neutral-100 pt-5">
-                    <PriceConvergenceModuleWrapper item={item} demoPrice={demoOn ? demo.state.price : undefined} demoMode={demoOn} />
+                    <PriceConvergenceModuleWrapper item={item} />
                   </div>
                 )}
-                {isOpen && !demoOutcome && <BidSection item={item} demo={demoOn ? demo : null} />}
-                {isOpen && !demoOutcome && <BidIncrements tiers={sellerProfile?.bid_increment_tiers} />}
+                {isOpen && <BidSection item={item} />}
+                {isOpen && <BidIncrements tiers={sellerProfile?.bid_increment_tiers} />}
                 {outcome && <LotOutcome {...outcome} sellerName={sellerName} />}
 
                 <div className="flex gap-2">
@@ -416,7 +402,6 @@ export default function ProductDetailContent({ itemId }) {
         <SimilarLots item={item} />
       </div>
 
-      {demoOn && loadedItem && <DemoControls listing={loadedItem} demo={demo} />}
       <ContactSupportModal open={supportOpen} onClose={() => setSupportOpen(false)} user={user} item={item} />
       <SetPriceAlertModal
         isOpen={priceAlertOpen}
