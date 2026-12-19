@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Plus, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import CoverStudio from "../CoverStudio";
+import DimensionsCalculator from "../DimensionsCalculator";
 import { ev } from "@/api/evClient";
 import { cn } from "@/lib/utils";
 import { MAIN_CATEGORIES, SUBCATEGORIES, PERIODS } from "@/lib/categoryConfig";
@@ -128,6 +129,7 @@ export default function ItemEditor() {
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState(null);
   const [uploads, setUploads] = useState(0);
+  const [calc, setCalc] = useState(false);
   const [sorted, setSorted] = useState(false);
   const [filled, setFilled] = useState(() => new Set()); // fields filled from a screenshot, outlined until edited
   const dragFrom = useRef(null);
@@ -379,7 +381,13 @@ export default function ItemEditor() {
             </div>
             <Field label="Description"><textarea className={hl("description", TEXTAREA)} rows={5} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="What it is, who made it, marks and signatures, what makes it special." /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Dimensions" optional><input className={hl("dimensions")} value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} placeholder="9 x 22 x 5 in." /></Field>
+              <Field label="Dimensions" optional>
+                <div className="flex gap-2">
+                  <input className={hl("dimensions")} value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} placeholder="9 x 22 x 5 in. (22.9 x 55.9 x 12.7 cm.)" />
+                  <button type="button" onClick={() => setCalc(true)} className="h-10 shrink-0 rounded-[10px] border border-[#d4d4d4] bg-white px-3 text-[13px] font-medium hover:bg-[#fafaf9]">Calculator</button>
+                </div>
+              </Field>
+              <DimensionsCalculator open={calc} onClose={() => setCalc(false)} onUse={(text) => set("dimensions", text)} />
               <Field label="Condition" optional>
                 <select className={INPUT} value={form.condition} onChange={(e) => set("condition", e.target.value)}>
                   <option value="">Choose…</option>

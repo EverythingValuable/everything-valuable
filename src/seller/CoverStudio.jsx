@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { finishCutout, STUDIO } from "@/lib/studioShadow";
 
+const SOON = true;
 const onSite = (url) => typeof url === "string" && url.startsWith("/api/files/");
 
 function load(src) {
@@ -44,6 +45,16 @@ export default function CoverStudio({ cover, original, onUse, onRestore }) {
   }, [cover]);
 
   if (!cover) return null;
+
+  // Not switched on yet: the panel tells sellers it's coming. Set SOON to false to turn the studio on.
+  if (SOON) {
+    return (
+      <div className="mt-4 rounded-[10px] border border-[#e5e5e5] bg-[#fafaf9] p-4">
+        <p className="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold">Cover photo cutout <span className="rounded-full bg-[#e7e5e4] px-2 py-0.5 text-[11px] font-medium text-[#404040]">Coming soon</span></p>
+        <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">The background of your cover photo will be removed automatically and the item centred on a clean, plain background, so every item on the site matches.</p>
+      </div>
+    );
+  }
 
   const make = async (withShadow = shadow) => {
     setBusy("make"); setError("");
