@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import AdminShell from '@/components/admin/AdminShell';
 import { ev } from '@/api/evClient';
 import { base44 } from '@/api/base44Client';
+import { finishCutout } from '@/lib/studioShadow';
 
 // Email: a button that sends a test to the signed-in admin, to check that sending works end to end
 function EmailCheck() {
@@ -133,6 +134,17 @@ function FullTest() {
   );
 }
 
+// A cut-out with LotStudio's studio shadow drawn under it, made in the browser
+function StudioTile({ src }) {
+  const [url, setUrl] = React.useState("");
+  React.useEffect(() => {
+    const im = new Image();
+    im.onload = () => { try { setUrl(finishCutout(im, { side: 900 }).toDataURL("image/jpeg", 0.9)); } catch { setUrl(""); } };
+    im.src = src;
+  }, [src]);
+  return url ? <img src={url} alt="" className="h-full w-full object-contain mix-blend-multiply" /> : null;
+}
+
 // Photo cutouts: shows each live item's first photo as it is now and with its background removed, so we can judge
 // whether automatic cutouts are good enough to use. Nothing is saved or changed.
 function CutoutTest() {
@@ -165,7 +177,7 @@ function CutoutTest() {
                 <div className="grid grid-cols-3 gap-3">
                   <figure><div className="aspect-square bg-[#f4f3f1]"><img src={i.images[0]} alt="" className="h-full w-full object-contain p-4 mix-blend-multiply" /></div><figcaption className="mt-1 text-xs text-muted-foreground">Now (original, blended)</figcaption></figure>
                   <figure><div className="aspect-square bg-[#f4f3f1]"><img src={`/api/admin/cutout/${id}`} alt="" loading="lazy" className="h-full w-full object-contain p-4" /></div><figcaption className="mt-1 text-xs text-muted-foreground">Cutout on the grey tile</figcaption></figure>
-                  <figure><div className="aspect-square border border-border bg-white"><img src={`/api/admin/cutout/${id}`} alt="" loading="lazy" className="h-full w-full object-contain p-4" /></div><figcaption className="mt-1 text-xs text-muted-foreground">Cutout on white</figcaption></figure>
+                  <figure><div className="aspect-square bg-[#f4f3f1]"><StudioTile src={`/api/admin/cutout/${id}`} /></div><figcaption className="mt-1 text-xs text-muted-foreground">Cutout with the studio shadow</figcaption></figure>
                 </div>
               </li>
             );

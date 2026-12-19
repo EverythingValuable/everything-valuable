@@ -41,7 +41,7 @@ export async function handle(request, env, ctx) {
   setMailTransport(env.MAILER);
 
   const url = new URL(request.url);
-  const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  let parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const method = request.method.toUpperCase();
   const s = store(db);
   const signedIn = await currentUser(db, request);
@@ -327,8 +327,10 @@ export async function handle(request, env, ctx) {
     }
     // Admin › Settings › Photo cutout test: one stored photo with its background removed (Cloudflare Images).
     // Nothing is saved; this only shows what a cutout would look like.
-    if (parts[0] === 'admin' && parts[1] === 'cutout' && parts[2] && method === 'GET') {
-      if (!isAdmin(user)) return fail(403, 'Not allowed');
+    // Sellers use the same thing from the item editor's cover photo studio (/api/cutout/<photo id>)
+    if (((parts[0] === 'admin' && parts[1] === 'cutout' && parts[2]) || (parts[0] === 'cutout' && parts[1])) && method === 'GET') {
+      if (parts[0] === 'cutout') parts = ['admin', 'cutout', parts[1]];
+      if (!isAdmin(user) && !isSeller(user)) return fail(403, 'Not allowed');
       if (!env.IMAGES && !env.AI) return fail(501, 'Cutouts are not connected yet: the site needs an Images or Workers AI binding in Cloudflare.');
       const png = (body) => new Response(body, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400' } });
       const toBytes = (d) => (d instanceof ArrayBuffer ? new Uint8Array(d) : Uint8Array.from(d || []));

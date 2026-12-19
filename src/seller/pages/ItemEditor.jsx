@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Plus, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import CoverStudio from "../CoverStudio";
 import { ev } from "@/api/evClient";
 import { cn } from "@/lib/utils";
 import { MAIN_CATEGORIES, SUBCATEGORIES, PERIODS } from "@/lib/categoryConfig";
@@ -64,7 +65,7 @@ function payloadOf(form, consignors, status = "draft", item = null) {
     maker: form.maker || null, period: form.period || null, style: form.style || null,
     description: form.description || null, dimensions: form.dimensions || null, condition: form.condition || null,
     inventory_number: form.inventory_number?.trim() || null,
-    condition_notes: form.condition_notes || null, provenance: form.provenance || null, images: form.images,
+    condition_notes: form.condition_notes || null, provenance: form.provenance || null, images: form.images, cover_original: form.cover_original || null, cover_studio: form.cover_studio || null,
     opening_bid: num(form.opening_bid) || null, prisometer_start_price: num(form.prisometer_start_price) || null,
     reserve_price: num(form.reserve_price) || null, below_reserve_percent: Number(form.below_reserve_percent) || 10,
     ...timingPayload(form, status, item),
@@ -339,6 +340,12 @@ export default function ItemEditor() {
                 <input type="file" multiple accept="image/*" className="sr-only" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
               </label>
             </div>
+            <CoverStudio
+              cover={typeof form.images[0] === "string" ? form.images[0] : null}
+              original={form.cover_original && form.images[0] === form.cover_studio ? form.cover_original : null}
+              onUse={(url) => { setForm((f) => ({ ...f, cover_original: f.images[0], cover_studio: url, images: [url, ...f.images.slice(1)] })); setDirty(true); }}
+              onRestore={() => { setForm((f) => ({ ...f, images: [f.cover_original, ...f.images.slice(1)], cover_original: "", cover_studio: "" })); setDirty(true); }}
+            />
           </Card>
 
           {/* About */}
