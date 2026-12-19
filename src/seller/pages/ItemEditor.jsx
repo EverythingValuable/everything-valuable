@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Plus, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import CoverStudio from "../CoverStudio";
 import DimensionsCalculator from "../DimensionsCalculator";
+import SectionJump from "../SectionJump";
 import { ev } from "@/api/evClient";
 import { cn } from "@/lib/utils";
 import { MAIN_CATEGORIES, SUBCATEGORIES, PERIODS } from "@/lib/categoryConfig";
@@ -290,6 +291,15 @@ export default function ItemEditor() {
   const timingCheck = editable ? describeTiming(form.timing) : {};
   const scheduling = form.timing.startMode === "date" && form.timing.startAt;
   const publishLabel = busy === "publish" ? "Publishing…" : status === "scheduled" ? "Update schedule" : status === "unsold" || relist ? "Relist" : scheduling ? "Schedule" : "Publish";
+  // The side list of sections; a dot marks one that still needs something before publishing
+  const sections = [
+    { id: "s-photos", label: "Photos", todo: editable && !form.images.length },
+    { id: "s-about", label: "About the item", todo: editable && !form.title.trim() },
+    { id: "s-price", label: "Prices", todo: editable && !!problem },
+    { id: "s-time", label: "Timing", todo: editable && !!timingCheck.error },
+    { id: "s-ship", label: "Shipping and pickup" },
+    { id: "s-cons", label: "Consignment" },
+  ];
   const canPublish = ready && !timingCheck.error && !busy && uploads === 0;
 
   return (
@@ -313,8 +323,9 @@ export default function ItemEditor() {
       {hasBidsNow && <Notice>This lot has bids. If you change its description, bidders see what changed and can withdraw their bids for 48 hours.</Notice>}
       {status === "pending_review" && <Notice>An offer is waiting on this lot. <Link to="/seller/results" className="font-semibold underline">Decide on Results</Link>.</Notice>}
 
+      <SectionJump variant="top" sections={sections} />
       <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-5">
+        <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-5 [&>[aria-labelledby]]:scroll-mt-16">
           {editable && <ScreenshotFill onFill={fillFromScreenshot} />}
           {/* Photos */}
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="s-photos">
@@ -484,6 +495,7 @@ export default function ItemEditor() {
         </div>
 
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6">
+          <SectionJump sections={sections} />
           <Card className="flex flex-col gap-3 p-5">
             <h2 className="m-0 text-sm font-semibold">How buyers see it</h2>
             <div className="overflow-hidden rounded-[12px] border border-[#e7e5e4]">
