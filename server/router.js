@@ -354,7 +354,7 @@ export async function handle(request, env, ctx) {
         }
         if (out.length < 900000) await db.prepare('INSERT OR REPLACE INTO files (id, type, name, data, created) VALUES (?, ?, ?, ?, ?)').bind(`cut_${parts[2]}`, 'image/png', 'cutout.png', out.buffer, new Date().toISOString()).run().catch(() => {});
         return png(out);
-      } catch (e) { return fail(502, `Cloudflare could not cut this photo out: ${e.message}`); }
+      } catch (e) { return fail(422, `Cloudflare could not cut this photo out: ${e.message}`); }
     }
     // Admin › Marketplace Health: when the sale clock last ran, and email delivery
     if (parts[0] === 'admin' && parts[1] === 'health' && method === 'GET') {
