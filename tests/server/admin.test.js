@@ -137,3 +137,12 @@ test('change password, seller email switches, and the reminder before a preview 
   expect(mail.find((m) => m.to === 'ask@example.com').body).toContain("You're the high bidder at $250");
   expect(mail[0].body).toContain('about 23 hours');
 });
+
+test('the clock endpoint runs the sale clock and gives nothing away', async () => {
+  const s = store(env.DB);
+  await s.setMeta('last_tick', 0);
+  let r = await call('anon2', 'POST', 'tick');
+  expect(r.data).toEqual({ ok: true, ran: true });
+  r = await call('anon2', 'POST', 'tick'); // within the same minute: nothing to do
+  expect(r.data).toEqual({ ok: true, ran: false });
+});
