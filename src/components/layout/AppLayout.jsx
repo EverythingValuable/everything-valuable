@@ -11,7 +11,7 @@ export default function AppLayout() {
       <main className="flex-1 md:pb-0 pb-16">
         <Outlet />
       </main>
-      <Footer className="hidden md:block" />
+      <Footer />
       <MobileBottomNav />
     </div>
   );

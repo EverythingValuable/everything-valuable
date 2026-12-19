@@ -17,6 +17,7 @@ import HowItWorks from './pages/HowItWorks';
 import Pricing from './pages/Pricing';
 import About from './pages/About';
 import Terms from './pages/Terms';
+import Privacy from './pages/Privacy';
 import InvoicePage from './pages/InvoicePage';
 import SellerOnboarding from './pages/SellerOnboarding';
 import SellWithUs from './pages/SellWithUs';
@@ -101,6 +102,7 @@ const AuthenticatedApp = () => {
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/about" element={<About />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/invoice/:id" element={<InvoicePage />} />
         <Route path="/sell" element={<SellWithUs />} />
         <Route path="/seller/profile" element={<SellerPublicProfile />} />
