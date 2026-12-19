@@ -142,7 +142,7 @@ function CutoutTest() {
     setError("");
     try {
       const items = await base44.entities.Item.filter({ status: ["first_bids", "buy_now", "prisometer"] }, "-created_date", 50);
-      const own = (items || []).filter((i) => /\/api\/files\//.test(i.images?.[0] || "")).slice(0, 12);
+      const own = (items || []).filter((i) => /\/api\/files\//.test(i.images?.[0] || "")).slice(0, 6);
       if (!own.length) { setError("No items with photos stored on the site."); return; }
       const probe = await fetch(`/api/admin/cutout/${own[0].images[0].split("/").pop()}`, { credentials: "include" });
       if (!probe.ok) { setError((await probe.json().catch(() => ({}))).error || `Cloudflare answered ${probe.status}.`); return; }

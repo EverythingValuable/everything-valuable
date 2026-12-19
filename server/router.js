@@ -329,16 +329,31 @@ export async function handle(request, env, ctx) {
     // Nothing is saved; this only shows what a cutout would look like.
     if (parts[0] === 'admin' && parts[1] === 'cutout' && parts[2] && method === 'GET') {
       if (!isAdmin(user)) return fail(403, 'Not allowed');
-      if (!env.IMAGES) return fail(501, 'Cutouts are not connected yet: the site needs an Images binding named IMAGES in Cloudflare.');
+      if (!env.IMAGES && !env.AI) return fail(501, 'Cutouts are not connected yet: the site needs an Images or Workers AI binding in Cloudflare.');
+      const png = (body) => new Response(body, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400' } });
+      const toBytes = (d) => (d instanceof ArrayBuffer ? new Uint8Array(d) : Uint8Array.from(d || []));
+      // A cutout is made once and kept, so looking again costs nothing
+      const kept = await db.prepare('SELECT data FROM files WHERE id = ?').bind(`cut_${parts[2]}`).first();
+      if (kept) return png(toBytes(kept.data));
       let bytes;
       if (env.FILES) { const obj = await env.FILES.get(parts[2]); bytes = obj ? new Uint8Array(await obj.arrayBuffer()) : null; }
-      else { const r = await db.prepare('SELECT data FROM files WHERE id = ?').bind(parts[2]).first(); bytes = r ? (r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : Uint8Array.from(r.data || [])) : null; }
+      else { const r = await db.prepare('SELECT data FROM files WHERE id = ?').bind(parts[2]).first(); bytes = r ? toBytes(r.data) : null; }
       if (!bytes) return fail(404, 'Photo not found');
       try {
-        const stream = new Blob([bytes]).stream();
-        const out = await env.IMAGES.input(stream).transform({ segment: 'foreground' }).transform({ width: 1000, height: 1000, fit: 'scale-down' }).output({ format: 'image/png' });
-        const res = out.response();
-        return new Response(res.body, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=3600' } });
+        let out;
+        if (env.IMAGES) {
+          const made = await env.IMAGES.input(new Blob([bytes]).stream()).transform({ segment: 'foreground' }).transform({ width: 1000, height: 1000, fit: 'scale-down' }).output({ format: 'image/png' });
+          out = new Uint8Array(await made.response().arrayBuffer());
+        } else {
+          // Workers AI (Bria background removal): takes the photo as base64 and answers with a link to the PNG
+          let b64 = ''; for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+          const res = await env.AI.run('bria/remove-background', { image: btoa(b64) });
+          const link = res?.result?.image || res?.image;
+          if (!link) throw new Error(`no image came back (${JSON.stringify(res).slice(0, 200)})`);
+          out = new Uint8Array(await (await fetch(link)).arrayBuffer());
+        }
+        if (out.length < 900000) await db.prepare('INSERT OR REPLACE INTO files (id, type, name, data, created) VALUES (?, ?, ?, ?, ?)').bind(`cut_${parts[2]}`, 'image/png', 'cutout.png', out.buffer, new Date().toISOString()).run().catch(() => {});
+        return png(out);
       } catch (e) { return fail(502, `Cloudflare could not cut this photo out: ${e.message}`); }
     }
     // Admin › Marketplace Health: when the sale clock last ran, and email delivery
