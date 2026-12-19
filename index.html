@@ -9,6 +9,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="manifest" href="/manifest.json" />
     <title>Everything Valuable — The Premier Marketplace for Art, Antiques & Luxury Objects</title>
+      <script>
+      // If the site's code file fails to load (an old page left open across an update), reload once
+      window.addEventListener('error', function (e) {
+        var t = e && e.target;
+        if (!t || t.tagName !== 'SCRIPT' || !/\/assets\//.test(t.src || '')) return;
+        try { if (sessionStorage.getItem('ev-reloaded')) return; sessionStorage.setItem('ev-reloaded', '1'); } catch (_) { return; }
+        location.reload();
+      }, true);
+      window.addEventListener('load', function () { setTimeout(function () { try { sessionStorage.removeItem('ev-reloaded'); } catch (_) {} }, 10000); });
+    </script>
   </head>
   <body>
     <div id="root"></div>
