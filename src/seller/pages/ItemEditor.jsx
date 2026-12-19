@@ -96,7 +96,7 @@ function Ladder({ open, price, reserve, floor }) {
   const rows = Math.max(1, lastAt.length);
   return (
     <div className="relative mt-2" style={{ height: 34 + rows * 18 }} aria-hidden="true">
-      <div className="absolute left-0 right-0 top-[9px] h-1 rounded-full bg-[#f0efed]" />
+      <div className="absolute left-0 right-0 top-[9px] h-1 rounded-full bg-[#eeebe3]" />
       {placed.map(({ label, v, color, x, row }) => (
         <div key={label} className="absolute top-0 flex -translate-x-1/2 flex-col items-center" style={{ left: `${x}%` }}>
           <span className="w-[3px] rounded-full" style={{ background: color, height: 22 + row * 18 }} />
@@ -306,8 +306,8 @@ export default function ItemEditor() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="m-0 text-[13px] text-[#6b6b6b]"><Link to="/seller/inventory" className="hover:underline">Inventory</Link> / {isNew && !itemId ? "New item" : relist ? "Relist" : "Edit item"}</p>
-          <h1 className="m-0 mt-1 truncate text-[30px] font-semibold leading-tight tracking-[-0.02em]">{form.title || "New item"}</h1>
+          <p className="m-0 text-[13px] text-[#6b6b6b]">{isNew && !itemId ? "New item" : relist ? "Relist" : "Edit item"}</p>
+          <h1 className="m-0 mt-1 truncate font-serif text-[30px] font-medium leading-tight tracking-[-0.01em]">{form.title || "New item"}</h1>
           {item?.ev_id && <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">Item ID <span className="font-medium text-[#404040]">{item.ev_id}</span>{item.lot_number ? ` · LiveAuctioneers item ${item.lot_number}${item.sale_title ? ` (${item.sale_title})` : ""}` : ""}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -325,7 +325,7 @@ export default function ItemEditor() {
 
       <SectionJump variant="top" sections={sections} />
       <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-5 [&>[aria-labelledby]]:scroll-mt-16">
+        <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-5 [&>[aria-labelledby]]:scroll-mt-[104px] lg:[&>[aria-labelledby]]:scroll-mt-16">
           {editable && <ScreenshotFill onFill={fillFromScreenshot} />}
           {/* Photos */}
           <Card className="flex flex-col gap-4 p-6" aria-labelledby="s-photos">
@@ -336,7 +336,7 @@ export default function ItemEditor() {
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
               {form.images.map((src, k) => (
                 <div key={src + k} draggable onDragStart={() => (dragFrom.current = k)} onDragOver={(e) => e.preventDefault()} onDrop={() => { moveImage(dragFrom.current, k); dragFrom.current = null; }}
-                  className={cn("group relative aspect-square cursor-grab overflow-hidden rounded-[10px] border bg-[#f5f5f4]", k === 0 ? "col-span-2 row-span-2 border-[#171717]" : "border-[#e7e5e4]")}>
+                  className={cn("group relative aspect-square cursor-grab overflow-hidden rounded-[10px] border bg-[#f5f5f4]", k === 0 ? "col-span-2 row-span-2 border-[#171717]" : "border-[#e4e1d8]")}>
                   <img src={typeof src === "string" ? src : src.url} alt={`Photo ${k + 1}`} className="h-full w-full object-contain" />
                   {k === 0 && <span className="absolute left-2 top-2 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-semibold">Cover</span>}
                   <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
@@ -346,7 +346,7 @@ export default function ItemEditor() {
                   </div>
                 </div>
               ))}
-              {Array.from({ length: uploads }).map((_, k) => <div key={`up${k}`} className="flex aspect-square animate-pulse items-center justify-center rounded-[10px] bg-[#f0efed] text-xs text-[#6b6b6b]">Uploading…</div>)}
+              {Array.from({ length: uploads }).map((_, k) => <div key={`up${k}`} className="flex aspect-square animate-pulse items-center justify-center rounded-[10px] bg-[#eeebe3] text-xs text-[#6b6b6b]">Uploading…</div>)}
               <label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); upload(e.dataTransfer.files); }}
                 className={cn("flex aspect-square cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-[#d4d4d4] text-center text-[13px] font-medium text-[#525252] hover:border-[#a3a3a3] focus-within:ring-2 focus-within:ring-[#171717]", form.images.length === 0 && "col-span-3 aspect-auto py-10 sm:col-span-4 lg:col-span-6")}>
                 <Plus className="h-5 w-5" aria-hidden="true" /> Add or drop photos
@@ -395,7 +395,7 @@ export default function ItemEditor() {
               <Field label="Dimensions" optional>
                 <div className="flex gap-2">
                   <input className={hl("dimensions")} value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} placeholder="9 x 22 x 5 in. (22.9 x 55.9 x 12.7 cm.)" />
-                  <button type="button" onClick={() => setCalc(true)} className="h-10 shrink-0 rounded-[10px] border border-[#d4d4d4] bg-white px-3 text-[13px] font-medium hover:bg-[#fafaf9]">Calculator</button>
+                  <button type="button" onClick={() => setCalc(true)} className="h-10 shrink-0 rounded-[10px] border border-[#d4d4d4] bg-white px-3 text-[13px] font-medium hover:bg-[#faf9f6]">Calculator</button>
                 </div>
               </Field>
               <DimensionsCalculator open={calc} onClose={() => setCalc(false)} onUse={(text) => set("dimensions", text)} />
@@ -417,7 +417,7 @@ export default function ItemEditor() {
               <h2 id="s-price" className="m-0 text-base font-semibold">Prices</h2>
               <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">{lockedPrices ? (hasBidsNow ? "Prices are locked once an item is live, and this item has bids, so it can't be withdrawn." : "Prices are locked once an item is live. To change them, withdraw the item to drafts and publish it again.") : `You set all three.${est ? " " + est : ""}`}</p>
               {lockedPrices && LIVE.includes(status) && !hasBidsNow && (
-                <button type="button" disabled={!!busy} onClick={withdraw} className="mt-2 inline-flex h-8 items-center rounded-lg border border-[#d4d4d4] bg-white px-3 text-[13px] font-medium hover:bg-[#fafaf9] disabled:opacity-50">
+                <button type="button" disabled={!!busy} onClick={withdraw} className="mt-2 inline-flex h-8 items-center rounded-lg border border-[#d4d4d4] bg-white px-3 text-[13px] font-medium hover:bg-[#faf9f6] disabled:opacity-50">
                   {busy === "withdraw" ? "Withdrawing…" : "Withdraw to drafts"}
                 </button>
               )}
@@ -434,7 +434,7 @@ export default function ItemEditor() {
               </Field>
             </div>
             {(open > 0 || price > 0 || reserve > 0) && (
-              <div className="rounded-[10px] bg-[#fafaf9] px-4 pb-3 pt-3">
+              <div className="rounded-[10px] bg-[#faf9f6] px-4 pb-3 pt-3">
                 <Ladder open={open} price={price} reserve={reserve} floor={reserve ? floor : 0} />
                 <p className={cn("m-0 mt-3 text-[13px] font-medium", problem ? "text-[#8a4207]" : "text-[#1d6b3d]")} role="status">{check}</p>
               </div>
@@ -494,11 +494,11 @@ export default function ItemEditor() {
           )}
         </div>
 
-        <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6">
+        <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-[68px]">
           <SectionJump sections={sections} />
           <Card className="flex flex-col gap-3 p-5">
             <h2 className="m-0 text-sm font-semibold">How buyers see it</h2>
-            <div className="overflow-hidden rounded-[12px] border border-[#e7e5e4]">
+            <div className="overflow-hidden rounded-[12px] border border-[#e4e1d8]">
               <div className="relative aspect-square bg-[#f3f3f2]">
                 {form.images[0] && <img src={typeof form.images[0] === "string" ? form.images[0] : form.images[0].url} alt="" className="h-full w-full object-contain" />}
               </div>

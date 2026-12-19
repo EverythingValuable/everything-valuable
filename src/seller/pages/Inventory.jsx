@@ -175,7 +175,7 @@ export default function Inventory() {
           {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
 
           <Card className="overflow-hidden">
-            <nav aria-label="Status" className="flex gap-6 overflow-x-auto border-b border-[#e7e5e4] px-5">
+            <nav aria-label="Status" className="flex gap-6 overflow-x-auto border-b border-[#e4e1d8] px-5">
               {tabs.map(([k, label]) => (
                 <button key={k} type="button" onClick={() => setTab(k)} aria-current={tab === k ? "true" : undefined}
                   className={cn("h-12 shrink-0 whitespace-nowrap border-b-2 text-sm", tab === k ? "border-[#171717] font-semibold text-[#171717]" : "border-transparent font-medium text-[#525252] hover:text-[#171717]")}>
@@ -185,11 +185,11 @@ export default function Inventory() {
             </nav>
 
             <div className="flex flex-wrap items-center gap-2.5 px-5 py-3.5">
-              <label className="flex h-[38px] min-w-0 flex-[1_1_260px] items-center gap-2 rounded-[10px] border border-[#e7e5e4] px-3 text-sm text-[#6b6b6b] focus-within:ring-2 focus-within:ring-[#171717]">
+              <label className="flex h-[38px] min-w-0 flex-[1_1_260px] items-center gap-2 rounded-[10px] border border-[#e4e1d8] px-3 text-sm text-[#6b6b6b] focus-within:ring-2 focus-within:ring-[#171717]">
                 <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, item ID, maker, your inventory number" aria-label="Search inventory" className="min-w-0 flex-1 border-0 bg-transparent text-[#171717] outline-none" />
               </label>
-              <select aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value)} className="h-[38px] rounded-[10px] border border-[#e7e5e4] bg-white px-2.5 text-sm">
+              <select aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value)} className="h-[38px] rounded-[10px] border border-[#e4e1d8] bg-white px-2.5 text-sm">
                 <option value="">All categories</option>
                 {MAIN_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
@@ -222,7 +222,7 @@ export default function Inventory() {
               <div className="overflow-x-auto" data-grid>
                 <table className="w-full min-w-[1060px] text-sm">
                   <thead>
-                    <tr className="border-y border-[#f0efed] bg-[#fafaf9] text-left text-xs text-[#6b6b6b]">
+                    <tr className="border-y border-[#eeebe3] bg-[#faf9f6] text-left text-xs text-[#6b6b6b]">
                       <th scope="col" className="w-10 px-4 py-3"><input type="checkbox" aria-label="Select all shown" checked={allOn} onChange={() => setSelected(allOn ? new Set() : new Set(visible.map((i) => i.id)))} /></th>
                       <th scope="col" className="px-3 py-3 font-semibold">Item</th>
                       <th scope="col" className="w-[140px] px-3 py-3 font-semibold">Status</th>
@@ -239,7 +239,7 @@ export default function Inventory() {
                       const sub = [itemNo(item), CATEGORY_LABELS[item.category], item.sale_title || (item.sale_ref ? null : "Single listing")].filter(Boolean).join(" · ");
                       const isEdited = !!edits[item.id];
                       return (
-                        <tr key={item.id} className={cn("border-b border-[#f0efed]", selected.has(item.id) ? "bg-[#fafaf9]" : note?.warn ? "bg-[#fffcf7]" : "")}>
+                        <tr key={item.id} className={cn("border-b border-[#eeebe3]", selected.has(item.id) ? "bg-[#faf9f6]" : note?.warn ? "bg-[#fffcf7]" : "")}>
                           <td className="px-4 py-3"><input type="checkbox" checked={selected.has(item.id)} onChange={() => toggle(item.id)} aria-label={`Select ${item.title}`} /></td>
                           <th scope="row" className="px-3 py-3 text-left font-normal">
                             <div className="flex items-center gap-4">
@@ -278,7 +278,7 @@ export default function Inventory() {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-[#e7e5e4] bg-[#fafaf9] px-5 py-3.5">
+            <div className="flex flex-wrap items-center gap-3 border-t border-[#e4e1d8] bg-[#faf9f6] px-5 py-3.5">
               <span className="text-[13px] text-[#525252]">Showing {visible.length} of {rows.length}</span>
               {rows.length > visible.length && <Btn size="sm" onClick={() => setShown((s) => s + PAGE)}>Show {Math.min(PAGE, rows.length - visible.length)} more</Btn>}
               {changed.length > 0 && (

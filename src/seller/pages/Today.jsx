@@ -75,7 +75,7 @@ export default function Today() {
             ) : (
               <ul className="m-0 list-none p-0">
                 {needs.map((n, i) => (
-                  <li key={n.key} className={`flex items-center gap-3.5 px-5 py-3.5 ${i < needs.length - 1 ? "border-b border-[#f0efed]" : ""}`}>
+                  <li key={n.key} className={`flex items-center gap-3.5 px-5 py-3.5 ${i < needs.length - 1 ? "border-b border-[#eeebe3]" : ""}`}>
                     <span className={`h-2 w-2 shrink-0 rounded-full ${n.urgent ? "bg-[#b45309]" : "bg-[#d4d4d4]"}`} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <p className="m-0 text-sm font-medium">{n.title}</p>
@@ -94,12 +94,12 @@ export default function Today() {
               {live.length > 0 && <Link to="/seller/inventory?status=live" className="text-[13px] text-[#525252] underline-offset-2 hover:underline">See all live items</Link>}
             </div>
             {moving.length === 0 ? (
-              <p className="m-0 border-t border-[#f0efed] px-5 py-6 text-sm text-[#6b6b6b]">No items are live yet. Publish a draft or bring a sale over to get started.</p>
+              <p className="m-0 border-t border-[#eeebe3] px-5 py-6 text-sm text-[#6b6b6b]">No items are live yet. Publish a draft or bring a sale over to get started.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[620px] border-t border-[#f0efed] text-sm">
+                <table className="w-full min-w-[620px] border-t border-[#eeebe3] text-sm">
                   <thead>
-                    <tr className="bg-[#fafaf9] text-left text-xs font-semibold text-[#6b6b6b]">
+                    <tr className="bg-[#faf9f6] text-left text-xs font-semibold text-[#6b6b6b]">
                       <th scope="col" className="w-[44%] px-4 py-3 font-semibold">Item</th>
                       <th scope="col" className="px-4 py-3 font-semibold">Phase</th>
                       <th scope="col" className="px-4 py-3 text-right font-semibold">Price</th>
@@ -109,7 +109,7 @@ export default function Today() {
                   </thead>
                   <tbody>
                     {moving.map((i) => (
-                      <tr key={i.id} className="border-t border-[#f0efed]">
+                      <tr key={i.id} className="border-t border-[#eeebe3]">
                         <th scope="row" className="px-4 py-3 text-left font-medium">
                           <Link to={`/seller/item/${i.id}`} className="hover:underline">{i.title}</Link> <span className="font-normal text-[#6b6b6b]">{itemNo(i)}</span>
                         </th>
@@ -134,7 +134,7 @@ export default function Today() {
               ["/seller/import", "Bring a sale over", "Paste a LiveAuctioneers link. Only unsold items come over."],
               ["/seller/import?from=sheet", "Bulk upload", "A spreadsheet from any auction software"],
             ].map(([to, t, s]) => (
-              <Link key={to} to={to} className="flex flex-col gap-0.5 rounded-[10px] border border-[#e7e5e4] px-3.5 py-3 no-underline hover:border-[#d4d4d4] hover:bg-[#fafaf9]">
+              <Link key={to} to={to} className="flex flex-col gap-0.5 rounded-[10px] border border-[#e4e1d8] px-3.5 py-3 no-underline hover:border-[#d4d4d4] hover:bg-[#faf9f6]">
                 <span className="text-sm font-semibold text-[#171717]">{t}</span>
                 <span className="text-[13px] text-[#6b6b6b]">{s}</span>
               </Link>

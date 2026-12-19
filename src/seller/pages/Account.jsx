@@ -96,12 +96,12 @@ export default function Account() {
           <Card id="profile" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-profile">
             <h2 id="h-profile" className="m-0 text-base font-semibold">Profile</h2>
             <div className="flex flex-wrap items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-[#e7e5e4] bg-[#fafaf9] text-xs text-[#6b6b6b]">
+              <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-[#e4e1d8] bg-[#faf9f6] text-xs text-[#6b6b6b]">
                 {f.logo_url ? <img src={f.logo_url} alt="Your logo" className="h-full w-full object-contain" /> : "Logo"}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p className="m-0 text-[13px] text-[#525252]">Shown on your storefront and messages. Item cards never show your name.</p>
-                <label className="inline-flex h-9 w-fit cursor-pointer items-center rounded-[9px] border border-[#e7e5e4] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#fafaf9] focus-within:ring-2 focus-within:ring-[#171717]">
+                <label className="inline-flex h-9 w-fit cursor-pointer items-center rounded-[9px] border border-[#e4e1d8] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#faf9f6] focus-within:ring-2 focus-within:ring-[#171717]">
                   {f.logo_url ? "Replace logo" : "Upload a logo"}<input type="file" accept="image/*" className="sr-only" onChange={(e) => uploadLogo(e.target.files?.[0])} />
                 </label>
               </div>
@@ -170,7 +170,7 @@ export default function Account() {
             <div className="flex flex-col gap-2">
               <p className="m-0 text-[13px] font-medium text-[#404040]">Shippers buyers can use {f.seller_ships ? <span className="font-normal text-[#6b6b6b]">optional</span> : null}</p>
               {f.shippers.map((sh, k) => (
-                <div key={k} className="grid gap-2 rounded-[10px] border border-[#f0efed] p-3 sm:grid-cols-[1.4fr_1fr_1.2fr_auto]">
+                <div key={k} className="grid gap-2 rounded-[10px] border border-[#eeebe3] p-3 sm:grid-cols-[1.4fr_1fr_1.2fr_auto]">
                   {[["name", "Company"], ["phone", "Phone"], ["email", "Email or website"]].map(([key, label]) => (
                     <input key={key} aria-label={`${label}, shipper ${k + 1}`} placeholder={label} className={INPUT} value={sh[key] || ""}
                       onChange={(e) => set("shippers", f.shippers.map((x, j) => (j === k ? { ...x, [key]: e.target.value } : x)))} />
@@ -212,7 +212,7 @@ export default function Account() {
             {f.payment_instructions && (
               <div>
                 <p className="m-0 mb-1.5 text-xs font-medium text-[#6b6b6b]">How it looks on your invoices</p>
-                <RichText text={f.payment_instructions} className="rounded-[10px] border border-[#f0efed] bg-[#fafaf9] px-4 py-3 text-sm text-[#404040]" />
+                <RichText text={f.payment_instructions} className="rounded-[10px] border border-[#eeebe3] bg-[#faf9f6] px-4 py-3 text-sm text-[#404040]" />
               </div>
             )}
           </Card>
@@ -220,7 +220,7 @@ export default function Account() {
           <Card id="fees" className="flex scroll-mt-6 flex-col gap-4 p-6" aria-labelledby="h-fees">
             <h2 id="h-fees" className="m-0 text-base font-semibold">Fees and payouts</h2>
             <p className="m-0 text-sm text-[#404040]">The buyer pays Everything Valuable a service fee of <strong>10% + $30</strong> up front. Half of it is credited to them against the price they owe you.</p>
-            <p className="m-0 rounded-[10px] bg-[#fafaf9] px-4 py-3 text-sm text-[#404040]">On a $1,000 sale: the buyer pays a $130 fee, $65 is credited, and you invoice them $935.</p>
+            <p className="m-0 rounded-[10px] bg-[#faf9f6] px-4 py-3 text-sm text-[#404040]">On a $1,000 sale: the buyer pays a $130 fee, $65 is credited, and you invoice them $935.</p>
             <p className="m-0 text-sm text-[#404040]">There are no payouts from Everything Valuable. Buyers pay you directly for the item, using the payment link and instructions on your invoice. We never hold the money for your items.</p>
           </Card>
 
@@ -229,7 +229,7 @@ export default function Account() {
               <h2 id="h-team" className="m-0 text-base font-semibold">Team</h2>
               <Btn size="sm" disabled>Invite someone (coming soon)</Btn>
             </div>
-            <ul className="m-0 list-none rounded-[10px] border border-[#f0efed] p-0">
+            <ul className="m-0 list-none rounded-[10px] border border-[#eeebe3] p-0">
               <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span>{me?.email}</span><span className="text-[#6b6b6b]">Owner</span></li>
             </ul>
           </Card>
@@ -237,7 +237,7 @@ export default function Account() {
           <Card id="alerts" className="flex scroll-mt-6 flex-col gap-1 p-6" aria-labelledby="h-alerts">
             <h2 id="h-alerts" className="m-0 mb-2 text-base font-semibold">Notifications</h2>
             {NOTIFY.map(([k, l]) => (
-              <label key={k} className="flex items-center justify-between gap-3 border-b border-[#f0efed] py-2.5 text-sm last:border-0">
+              <label key={k} className="flex items-center justify-between gap-3 border-b border-[#eeebe3] py-2.5 text-sm last:border-0">
                 <span>{l}</span><input type="checkbox" checked={!!f[k]} onChange={(e) => set(k, e.target.checked)} />
               </label>
             ))}
@@ -252,7 +252,7 @@ export default function Account() {
       </div>
 
       {(dirty || msg) && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e7e5e4] bg-white/95 backdrop-blur md:left-60">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e4e1d8] bg-white/95 backdrop-blur md:left-60">
           <div className="mx-auto flex max-w-[1320px] items-center justify-end gap-3 px-4 py-3 md:px-10">
             {msg && <span className={msg.tone === "red" ? "text-[13px] text-[#b4091a]" : "text-[13px] text-[#1d6b3d]"} role="status">{msg.text}</span>}
             {dirty && <><span className="text-[13px] text-[#8a4207]">Unsaved changes</span><Btn size="sm" variant="dark" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save changes"}</Btn></>}

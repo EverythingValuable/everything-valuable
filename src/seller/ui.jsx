@@ -6,16 +6,16 @@ import { STATUS, imageOf } from "./lib";
 // Building blocks for the seller workspace, in the approved design's look:
 // warm gray page, white cards with a hairline border, near-black primary buttons, red for Add and Publish.
 
-export const INPUT = "h-10 w-full rounded-[10px] border border-[#e7e5e4] bg-white px-3 text-sm text-[#171717] placeholder:text-[#a3a3a3] focus:outline-none focus:ring-2 focus:ring-[#171717] focus:ring-offset-0 disabled:bg-[#fafaf9] disabled:text-[#6b6b6b]";
-export const TEXTAREA = "w-full rounded-[10px] border border-[#e7e5e4] bg-white px-3 py-2.5 text-sm text-[#171717] placeholder:text-[#a3a3a3] focus:outline-none focus:ring-2 focus:ring-[#171717]";
+export const INPUT = "h-10 w-full rounded-[10px] border border-[#e4e1d8] bg-white px-3 text-sm text-[#171717] placeholder:text-[#a3a3a3] focus:outline-none focus:ring-2 focus:ring-[#171717] focus:ring-offset-0 disabled:bg-[#faf9f6] disabled:text-[#6b6b6b]";
+export const TEXTAREA = "w-full rounded-[10px] border border-[#e4e1d8] bg-white px-3 py-2.5 text-sm text-[#171717] placeholder:text-[#a3a3a3] focus:outline-none focus:ring-2 focus:ring-[#171717]";
 
 export function Card({ className, children, ...rest }) {
-  return <section className={cn("rounded-[14px] border border-[#e7e5e4] bg-white", className)} {...rest}>{children}</section>;
+  return <section className={cn("rounded-[14px] border border-[#e4e1d8] bg-white", className)} {...rest}>{children}</section>;
 }
 
 export function CardHead({ title, aside, id, className }) {
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-3 border-b border-[#f0efed] px-5 py-4", className)}>
+    <div className={cn("flex flex-wrap items-center justify-between gap-3 border-b border-[#eeebe3] px-5 py-4", className)}>
       <h2 id={id} className="m-0 text-base font-semibold">{title}</h2>
       {aside && <div className="text-xs text-[#6b6b6b]">{aside}</div>}
     </div>
@@ -25,7 +25,7 @@ export function CardHead({ title, aside, id, className }) {
 const BTN = {
   dark: "bg-[#171717] text-white hover:bg-black",
   red: "bg-[#D60A1B] text-white hover:bg-[#b4091a]",
-  outline: "border border-[#e7e5e4] bg-white text-[#171717] hover:bg-[#fafaf9]",
+  outline: "border border-[#e4e1d8] bg-white text-[#171717] hover:bg-[#faf9f6]",
   ghost: "text-[#525252] hover:text-[#171717] hover:bg-[#f5f5f4]",
   darkOutline: "border border-[#404040] text-white hover:bg-white/10",
 };
@@ -47,7 +47,7 @@ export function PageHeader({ title, sub, eyebrow, actions }) {
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {eyebrow && <p className="m-0 text-[13px] text-[#6b6b6b]">{eyebrow}</p>}
-        <h1 className="m-0 mt-1 text-[30px] font-semibold leading-tight tracking-[-0.02em]">{title}</h1>
+        <h1 className="m-0 mt-1 font-serif text-[30px] font-medium leading-tight tracking-[-0.01em]">{title}</h1>
         {sub && <p className="m-0 mt-1.5 text-sm text-[#525252]">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -57,7 +57,7 @@ export function PageHeader({ title, sub, eyebrow, actions }) {
 
 export function Stat({ label, value, sub, tone }) {
   return (
-    <div className="rounded-[14px] border border-[#e7e5e4] bg-white px-5 py-[18px]">
+    <div className="rounded-[14px] border border-[#e4e1d8] bg-white px-5 py-[18px]">
       <p className="m-0 text-[13px] text-[#6b6b6b]">{label}</p>
       <p className={cn("m-0 mt-1.5 text-[28px] font-semibold tabular-nums", tone === "amber" && "text-[#b45309]")}>{value}</p>
       {sub && <p className="m-0 mt-1 text-xs text-[#6b6b6b]">{sub}</p>}
@@ -87,7 +87,7 @@ export function Thumb({ item, size = 44 }) {
   const style = { width: size, height: size, flex: `0 0 ${size}px` };
   if (!src) return <span style={style} className="box-border inline-block rounded-lg border border-dashed border-[#d4d4d4]" aria-hidden="true" />;
   return (
-    <span style={style} className="inline-block overflow-hidden rounded-lg bg-[#f0efed]">
+    <span style={style} className="inline-block overflow-hidden rounded-lg bg-[#eeebe3]">
       <img src={src} alt="" loading="lazy" className="h-full w-full object-contain" />
     </span>
   );
@@ -104,7 +104,7 @@ export const PriceInput = React.forwardRef(function PriceInput({ value, onChange
       onChange={(e) => onChange(e.target.value.replace(/[^0-9.,$]/g, ""))}
       className={cn(
         "h-[34px] w-[96px] rounded-lg border bg-white px-2.5 text-right text-sm tabular-nums focus:outline focus:outline-2 focus:-outline-offset-1 focus:outline-[#171717]",
-        warn ? "border-[#e8b77a] bg-[#fffdf5]" : "border-[#e7e5e4]",
+        warn ? "border-[#e8b77a] bg-[#fffdf5]" : "border-[#e4e1d8]",
         className
       )}
       {...rest}
@@ -130,7 +130,7 @@ export function Pills({ options, value, onChange, label }) {
         return (
           <button key={key} type="button" aria-pressed={on} onClick={() => onChange(key)}
             className={cn("h-[34px] rounded-[17px] border px-3.5 text-[13px] font-medium transition-colors",
-              on ? "border-[#171717] bg-[#171717] text-white" : "border-[#e7e5e4] bg-white text-[#404040] hover:border-[#d4d4d4]")}>
+              on ? "border-[#171717] bg-[#171717] text-white" : "border-[#e4e1d8] bg-white text-[#404040] hover:border-[#d4d4d4]")}>
             {text}{count != null && <span className="ml-1 opacity-60">{count}</span>}
           </button>
         );
@@ -150,10 +150,10 @@ export function Empty({ title, text, action }) {
 }
 
 export function Spinner() {
-  return <div className="flex justify-center py-16"><div className="h-7 w-7 animate-spin rounded-full border-2 border-[#e7e5e4] border-t-[#171717]" /></div>;
+  return <div className="flex justify-center py-16"><div className="h-7 w-7 animate-spin rounded-full border-2 border-[#e4e1d8] border-t-[#171717]" /></div>;
 }
 
 export function Notice({ tone = "amber", children, className }) {
-  const t = { amber: "border-[#f3d9b5] bg-[#fff8ef] text-[#8a4207]", green: "border-[#cfe9d8] bg-[#f1faf4] text-[#1d6b3d]", red: "border-[#f5c2c7] bg-[#fdecee] text-[#b4091a]", plain: "border-[#e7e5e4] bg-[#fafaf9] text-[#404040]" }[tone];
+  const t = { amber: "border-[#f3d9b5] bg-[#fff8ef] text-[#8a4207]", green: "border-[#cfe9d8] bg-[#f1faf4] text-[#1d6b3d]", red: "border-[#f5c2c7] bg-[#fdecee] text-[#b4091a]", plain: "border-[#e4e1d8] bg-[#faf9f6] text-[#404040]" }[tone];
   return <div role={tone === "red" ? "alert" : "status"} className={cn("rounded-[10px] border px-3.5 py-2.5 text-[13px]", t, className)}>{children}</div>;
 }

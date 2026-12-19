@@ -71,9 +71,9 @@ export default function ScreenshotFill({ onFill }) {
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); read(e.dataTransfer.files?.[0]); }}
           className={cn("flex min-w-0 flex-1 cursor-pointer items-center gap-4 rounded-[10px] border border-dashed px-4 py-4 focus-within:ring-2 focus-within:ring-[#171717]",
-            state === "reading" ? "border-[#171717] bg-[#fafaf9]" : "border-[#d4d4d4] hover:border-[#a3a3a3]")}>
+            state === "reading" ? "border-[#171717] bg-[#faf9f6]" : "border-[#d4d4d4] hover:border-[#a3a3a3]")}>
           {preview
-            ? <img src={preview} alt="Your screenshot" className="h-16 w-24 shrink-0 rounded-md border border-[#e7e5e4] object-cover object-top" />
+            ? <img src={preview} alt="Your screenshot" className="h-16 w-24 shrink-0 rounded-md border border-[#e4e1d8] object-cover object-top" />
             : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#f5f5f4]"><ScanText className="h-5 w-5 text-[#525252]" aria-hidden="true" /></span>}
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-[#171717]">

@@ -82,8 +82,8 @@ export default function ReservesPanel({ saleRef, saleTitle, onClose, onDone }) {
   const stillOpen = needsPrice.filter((l) => !toNumber(prices[l.id])).length;
 
   return (
-    <div className="rounded-[14px] border border-[#e7e5e4] bg-white">
-      <div className="flex items-start justify-between gap-4 border-b border-[#f0efed] px-5 py-4">
+    <div className="rounded-[14px] border border-[#e4e1d8] bg-white">
+      <div className="flex items-start justify-between gap-4 border-b border-[#eeebe3] px-5 py-4">
         <div>
           <p className="m-0 text-base font-semibold">Add reserves from your records</p>
           <p className="m-0 mt-1 text-[13px] text-[#6b6b6b]">
@@ -115,7 +115,7 @@ export default function ReservesPanel({ saleRef, saleTitle, onClose, onDone }) {
             {parsed?.sales.length > 1 && (
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-[#6b6b6b]">This file has more than one sale. Use rows from</span>
-                <select className="h-8 rounded-lg border border-[#e7e5e4] bg-white px-2 text-sm" value={fileSale} onChange={(e) => { setFileSale(e.target.value); check(parsed, e.target.value, useStart); }}>
+                <select className="h-8 rounded-lg border border-[#e4e1d8] bg-white px-2 text-sm" value={fileSale} onChange={(e) => { setFileSale(e.target.value); check(parsed, e.target.value, useStart); }}>
                   {parsed.sales.map((s) => <option key={s} value={s}>Sale {s}</option>)}
                 </select>
               </div>
@@ -162,7 +162,7 @@ export default function ReservesPanel({ saleRef, saleTitle, onClose, onDone }) {
                             aria-label={`New PRI$OMETER price for item ${l.lot}`}
                             inputMode="numeric"
                             placeholder="New price"
-                            className="h-8 w-24 shrink-0 rounded-lg border border-[#e7e5e4] bg-white px-2 text-right text-sm tabular-nums"
+                            className="h-8 w-24 shrink-0 rounded-lg border border-[#e4e1d8] bg-white px-2 text-right text-sm tabular-nums"
                             value={prices[l.id] || ""}
                             onChange={(e) => setPrices((p) => ({ ...p, [l.id]: e.target.value.replace(/[^0-9.]/g, "") }))}
                           />
