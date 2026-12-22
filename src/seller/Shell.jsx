@@ -155,7 +155,7 @@ function ShellInner() {
             </React.Fragment>
           ))}
         </nav>
-        <main className={cn("mx-auto flex w-full flex-col gap-6 px-4 pb-14 pt-6 sm:px-6 md:px-10 md:pt-7", WIDE.some((w) => pathname.startsWith(w)) ? "max-w-[1760px]" : "max-w-[1320px]")}>
+        <main className={cn("flex w-full flex-col gap-6 px-4 pb-14 pt-6 sm:px-6 md:px-10 md:pt-7", WIDE.some((w) => pathname.startsWith(w)) ? "max-w-[1760px]" : "max-w-[1320px]")}>
           <Outlet />
         </main>
       </div>

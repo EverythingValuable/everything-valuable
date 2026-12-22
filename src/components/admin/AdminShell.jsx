@@ -128,7 +128,7 @@ export default function AdminShell({ children, pageTitle, pageSubtitle }) {
             {AREAS.map((a) => <optgroup key={a.key} label={a.full || a.label}>{a.pages.map((p) => <option key={p.path} value={p.path}>{p.label}</option>)}</optgroup>)}
           </select>
         </nav>
-        <main className="mx-auto w-full max-w-[1400px] px-4 pb-14 pt-6 md:px-8 md:pt-7">
+        <main className="w-full max-w-[1400px] px-4 pb-14 pt-6 md:px-8 md:pt-7">
           <header className="mb-6">
             <h1 className="m-0 font-serif text-[30px] font-medium leading-tight tracking-[-0.01em]">{pageTitle}</h1>
             {pageSubtitle && <p className="m-0 mt-1.5 text-sm text-[#525252]">{pageSubtitle}</p>}
