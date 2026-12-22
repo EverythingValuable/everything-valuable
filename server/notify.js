@@ -99,3 +99,63 @@ export async function previewReminders(db, s, now = Date.now()) {
   }
   return sent;
 }
+
+// The seller's daily summary (Account > Notifications), once a day after 8am New York time.
+// It lists only what happened or needs them; a quiet day sends nothing.
+const nyParts = (ms) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
+};
+export async function dailySummaries(db, s, now = Date.now()) {
+  const { day, hour } = nyParts(now);
+  if (hour < 8) return 0;
+  // The whole job runs once a day; each seller is also marked, so a failure part-way never sends twice
+  if ((await s.getMeta('daily_summary_day')) === day) return 0;
+  const sellers = (await s.filter('SellerProfile', {})).filter((p) => p.notify_daily === true && p.user_email && p.daily_summary_day !== day);
+  let sent = 0;
+  if (sellers.length) {
+    const [items, bids, messages, invoices] = await Promise.all([s.all('Item'), s.all('Bid'), s.all('Message'), s.all('Invoice')]);
+    const since = now - 24 * 3600000;
+    const after = (iso) => iso && new Date(iso).getTime() >= since;
+    for (const p of sellers) {
+      const email = String(p.user_email).toLowerCase();
+      const mine = items.filter((i) => String(i.seller_email || '').toLowerCase() === email);
+      const ids = new Set(mine.map((i) => i.id));
+      const live = mine.filter((i) => ['first_bids', 'buy_now', 'prisometer'].includes(i.status));
+      const newBids = bids.filter((b) => ids.has(b.item_id) && after(b.created_date) && !['retracted', 'void'].includes(b.status));
+      const bidItems = new Set(newBids.map((b) => b.item_id)).size;
+      const sold = mine.filter((i) => i.status === 'sold' && after(i.updated_date));
+      const offers = mine.filter((i) => i.status === 'pending_review');
+      const ending = live.filter((i) => i.status === 'first_bids' && i.first_bids_end && new Date(i.first_bids_end).getTime() > now && new Date(i.first_bids_end).getTime() - now <= 24 * 3600000);
+      const reported = invoices.filter((v) => String(v.seller_email || '').toLowerCase() === email && v.status === 'payment_reported');
+      // A conversation waits for a reply when its newest message came from the other side
+      const last = new Map();
+      for (const m of messages) {
+        const from = String(m.sender_email || '').toLowerCase(), to = String(m.recipient_email || '').toLowerCase();
+        if (from !== email && to !== email) continue;
+        const key = `${m.item_id || ''}|${from === email ? to : from}`;
+        if (!last.has(key) || new Date(m.created_date) > new Date(last.get(key).created_date)) last.set(key, m);
+      }
+      const waiting = [...last.values()].filter((m) => String(m.sender_email || '').toLowerCase() !== email).length;
+
+      const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+      const lines = [];
+      if (offers.length) lines.push(`${n(offers.length, 'offer under your reserve is', 'offers under your reserve are')} waiting for your decision.`);
+      if (waiting) lines.push(`${n(waiting, 'buyer question is', 'buyer questions are')} waiting for a reply.`);
+      if (reported.length) lines.push(`${n(reported.length, 'buyer says they have', 'buyers say they have')} paid an invoice. Mark it paid once the money arrives.`);
+      if (sold.length) lines.push(`${n(sold.length, 'item', 'items')} sold in the last day: ${sold.slice(0, 5).map((i) => `"${i.title}" for ${money(i.sold_price)}`).join(', ')}${sold.length > 5 ? ', and more' : ''}.`);
+      if (newBids.length) lines.push(`${n(newBids.length, 'new bid', 'new bids')} on ${n(bidItems, 'item', 'items')} in the last day.`);
+      if (ending.length) lines.push(`${n(ending.length, '1stBid$ Preview ends', '1stBid$ Previews end')} in the next day.`);
+      await s.update('SellerProfile', p.id, { daily_summary_day: day });
+      if (!lines.length) continue;
+      await deliver(db, {
+        to: p.user_email, kind: 'daily_summary',
+        subject: 'Your Everything Valuable summary',
+        body: `Here is where things stand${p.display_name ? ` for ${p.display_name}` : ''}.\n\n${lines.map((l) => `- ${l}`).join('\n')}\n\n${live.length ? `${n(live.length, 'item is', 'items are')} live right now.\n\n` : ''}Open your workspace: ${SITE}/seller\n\nYou get this once a day when there is something to report. Turn it off under Account, Notifications.`,
+      }, 'system');
+      sent++;
+    }
+  }
+  await s.setMeta('daily_summary_day', day);
+  return sent;
+}

@@ -2,17 +2,16 @@ import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { CreditCard, X, Lock, CheckCircle2 } from "lucide-react";
+import { CreditCard, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export default function AddCardModal({ onClose, onSuccess }) {
   const queryClient = useQueryClient();
 
-  const [cardNumber, setCardNumber] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [cvv, setCvv] = useState("");
-  const [name, setName] = useState("");
+  // No card number, expiry or security code is ever asked for here: card payments are not connected yet.
+  // A test account types only the last four digits of a pretend card, so declines can be tried out.
+  const [last4, setLast4] = useState("");
 
   const { data: user } = useQuery({
     queryKey: ["me"],
@@ -27,15 +26,17 @@ export default function AddCardModal({ onClose, onSuccess }) {
     enabled: !!user?.email,
   });
 
+  const isTest = !!user?.is_test;
+
   const saveMutation = useMutation({
     mutationFn: async () => {
-      // Simulate card save — store label only (last 4 digits)
-      const last4 = cardNumber.replace(/\s/g, "").slice(-4);
-      const label = `Card ending ${last4}`;
+      // Test accounts: a pretend card. Everyone else: a marker that says no card has been taken yet,
+      // so the bid form opens. When card processing is connected, profiles of type "pending" are asked for a real card.
+      const label = isTest ? `Card ending ${last4}` : "No card yet";
       const payload = {
         user_email: user.email,
         payment_method_label: label,
-        payment_method_type: "card",
+        payment_method_type: isTest ? "card" : "pending",
         full_name: profile?.full_name || user?.full_name || "",
         phone: profile?.phone || "",
         address_line1: profile?.address_line1 || "",
@@ -60,18 +61,7 @@ export default function AddCardModal({ onClose, onSuccess }) {
     },
   });
 
-  const formatCardNumber = (val) => {
-    const digits = val.replace(/\D/g, "").slice(0, 16);
-    return digits.replace(/(.{4})/g, "$1 ").trim();
-  };
-
-  const formatExpiry = (val) => {
-    const digits = val.replace(/\D/g, "").slice(0, 4);
-    if (digits.length >= 3) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-    return digits;
-  };
-
-  const isValid = cardNumber.replace(/\s/g, "").length === 16 && expiry.length === 5 && cvv.length >= 3 && name.trim().length > 0;
+  const isValid = !isTest || last4.length === 4;
 
   // Rendered into <body> so the pinned bid panel can't trap it under the photo
   return createPortal(
@@ -81,61 +71,28 @@ export default function AddCardModal({ onClose, onSuccess }) {
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-neutral-700" />
-            <h3 className="text-base font-semibold">Add a card</h3>
+            <h3 className="text-base font-semibold">{isTest ? "Add a test card" : "Card payments are coming"}</h3>
           </div>
-          <button onClick={onClose} className="p-1 rounded-full hover:bg-muted transition-colors">
+          <button onClick={onClose} aria-label="Close" className="p-1 rounded-full hover:bg-muted transition-colors">
             <X className="w-4 h-4 text-muted-foreground" />
           </button>
         </div>
 
-        {/* Form */}
         <div className="px-6 py-5 space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Name on Card</label>
-            <Input
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Jane Smith"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Card Number</label>
-            <Input
-              value={cardNumber}
-              onChange={e => setCardNumber(formatCardNumber(e.target.value))}
-              placeholder="1234 5678 9012 3456"
-              maxLength={19}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Expiry</label>
-              <Input
-                value={expiry}
-                onChange={e => setExpiry(formatExpiry(e.target.value))}
-                placeholder="MM/YY"
-                maxLength={5}
-              />
+          {isTest ? (
+            <>
+              <div className="space-y-1.5">
+                <label htmlFor="test-last4" className="text-sm font-medium text-neutral-800">Last four digits of a pretend card</label>
+                <Input id="test-last4" inputMode="numeric" autoComplete="off" value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="4242" maxLength={4} />
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">Test account: nothing real is charged. A card ending 0002 is always declined; any other four digits work.</p>
+            </>
+          ) : (
+            <div className="space-y-3 text-sm leading-relaxed text-neutral-700">
+              <p>Card payments aren’t connected yet, so there is no card to add and nothing is charged.</p>
+              <p>When they are switched on, you’ll be asked to add a card through our payment processor before you bid. Please don’t type card details anywhere on this site until then.</p>
             </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">CVV</label>
-              <Input
-                value={cvv}
-                onChange={e => setCvv(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                placeholder="123"
-                maxLength={4}
-              />
-            </div>
-          </div>
-
-          <div className="flex items-start gap-1.5 text-xs text-muted-foreground pt-1 leading-relaxed">
-            <Lock className="w-3 h-3 shrink-0" />
-            <span>{user?.is_test
-              ? "Test account: this card is pretend. A card ending 0002 is always declined; any other number works."
-              : "Demo: no payments are connected yet, so nothing is charged. Only the last 4 digits are saved. Use a test number like 4242 4242 4242 4242."}</span>
-          </div>
+          )}
         </div>
 
         {/* Actions */}
@@ -146,7 +103,7 @@ export default function AddCardModal({ onClose, onSuccess }) {
             disabled={!isValid || saveMutation.isPending}
             className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            {saveMutation.isPending ? "Saving…" : "Add Card"}
+            {saveMutation.isPending ? "Saving…" : isTest ? "Add test card" : "Continue to bid"}
           </Button>
         </div>
       </div>

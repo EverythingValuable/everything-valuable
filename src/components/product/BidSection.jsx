@@ -319,7 +319,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
         <p className="text-xs text-neutral-500 text-center">
           New here?{" "}
           <button onClick={() => base44.auth.redirectToLogin(window.location.href)} className="text-neutral-900 underline underline-offset-2">Create a free account</button>
-          . A card on file is needed to bid.
+          .
         </p>
       </div>
     );
@@ -356,9 +356,9 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
             onClick={() => setShowAddCard(true)}
             className="w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-[15px] transition-colors inline-flex items-center justify-center gap-2"
           >
-            <CreditCard className="w-4 h-4" /> Add a card to bid
+            {currentUser.is_test ? <><CreditCard className="w-4 h-4" /> Add a test card to bid</> : "Start bidding"}
           </button>
-          <p className="text-xs text-neutral-500 text-center">Your card isn't charged unless you win.</p>
+          <p className="text-xs text-neutral-500 text-center">{currentUser.is_test ? "A pretend card: nothing real is charged." : "Card payments aren’t connected yet. Nothing is charged."}</p>
         </div>
       </>
     );

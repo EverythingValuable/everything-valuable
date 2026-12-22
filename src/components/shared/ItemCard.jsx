@@ -162,7 +162,7 @@ export default function ItemCard({ item, index = 0 }) {
           <div className="absolute inset-0 flex items-center justify-center text-neutral-300"><span className="font-serif text-4xl">EV</span></div>
         )}
         <button type="button" onClick={toggleSave} aria-label={saved ? "Remove from saves" : "Save"}
-          className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 opacity-100 transition md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 aria-pressed:opacity-100"
+          className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.06)] transition hover:bg-white"
           aria-pressed={!!saved}>
           <Heart className={`h-[18px] w-[18px] ${saved ? "fill-neutral-900 text-neutral-900" : "text-neutral-700"}`} />
         </button>

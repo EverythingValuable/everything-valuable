@@ -2,7 +2,7 @@
 // site traffic at most once a minute, so phases change on time without a separate scheduler.
 
 import { store } from './store.js';
-import { firePriceAlerts, previewReminders } from './notify.js';
+import { dailySummaries, firePriceAlerts, previewReminders } from './notify.js';
 import { hourMs } from '../src/lib/timing.js';
 import activatePrisometer from './fns/activatePrisometer.js';
 import checkPrisometerConvergence from './fns/checkPrisometerConvergence.js';
@@ -48,5 +48,6 @@ export async function runTimers(db, { force = false, setups = !force, every = EV
   const feesCancelled = await expireFees(createClientFromRequest(serviceRequest(db)));
   const alerts = await firePriceAlerts(db, s).catch((e) => { console.error('price alerts', e); return 0; });
   const reminders = await previewReminders(db, s).catch((e) => { console.error('reminders', e); return 0; });
-  return { opened, activate: a, converge: c, feesCancelled, alerts, reminders };
+  const summaries = await dailySummaries(db, s).catch((e) => { console.error('daily summary', e); return 0; });
+  return { opened, activate: a, converge: c, feesCancelled, alerts, reminders, summaries };
 }

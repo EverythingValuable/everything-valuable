@@ -56,7 +56,7 @@ export default function BuyerProfileForm({ user: userProp }) {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const isComplete = !!(form.full_name && form.phone && form.address_line1 && form.city && form.state && form.zip && form.payment_method_label);
+      const isComplete = !!(form.full_name && form.phone && form.address_line1 && form.city && form.state && form.zip);
       const payload = { ...form, user_email: user.email, profile_complete: isComplete };
       if (profile?.id) {
         return base44.entities.BuyerProfile.update(profile.id, payload);
@@ -74,7 +74,7 @@ export default function BuyerProfileForm({ user: userProp }) {
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
-  const isComplete = !!(form.full_name && form.phone && form.address_line1 && form.city && form.state && form.zip && form.payment_method_label);
+  const isComplete = !!(form.full_name && form.phone && form.address_line1 && form.city && form.state && form.zip);
 
   return (
     <div className="space-y-6">
@@ -83,7 +83,7 @@ export default function BuyerProfileForm({ user: userProp }) {
           <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
           <div>
             <p className="text-sm font-medium text-amber-800">Profile incomplete</p>
-            <p className="text-xs text-amber-700 mt-0.5">Full name, phone, shipping address, and payment method are required before you can confirm a purchase.</p>
+            <p className="text-xs text-amber-700 mt-0.5">Full name, phone and shipping address are needed before you can confirm a purchase.</p>
           </div>
         </div>
       )}
@@ -134,35 +134,21 @@ export default function BuyerProfileForm({ user: userProp }) {
         <CardContent className="p-6 space-y-5">
           <div className="flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-muted-foreground" />
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payment Method</h4>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Card on file</h4>
           </div>
-          <div className="grid md:grid-cols-2 gap-4">
-            <Field label="Payment Type *">
-              <select
-                value={form.payment_method_type}
-                onChange={e => set("payment_method_type", e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-              >
-                <option value="card">Credit / Debit Card</option>
-                <option value="paypal">PayPal</option>
-                <option value="wire">Wire Transfer</option>
-                <option value="other">Other</option>
-              </select>
-            </Field>
-            <Field label="Payment Label *" hint="e.g. Visa ending 4242">
-              <Input
-                value={form.payment_method_label}
-                onChange={e => set("payment_method_label", e.target.value)}
-                placeholder={
-                  form.payment_method_type === "card" ? "Visa ending 4242"
-                  : form.payment_method_type === "paypal" ? "PayPal: you@email.com"
-                  : form.payment_method_type === "wire" ? "Bank of America ****5678"
-                  : "Payment method details"
-                }
-              />
-            </Field>
-          </div>
-          <p className="text-xs text-muted-foreground">We store a reference label only — no actual card numbers are stored here.</p>
+          {user?.is_test ? (
+            <>
+              <Field label="Pretend card, last four digits" hint="0002 is always declined; any other four digits work">
+                <Input inputMode="numeric" maxLength={4} className="max-w-[10rem]"
+                  value={(String(form.payment_method_label || "").match(/(\d{4})\s*$/) || [])[1] || ""}
+                  onChange={e => { const d = e.target.value.replace(/\D/g, "").slice(0, 4); setForm(f => ({ ...f, payment_method_type: "card", payment_method_label: d.length === 4 ? `Card ending ${d}` : d })); }}
+                  placeholder="4242" />
+              </Field>
+              <p className="text-xs text-muted-foreground">Test account: nothing real is charged.</p>
+            </>
+          ) : (
+            <p className="text-sm leading-relaxed text-neutral-700">Card payments aren’t connected yet, so there is no card to add and nothing is charged. When they are switched on, you’ll add a card through our payment processor. Please don’t type card details anywhere on this site until then.</p>
+          )}
         </CardContent>
       </Card>
 

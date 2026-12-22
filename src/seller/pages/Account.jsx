@@ -9,7 +9,7 @@ import RichText from "@/components/invoice/RichText";
 
 const SECTIONS = [["profile", "Profile"], ["defaults", "Selling defaults"], ["shipping", "Shipping and terms"], ["invoices", "Invoices"], ["fees", "Fees and payouts"], ["team", "Team"], ["alerts", "Notifications"], ["password", "Password"]];
 const blankShipper = { name: "", phone: "", email: "" };
-const NOTIFY = [["notify_offer", "An offer comes in under my reserve", true], ["notify_sold", "An item sells", true], ["notify_question", "A buyer asks a question", true], ["notify_daily", "Daily summary", false]];
+const NOTIFY = [["notify_offer", "An offer comes in under my reserve", true], ["notify_sold", "An item sells", true], ["notify_question", "A buyer asks a question", true], ["notify_daily", "A summary each morning, when there is something to report", false]];
 
 // LiveAuctioneers' usual steps, used until a seller sets their own
 const DEFAULT_STEPS = [[0, 5], [50, 10], [100, 25], [500, 50], [1000, 100], [2000, 250], [5000, 500], [10000, 1000], [50000, 2500], [100000, 5000]].map(([min, increment]) => ({ min, increment }));
