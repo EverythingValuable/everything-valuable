@@ -76,15 +76,18 @@ export default async function handler(req) {
       }
       const price = item.status === 'buy_now' ? (item.prisometer_start_price || item.current_price) : livePrice(item, now);
       const expires = new Date(now + LOCK_SECONDS * 1000).toISOString();
-      await base44.asServiceRole.entities.Item.update(itemId, {
+      // One step in the database: the hold is ours only if the item is still open and nobody else holds it right now.
+      // Two buyers pressing at the same instant cannot both get it.
+      const held = await base44.asServiceRole.entities.Item.updateIf(itemId, {
         make_it_mine_active: true,
         make_it_mine_buyer: user.email,
         make_it_mine_expires: expires,
         current_price: price,
+      }, {
+        where: "json_extract(data, '$.status') IN ('buy_now', 'prisometer') AND (COALESCE(json_extract(data, '$.make_it_mine_active'), 0) = 0 OR COALESCE(json_extract(data, '$.make_it_mine_expires'), '') <= ? OR json_extract(data, '$.make_it_mine_buyer') = ?)",
+        params: [new Date(now).toISOString(), user.email],
       });
-      // Confirm the lock is ours (two buyers can press at the same moment)
-      const fresh = await base44.asServiceRole.entities.Item.get(itemId);
-      if (fresh.make_it_mine_buyer !== user.email) {
+      if (!held) {
         return json({ error: 'Another buyer is checking out this item. Try again in a moment.' }, 409);
       }
       return json({ success: true, price, expires, ...fees(price) });
@@ -110,7 +113,8 @@ export default async function handler(req) {
       if (termsError) return json({ error: termsError, needsTerms: true }, 428);
 
       const aboveReserve = price >= (item.reserve_price || 0);
-      await base44.asServiceRole.entities.Item.update(itemId, aboveReserve ? {
+      // One step in the database: the sale lands only if the item is still open and the hold is still this buyer's
+      const done = await base44.asServiceRole.entities.Item.updateIf(itemId, aboveReserve ? {
         status: 'sold',
         sold_price: price,
         sold_to_email: user.email,
@@ -126,7 +130,11 @@ export default async function handler(req) {
         make_it_mine_active: false,
         make_it_mine_expires: null,
         make_it_mine_buyer: user.email,
+      }, {
+        where: "json_extract(data, '$.status') IN ('buy_now', 'prisometer') AND json_extract(data, '$.make_it_mine_active') = 1 AND json_extract(data, '$.make_it_mine_buyer') = ?",
+        params: [user.email],
       });
+      if (!done) return json({ error: 'This item is no longer available.' }, 409);
 
       const f = fees(price);
       // The seller's invoice is only created once the sale is final.

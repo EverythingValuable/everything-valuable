@@ -6,7 +6,7 @@ export function makeD1() {
     const conv = (a) => a.map((v) => (v instanceof ArrayBuffer ? new Uint8Array(v) : v === undefined ? null : v));
     const st = {
       bind(...a) { args = conv(a); return st; },
-      async run() { db.prepare(sql).run(...args); return { success: true }; },
+      async run() { const r = db.prepare(sql).run(...args); return { success: true, meta: { changes: r.changes } }; },
       async all() { return { results: db.prepare(sql).all(...args) }; },
       async first() { return db.prepare(sql).get(...args) ?? null; },
     };

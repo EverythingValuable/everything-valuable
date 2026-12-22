@@ -82,6 +82,7 @@ export function sortDocs(docs, sort) {
 
 // ── store
 export function store(db) {
+  const changed = (r) => ((r?.meta?.changes ?? r?.changes ?? 0) > 0);
   return {
     async all(entity) {
       const { results } = await db.prepare('SELECT * FROM docs WHERE entity = ?').bind(entity).all();
@@ -111,20 +112,50 @@ export function store(db) {
         .bind(entity, id, JSON.stringify(clean), t, t, createdBy).run();
       return { ...clean, id, created_date: t, updated_date: t, created_by: createdBy };
     },
+    // The write only lands if nobody changed the record since it was read. If someone did, read again and
+    // apply the same change to the newer copy. One case is refused: a change of status when the status has
+    // already moved on (a timer must never undo a sale that landed a moment earlier).
     async update(entity, id, patch) {
-      const cur = await this.get(entity, id);
-      if (!cur) throw Object.assign(new Error(`${entity} ${id} not found`), { status: 404 });
-      const next = { ...cur };
-      for (const [k, v] of Object.entries(patch || {})) {
-        if (['id', 'created_date', 'updated_date', 'created_by'].includes(k)) continue;
-        if (v === undefined) continue;
-        next[k] = v;
+      let from;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const cur = await this.get(entity, id);
+        if (!cur) throw Object.assign(new Error(`${entity} ${id} not found`), { status: 404 });
+        if (attempt === 0) from = cur.status;
+        else if (patch && 'status' in patch && cur.status !== from) {
+          throw Object.assign(new Error(`${entity} ${id} changed while it was being updated`), { status: 409 });
+        }
+        const next = { ...cur };
+        for (const [k, v] of Object.entries(patch || {})) {
+          if (['id', 'created_date', 'updated_date', 'created_by'].includes(k)) continue;
+          if (v === undefined) continue;
+          next[k] = v;
+        }
+        let t = nowISO();
+        if (t <= cur.updated_date) t = new Date(new Date(cur.updated_date).getTime() + 1).toISOString();
+        const { id: _i, created_date, updated_date, created_by, ...data } = next;
+        const r = await db.prepare('UPDATE docs SET data = ?, updated_date = ? WHERE entity = ? AND id = ? AND updated_date = ?')
+          .bind(JSON.stringify(data), t, entity, String(id), cur.updated_date).run();
+        if (changed(r)) return { ...data, id: String(id), created_date, updated_date: t, created_by };
       }
-      const t = nowISO();
-      const { id: _i, created_date, updated_date, created_by, ...data } = next;
-      await db.prepare('UPDATE docs SET data = ?, updated_date = ? WHERE entity = ? AND id = ?')
-        .bind(JSON.stringify(data), t, entity, String(id)).run();
-      return { ...data, id: String(id), created_date, updated_date: t, created_by };
+      throw Object.assign(new Error(`${entity} ${id} is busy, try again`), { status: 409 });
+    },
+    // One step in the database: change the record only if `where` is true of it right now.
+    // Returns the new record, or null when the condition no longer holds (someone else got there first).
+    // where: SQL over the row's JSON (use json_extract(data,'$.field')), params: its values, inc: counters to add to.
+    async updateIf(entity, id, patch, { where, params = [], inc = {} }) {
+      const clean = {};
+      for (const [k, v] of Object.entries(patch || {})) if (v !== undefined) clean[k] = v;
+      let expr = 'json_patch(data, ?)';
+      const incArgs = [];
+      for (const [k, n] of Object.entries(inc)) {
+        if (!/^[a-z_]+$/.test(k)) throw new Error('bad counter name');
+        expr = `json_set(${expr}, '$.${k}', COALESCE(json_extract(data, '$.${k}'), 0) + ?)`;
+        incArgs.push(Number(n));
+      }
+      // Every write gets a later timestamp than the one before, so update() above can tell that something changed
+      const r = await db.prepare(`UPDATE docs SET data = ${expr}, updated_date = MAX(?, strftime('%Y-%m-%dT%H:%M:%fZ', julianday(updated_date) + 0.00000002)) WHERE entity = ? AND id = ? AND (${where})`)
+        .bind(JSON.stringify(clean), ...incArgs, nowISO(), entity, String(id), ...params).run();
+      return changed(r) ? this.get(entity, id) : null;
     },
     async nextItemId() {
       const r = await db.prepare("INSERT INTO meta (key, value) VALUES ('item_seq', '100001') ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1 RETURNING value").first();

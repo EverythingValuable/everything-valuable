@@ -38,6 +38,12 @@ function entityProxy(db, user, asService) {
           // null clears a field, as it did on Base44
           return view(await s.update(entity, id, patch));
         },
+        // Server functions only: change the record in one step, and only if the condition still holds
+        async updateIf(id, patch, cond) {
+          if (!asService) throw Object.assign(new Error('Not allowed'), { status: 403 });
+          const d = await s.updateIf(entity, id, patch, cond);
+          return d ? view(d) : null;
+        },
         async delete(id) {
           const cur = await s.get(entity, id);
           if (!cur) return { success: true };

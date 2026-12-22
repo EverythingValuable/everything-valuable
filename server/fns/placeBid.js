@@ -97,37 +97,35 @@ export default async function handler(req) {
       status: 'active',
     });
 
-    // Re-read right before writing so a higher bid that landed meanwhile is never overwritten
-    const fresh = await base44.asServiceRole.entities.Item.get(itemId);
-    if (!OPEN.includes(fresh.status) || (fresh.highest_bid || 0) >= amount) {
+    // One step in the database: this bid takes the lead only if the item is still open and no bid of this
+    // amount or more is already there. Two bids arriving at the same instant cannot both pass.
+    const led = await base44.asServiceRole.entities.Item.updateIf(itemId, {
+      highest_bid: amount,
+      highest_bidder_email: user.email,
+    }, {
+      where: "json_extract(data, '$.status') IN ('first_bids', 'buy_now', 'prisometer') AND COALESCE(json_extract(data, '$.highest_bid'), 0) < ?",
+      params: [amount],
+      inc: { bid_count: 1 },
+    });
+    if (!led) {
       await base44.asServiceRole.entities.Bid.update(bid.id, { status: 'outbid' });
       return json({ error: 'Another bid came in first. Refresh and try again.' }, 409);
     }
 
-    await base44.asServiceRole.entities.Item.update(itemId, {
-      highest_bid: amount,
-      highest_bidder_email: user.email,
-      bid_count: (fresh.bid_count || 0) + 1,
-    });
-
-    // Tell the bidder who just lost the lead (best effort)
-    if (fresh.highest_bidder_email && fresh.highest_bidder_email !== user.email) {
-      const link = `https://everythingvaluable.com/item/${item.id}`;
-      await base44.asServiceRole.integrations.Core.SendEmail({
-        to: fresh.highest_bidder_email,
-        kind: 'outbid',
-        subject: `You've been outbid on "${item.title}"`,
-        body: `Someone bid $${amount.toLocaleString('en-US')} on "${item.title}", above your bid of $${Number(fresh.highest_bid || 0).toLocaleString('en-US')}.\n\nBid again on the item page: ${link}`,
-      }).catch(() => {});
-    }
-
-    // Mark the bidders who were passed as outbid (best effort)
+    // Mark the bidders who were passed as outbid, and tell the one who just lost the lead (best effort)
     try {
       const active = await base44.asServiceRole.entities.Bid.filter({ item_id: itemId, status: 'active' });
-      for (const b of active) {
-        if (b.id !== bid.id && b.amount < amount) {
-          await base44.asServiceRole.entities.Bid.update(b.id, { status: 'outbid' });
-        }
+      const passed = active.filter((b) => b.id !== bid.id && b.amount < amount).sort((x, y) => y.amount - x.amount);
+      for (const b of passed) await base44.asServiceRole.entities.Bid.update(b.id, { status: 'outbid' });
+      const was = passed.find((b) => b.bidder_email && b.bidder_email !== user.email);
+      if (was && passed[0] === was) {
+        const link = `https://everythingvaluable.com/item/${item.id}`;
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: was.bidder_email,
+          kind: 'outbid',
+          subject: `You've been outbid on "${item.title}"`,
+          body: `Someone bid $${amount.toLocaleString('en-US')} on "${item.title}", above your bid of $${Number(was.amount || 0).toLocaleString('en-US')}.\n\nBid again on the item page: ${link}`,
+        }).catch(() => {});
       }
     } catch (_) { /* not critical */ }
 
