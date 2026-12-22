@@ -61,7 +61,7 @@ function TestAccounts() {
       <h2 className="text-base font-semibold">Test accounts</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Every account at a + variation of this inbox is a test account: {local}+dealer@{domain}, {local}+buyer1@{domain} and so on all deliver to one inbox.
-        Test accounts and their lots are hidden from everyone else, test lots run on a fast clock (an hour passes in a minute),
+        Test accounts and their items are hidden from everyone else, test items run on a fast clock (an hour passes in a minute),
         and test buyers use pretend cards: a card ending 0002 is always declined, any other works.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -192,7 +192,7 @@ export default function AdminSettings() {
   return (
     <AdminShell
       pageTitle="Settings"
-      pageSubtitle="Configure platform settings and system parameters."
+      pageSubtitle="Email, test accounts and the full test."
     >
       <div className="max-w-2xl space-y-4">
         <EmailCheck />
