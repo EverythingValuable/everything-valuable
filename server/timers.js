@@ -10,6 +10,7 @@ import { createClientFromRequest } from './shim.js';
 import { expireFees } from './fees.js';
 import { expireOffers } from './offers.js';
 import { applyCollectiveHudsonSetup } from './setup/collectiveHudson.js';
+import { roundBidSteps } from './setup/bidSteps.js';
 
 const EVERY_MS = 60000;
 
@@ -26,6 +27,7 @@ export async function runTimers(db, { force = false, setups = !force, every = EV
   await s.setMeta('last_tick', Date.now());
   // One-time profile setups (see server/setup/)
   if (setups) await applyCollectiveHudsonSetup(s).catch((e) => console.error('setup', e));
+  if (setups) await roundBidSteps(s).catch((e) => console.error('bid steps', e));
 
   // Scheduled listings whose start time has come open their 1stBid$ preview
   let opened = 0;

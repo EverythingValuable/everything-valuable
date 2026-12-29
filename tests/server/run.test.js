@@ -115,23 +115,23 @@ test('full flow', async () => {
   r = await call('ch', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9000 });
   expect(r.status).toBe(403); // seller on own item
   r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8550 });
-  expect(r.status).toBe(400); // not on a $250 step from 5001
+  expect(r.status).toBe(400); // not on a $250 step
   // terms of sale: agreed once per lot before the first bid, recorded on the server only
-  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8501 });
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8500 });
   expect(r.status).toBe(428); expect(r.data.needsTerms).toBe(true);
   r = await call('buyer', 'POST', 'entities/TermsAgreement', { item_id: lampId });
   expect(r.status).toBe(403);
-  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8501, agreeTerms: true });
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8500, agreeTerms: true });
   expect(r.status).toBe(200);
-  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8751 });
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8750 });
   expect(r.status).toBe(200);
   {
     const st = store(env.DB);
     const [chProf] = await st.filter('SellerProfile', { user_email: 'info@collectivehudson.com' });
     await st.update('SellerProfile', chProf.id, { terms_and_conditions: 'Sold as is.', payment_instructions: 'Wire to account 123' });
-    r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9001 });
+    r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9000 });
     expect(r.status).toBe(428); // the seller changed the terms, so the buyer is asked again
-    r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9001, agreeTerms: true });
+    r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9000, agreeTerms: true });
     expect(r.status).toBe(200);
     const ag = await st.filter('TermsAgreement', { item_id: lampId });
     expect(ag.length).toBe(2); expect(ag.some((x) => x.seller_terms === 'Sold as is.')).toBe(true);
@@ -142,7 +142,7 @@ test('full flow', async () => {
     r = await call('ch', 'GET', 'entities/SellerProfile/' + chProf.id);
     expect(r.data.payment_instructions).toBe('Wire to account 123');
   }
-  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8001 });
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 8000 });
   expect(r.status).toBe(409);
   r = await call('buyer', 'GET', `entities/Bid?q=${encodeURIComponent(JSON.stringify({ item_id: lampId }))}`);
   expect(r.data[0].bidder_email).toBe('buyer@x.com');
@@ -164,7 +164,7 @@ test('full flow', async () => {
     expect(r.data.highest_bid).toBe(0); expect(r.data.bid_count).toBe(0);
     r = await call('buyer', 'POST', 'functions/retractBid', { itemId: lampId });
     expect(r.status).toBe(409); // already withdrawn
-    r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9001 });
+    r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 9000 });
     expect(r.status).toBe(200);
     r = await call('buyer', 'POST', 'functions/retractBid', { itemId: lampId });
     expect(r.status).toBe(409); // a bid after the change can't be withdrawn
@@ -181,7 +181,7 @@ test('full flow', async () => {
   let it = await s.get('Item', lampId);
   expect(it.status).toBe('buy_now');
   // bid above price blocked in phase 2
-  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 11251 });
+  r = await call('buyer', 'POST', 'functions/placeBid', { itemId: lampId, amount: 11250 });
   expect(r.status).toBe(409);
 
   // two buyers race Make It Mine

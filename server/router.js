@@ -6,6 +6,7 @@ import { canRead, canCreate, canWrite, canDelete, sanitize, stampOwnership, plac
 import { FUNCTIONS } from './fns/index.js';
 import { fetchCatalog, fetchDetails, approveLots, refreshImported, applyReserves, listSales } from './importer.js';
 import { runTimers } from './timers.js';
+import { DEFAULT_BID_STEPS } from '../src/lib/bidSteps.js';
 import { classifyLots, fetchFacets } from './classify.js';
 import { readScreenshot } from './screenshot.js';
 import { priceLockError, statusChangeError, timingChangeError } from './pricing.js';
@@ -25,12 +26,6 @@ const SITE_URL = 'https://everythingvaluable.com';
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } });
 const fail = (status, error) => json({ error }, status);
-
-const DEFAULT_TIERS = [
-  { min: 0, max: 1000, increment: 50 },
-  { min: 1001, max: 5000, increment: 100 },
-  { min: 5001, max: 999999999, increment: 250 },
-];
 
 async function readJson(request) {
   try { return await request.json(); } catch { return {}; }
@@ -84,7 +79,7 @@ export async function handle(request, env, ctx) {
         city: 'Kingston', state: 'NY', country: 'United States', location: 'Kingston, New York',
         website: 'https://collectivehudson.com', verified: true, onboarding_complete: true,
         default_first_bids_hours: 72, default_prisometer_hours: 72, default_below_reserve_percent: 10,
-        bid_increment_tiers: DEFAULT_TIERS,
+        bid_increment_tiers: DEFAULT_BID_STEPS,
       }, 'setup');
       return json({ success: true });
     }
