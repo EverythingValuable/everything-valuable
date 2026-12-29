@@ -23,7 +23,7 @@ const PUBLIC_ITEM_FIELDS = new Set(['view_count', 'watcher_count']);
 // Item fields never sent to anyone but the seller and admins
 const ITEM_PRIVATE = ['reserve_price', 'below_reserve_percent', 'internal_notes', 'location', 'consignor_name',
   'consignor_email', 'consignor_phone', 'consignor_address', 'consignor_commission_percent', 'consignor_payout_amount',
-  'consignor_notes', 'pending_offer_amount', 'pending_offer_email', 'pending_offer_via',
+  'consignor_notes', 'pending_offer_amount', 'pending_offer_email', 'pending_offer_via', 'pending_offer_due_by', 'offer_expired_at',
   'fee_status', 'fee_due_by', 'sale_cancelled_at', 'sale_cancelled_reason', 'consignor_id', 'consignor_paid_at',
   'lot_number', 'inventory_number', 'source_ref', 'sale_ref', 'sale_title'];
 const ITEM_EMAILS = ['highest_bidder_email', 'sold_to_email', 'make_it_mine_buyer'];
@@ -110,6 +110,10 @@ export function sanitize(entity, user, doc, ctx = {}) {
     // The seller sees the opening bid they actually set, never a stand-in from the estimate
     if (user && doc.seller_email === user.email) return { ...out, opening_bid: doc.opening_bid ?? null };
     for (const f of ITEM_PRIVATE) delete out[f];
+    // A buyer sees where their own offer and their own win stand
+    const mine = (email) => !!user && !!email && email === user.email;
+    if (mine(doc.pending_offer_email)) for (const f of ['pending_offer_amount', 'pending_offer_email', 'pending_offer_due_by']) out[f] = doc[f];
+    if (mine(doc.sold_to_email)) for (const f of ['fee_status', 'fee_due_by']) out[f] = doc[f];
     for (const f of ITEM_SELLER_ONLY) delete out[f];
     for (const f of ITEM_EMAILS) {
       if (out[f] && (!user || out[f] !== user.email)) out[f] = 'another-buyer';
@@ -156,6 +160,8 @@ export function cleanItemWrite(user, data) {
   delete d.ev_id; // the Everything Valuable ID is assigned by the server and never changes
   if (d.make_it_mine_active) delete d.make_it_mine_active;
   for (const k of ['make_it_mine_buyer', 'make_it_mine_expires']) if (d[k]) delete d[k];
+  // The fee and the offer deadline are the server's to set
+  for (const k of ['fee_status', 'fee_due_by', 'pending_offer_due_by', 'offer_expired_at']) delete d[k];
   return d;
 }
 

@@ -101,10 +101,10 @@ async function runSteps({ db, env, handle, adminCookie }) {
     }), 'Profile');
   });
 
-  // ── 2. the dealer lists six lots ─────────────────────────────────
-  const names = ['A', 'B', 'C', 'D', 'E', 'F'];
+  // ── 2. the dealer lists seven lots ─────────────────────────────────
+  const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
   const ids = {};
-  await step('Dealer lists six items and publishes them', async () => {
+  await step('Dealer lists seven items and publishes them', async () => {
     for (const n of names) {
       const r = ok(await call('dealer', 'POST', 'entities/Item', {
         title: `Test item ${n}: Art glass vase`, description: `A test item made by the EV full test (item ${n}).`,
@@ -115,7 +115,7 @@ async function runSteps({ db, env, handle, adminCookie }) {
       ids[n] = r.id;
     }
     const r = ok(await call('dealer', 'POST', 'functions/publishItems', { ids: Object.values(ids) }), 'Publish');
-    expect(r.published.length === 6, `Published ${r.published.length} of 6: ${JSON.stringify(r.skipped)}`);
+    expect(r.published.length === 7, `Published ${r.published.length} of 7: ${JSON.stringify(r.skipped)}`);
     const a = await lot(ids.A);
     expect(a.is_test && a.hour_ms === 60000, 'Items are not on the fast clock');
     return 'Opening $100, reserve $200, PRI$OMETER $400';
@@ -184,6 +184,11 @@ async function runSteps({ db, env, handle, adminCookie }) {
     ok(await call('buyer3', 'POST', 'functions/makeItMine', { itemId: ids.B, action: 'cancel' }), 'Cancel');
     expect(!(await lot(ids.B)).make_it_mine_active, 'The hold was not released');
   });
+  await step('Item B: a bid of the $400 asking price is sent to Make It Mine, not taken as a bid', async () => {
+    const r = await bid('buyer3', ids.B, 400);
+    expect(r.status === 409 && r.data?.useMakeItMine, `The bid returned ${r.status}`);
+    expect(!((await lot(ids.B)).highest_bid > 0), 'The bid was recorded');
+  });
   await step('Item B: buyer 3 buys it with Make It Mine at $400 (won email)', async () => {
     ok(await call('buyer3', 'POST', 'functions/makeItMine', { itemId: ids.B, action: 'lock' }), 'Hold');
     ok(await call('buyer3', 'POST', 'functions/makeItMine', { itemId: ids.B, action: 'confirm', agreeTerms: true }), 'Confirm');
@@ -216,8 +221,17 @@ async function runSteps({ db, env, handle, adminCookie }) {
     ok(await call('dealer', 'POST', 'functions/decideOffer', { itemId: ids.E, action: 'decline' }), 'Decline');
     expect((await lot(ids.E)).status === 'unsold', 'Item E is not unsold');
   });
+  await step('Item G: buyer 1 bids $150; the dealer never answers and the offer ends after 48 hours (emails to both)', async () => {
+    ok(await bid('buyer1', ids.G, 150), 'Bid');
+    const g = await toPrisometerEnd(ids.G);
+    expect(g.status === 'pending_review' && g.pending_offer_due_by, `Item G is ${g.status}`);
+    const after = await advance(ids.G, { pending_offer_due_by: past() });
+    expect(after.status === 'unsold', `Item G is ${after.status}`);
+    expect(!(await s.filter('FeeCharge', { item_id: ids.G })).length, 'Buyer 1 was charged');
+  });
 
   // ── 7. lots D and F: declined cards ──────────────────────────────
+  const invoiceWith = async (id) => (await s.all('Invoice')).find((v) => v.status !== 'cancelled' && (v.items || []).some((l) => l.item_id === id));
   const buyNow = async (who, id) => {
     await advance(id, { first_bids_end: past() });
     ok(await call(who, 'POST', 'functions/makeItMine', { itemId: id, action: 'lock' }), 'Hold');
@@ -227,6 +241,7 @@ async function runSteps({ db, env, handle, adminCookie }) {
     await buyNow('buyer4', ids.D);
     const [fee] = await s.filter('FeeCharge', { item_id: ids.D });
     expect(fee?.status === 'failed', `Fee is ${fee?.status}`);
+    expect(!(await invoiceWith(ids.D)), 'Item D is already on an invoice');
   });
   await step('Item D: buyer 4 updates their card in time (fee paid emails to buyer 4 and the dealer)', async () => {
     const [p] = await s.filter('BuyerProfile', { user_email: addr('buyer4') });
@@ -234,6 +249,7 @@ async function runSteps({ db, env, handle, adminCookie }) {
     const r = ok(await call('buyer4', 'POST', 'functions/retryMyFees', {}), 'Retry');
     const [fee] = await s.filter('FeeCharge', { item_id: ids.D });
     expect(fee.status === 'charged', `Fee is ${fee.status} (${JSON.stringify(r)})`);
+    expect(await invoiceWith(ids.D), 'Item D did not go on an invoice');
   });
   await step('Item F: buyer 5 buys with a declined card and never fixes it (sale cancelled emails)', async () => {
     await buyNow('buyer5', ids.F);

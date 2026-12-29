@@ -47,7 +47,7 @@ function Step({ done, n, children }) {
 //   kind: "sold" | "offer" (the price met a bid under the reserve; the seller decides)
 //   via:  "bid" | "make_it_mine" | "seller_accepted"
 //   mine: the person looking is the buyer (or the high bidder, for an offer)
-export default function LotOutcome({ kind, price, via, mine, sellerName }) {
+export default function LotOutcome({ kind, price, via, mine, sellerName, dueBy }) {
   const seller = sellerName || "The seller";
   const fee = Math.round((price * 0.1 + 30) * 100) / 100;
   const credit = Math.round(fee * 50) / 100;
@@ -63,6 +63,7 @@ export default function LotOutcome({ kind, price, via, mine, sellerName }) {
         <p className="mt-1 text-sm leading-relaxed text-neutral-600">
           The price met the high bid under the seller's reserve. {seller} decides whether to accept it.
           {mine && " If they do, it's yours at this price and your card is charged the service fee."}
+          {mine && dueBy && ` They have until ${new Date(dueBy).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. If they don't answer by then, the offer ends and you aren't charged.`}
         </p>
       </div>
     );

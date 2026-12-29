@@ -1,7 +1,7 @@
 // Ported from base44/functions/makeItMine/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
-import { chargeBuyerFee } from '../fees.js';
-import { addSaleToInvoice } from '../invoices.js';
+import { settleSale } from '../fees.js';
+import { offerDueBy, whenET } from '../offers.js';
 import { runHours } from '../pricing.js';
 import { hourMs } from '../../src/lib/timing.js';
 import { requireTerms } from '../terms.js';
@@ -113,6 +113,7 @@ export default async function handler(req) {
       if (termsError) return json({ error: termsError, needsTerms: true }, 428);
 
       const aboveReserve = price >= (item.reserve_price || 0);
+      const offerDue = offerDueBy(item, now);
       // One step in the database: the sale lands only if the item is still open and the hold is still this buyer's
       const done = await base44.asServiceRole.entities.Item.updateIf(itemId, aboveReserve ? {
         status: 'sold',
@@ -127,6 +128,7 @@ export default async function handler(req) {
         pending_offer_amount: price,
         pending_offer_email: user.email,
         pending_offer_via: 'make_it_mine',
+        pending_offer_due_by: offerDue,
         make_it_mine_active: false,
         make_it_mine_expires: null,
         make_it_mine_buyer: user.email,
@@ -140,17 +142,16 @@ export default async function handler(req) {
       // The seller's invoice is only created once the sale is final.
       // Below the reserve the seller decides first (Seller Dashboard › below-reserve offers).
       if (aboveReserve && item.seller_email) {
-        await addSaleToInvoice(base44, item, { price, buyer: user.email, buyerName: user.full_name || '', how: 'make_it_mine' });
-        await chargeBuyerFee(base44, item, { price, buyer: user.email, how: 'make_it_mine' });
+        await settleSale(base44, item, { price, buyer: user.email, buyerName: user.full_name || '', invoiceHow: 'make_it_mine', feeHow: 'make_it_mine' });
       }
       // Under the reserve it's an offer: the buyer waits, the seller decides on Results
       if (!aboveReserve) {
         const send = (to, subject, body, pref) => base44.asServiceRole.integrations.Core.SendEmail({ to, subject, body, pref }).catch(() => {});
         const amount = `$${Number(price).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
         await send(user.email, `Your offer on "${item.title}" is with the seller`,
-          `You pressed Make It Mine on "${item.title}" at ${amount}, which is under the seller's reserve, so it goes to the seller as an offer. We'll email you as soon as they decide. Nothing is charged unless they accept.`);
+          `You pressed Make It Mine on "${item.title}" at ${amount}, which is under the seller's reserve, so it goes to the seller as an offer. They have until ${whenET(offerDue)} to accept or decline. If they don't answer by then, the offer ends. Nothing is charged unless they accept.`);
         if (item.seller_email) await send(item.seller_email, `Offer below reserve, review needed: "${item.title}"`,
-          `A buyer offered ${amount} on "${item.title}" with Make It Mine, under your reserve. Accept or decline it on Results in your seller workspace: https://everythingvaluable.com/seller/results`, 'notify_offer');
+          `A buyer offered ${amount} on "${item.title}" with Make It Mine, under your reserve. Accept or decline it by ${whenET(offerDue)} on Results in your seller workspace: https://everythingvaluable.com/seller/results\n\nIf you don't answer by then, the offer ends and the item goes back to you unsold.`, 'notify_offer');
       }
       return json({ success: true, aboveReserve, price, ...f });
     }

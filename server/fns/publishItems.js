@@ -40,7 +40,7 @@ export default async function handler(req) {
         phase_2_start: null, phase_2_end: null, prisometer_activated_at: null, prisometer_run_hours: null,
         highest_bid: 0, highest_bidder_email: null, bid_count: 0,
         sold_price: null, sold_to_email: null, sold_via: null,
-        pending_offer_amount: null, pending_offer_email: null, pending_offer_via: null,
+        pending_offer_amount: null, pending_offer_email: null, pending_offer_via: null, pending_offer_due_by: null, offer_expired_at: null,
         fee_status: null, fee_due_by: null, sale_cancelled_at: null, sale_cancelled_reason: null,
         make_it_mine_active: false, make_it_mine_buyer: null, make_it_mine_expires: null,
         current_price: item.prisometer_start_price,

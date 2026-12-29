@@ -219,7 +219,7 @@ export default function BuyerDashboard() {
     <div className="space-y-5">
       {offers.map((i) => (
         <Order key={`o-${i.id}`} header={[STAGE.prisometer, i.seller_name]} status={`Your offer of ${money(i.pending_offer_amount)} is with the seller`}
-          note="It came in under the reserve, so the seller decides. We’ll email you their answer. Nothing is charged unless they accept."
+          note={`It came in under the reserve, so the seller decides${i.pending_offer_due_by ? ` by ${dayTime(i.pending_offer_due_by)}. If they don’t answer by then, the offer ends` : ""}. Nothing is charged unless they accept.`}
           links={<Link to={`/item/${i.id}`} className={sideLink}>View item</Link>}
           lines={<ItemLine id={i.id} title={i.title} evId={i.ev_id} price={i.pending_offer_amount} image={i.images?.[0]} />} />
       ))}

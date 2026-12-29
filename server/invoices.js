@@ -1,7 +1,7 @@
 // Seller invoices. Everything Valuable only collects its service fee; the buyer pays the seller for
 // the item, from an invoice that comes from the seller (their name, their payment link, their terms).
 //
-// - Every sale lands on an invoice automatically. Sales to the same buyer combine onto one unsent
+// - Every sale lands on an invoice automatically, once the buyer's service fee goes through. Sales to the same buyer combine onto one unsent
 //   draft, so a buyer who wins three lots gets one invoice.
 // - Sale prices and the fee credit are locked. The seller adds extras (shipping, crating, a discount),
 //   sales tax, a payment link, instructions, a due date, a note and how the item gets to the buyer.

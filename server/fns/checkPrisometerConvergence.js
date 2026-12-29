@@ -1,8 +1,8 @@
 // Ported from base44/functions/checkPrisometerConvergence/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
 import { hourMs } from '../../src/lib/timing.js';
-import { chargeBuyerFee } from '../fees.js';
-import { addSaleToInvoice } from '../invoices.js';
+import { settleSale } from '../fees.js';
+import { offerDueBy, whenET } from '../offers.js';
 import { pickRunHours, runHours } from '../pricing.js';
 import { checkoutHeld } from '../permissions.js';
 
@@ -139,6 +139,7 @@ export default async function handler(req) {
 
       const aboveReserve = highestBid >= reservePrice;
       const newStatus = aboveReserve ? 'sold' : 'pending_review';
+      const offerDue = offerDueBy(item, now);
 
       await base44.asServiceRole.entities.Item.update(item.id, aboveReserve ? {
         status: 'sold',
@@ -153,6 +154,7 @@ export default async function handler(req) {
         pending_offer_amount: highestBid,
         pending_offer_email: item.highest_bidder_email,
         pending_offer_via: 'bid',
+        pending_offer_due_by: offerDue,
         current_price: highestBid,
         make_it_mine_active: false,
         make_it_mine_expires: null,
@@ -160,8 +162,7 @@ export default async function handler(req) {
 
       // The seller's invoice is created only once the sale is final; below the reserve the seller decides first.
       if (aboveReserve && item.highest_bidder_email && item.seller_email) {
-        await addSaleToInvoice(base44, item, { price: highestBid, buyer: item.highest_bidder_email, how: 'prisometer' });
-        await chargeBuyerFee(base44, item, { price: highestBid, buyer: item.highest_bidder_email, how: 'prisometer' });
+        await settleSale(base44, item, { price: highestBid, buyer: item.highest_bidder_email, invoiceHow: 'prisometer', feeHow: 'prisometer' });
       }
 
       // Above the reserve the "you won" email comes from chargeBuyerFee (server/fees.js); below it, the offer is under review
@@ -191,7 +192,7 @@ export default async function handler(req) {
               ${aboveReserve
                 ? `<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#555;">The declining PRI$OMETER™ price met your bid and your bid was at or above the reserve — the item is yours. The seller will send you an invoice shortly.</p>
                    <a href="https://everythingvaluable.com/buyer" style="display:inline-block;background:#111;color:#fff;text-decoration:none;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:13px 28px;">View My Purchases</a>`
-                : `<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#555;">The declining PRI$OMETER™ price met your bid, but your bid is below the seller's reserve. The seller is reviewing your offer and will get back to you shortly.</p>
+                : `<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#555;">The declining PRI$OMETER™ price met your bid, but your bid is below the seller's reserve. The seller has until ${whenET(offerDue)} to accept or decline it. If they don't answer by then, the offer ends. Nothing is charged unless they accept.</p>
                    <a href="https://everythingvaluable.com/buyer" style="display:inline-block;background:#111;color:#fff;text-decoration:none;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:13px 28px;">View My Account</a>`
               }
             `,
@@ -220,7 +221,7 @@ export default async function handler(req) {
               </div>
               ${aboveReserve
                 ? `<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#555;">The declining PRI$OMETER™ price converged with the highest bid at or above your reserve. Your item has sold and an invoice draft has been created.</p>`
-                : `<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#555;">The declining PRI$OMETER™ price converged with the highest bid, but the bid is below your reserve price. Please log into your Seller Dashboard to review the offer and decide whether to accept.</p>`
+                : `<p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#555;">The declining PRI$OMETER™ price converged with the highest bid, but the bid is below your reserve price. You have until ${whenET(offerDue)} to accept or decline it in your Seller Dashboard. If you don't answer by then, the offer ends and the item goes back to you unsold.</p>`
               }
               <a href="https://everythingvaluable.com/seller" style="display:inline-block;background:#111;color:#fff;text-decoration:none;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:13px 28px;">Go to Seller Dashboard</a>
             `,

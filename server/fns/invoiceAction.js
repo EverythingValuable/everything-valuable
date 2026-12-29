@@ -6,7 +6,7 @@
 //   mark_paid    seller: confirm the payment arrived (or mark it paid any time)
 //   unmark_paid  seller: undo a mistaken "paid"
 import { createClientFromRequest } from '../shim.js';
-import { addSaleToInvoice, freezeDetails, linesOf, INVOICE_OPEN } from '../invoices.js';
+import { addSaleToInvoice, freezeDetails, invoiceTotals, linesOf, INVOICE_OPEN } from '../invoices.js';
 import { safeHtml } from '../../src/lib/safeHtml.js';
 
 const SITE = 'https://everythingvaluable.com';
@@ -48,11 +48,12 @@ export default async function handler(req) {
       const item = itemId ? await db.Item.get(itemId) : null;
       if (!item || (item.seller_email !== user.email && !admin)) return json({ error: 'Item not found.' }, 404);
       if (item.status !== 'sold' || !item.sold_to_email || !(item.sold_price > 0)) return json({ error: 'Only sold items go on an invoice.' }, 409);
+      if (item.fee_status === 'failed') return json({ error: 'The buyer’s card was declined for the service fee. This item goes on an invoice by itself once the fee is paid.' }, 409);
       const inv = await addSaleToInvoice(base44, item, { price: item.sold_price, buyer: item.sold_to_email, how: item.sold_via || 'manual' });
       return json({ success: true, invoice: inv });
     }
 
-    const inv = invoiceId ? await db.Invoice.get(invoiceId) : null;
+    let inv = invoiceId ? await db.Invoice.get(invoiceId) : null;
     if (!inv) return json({ error: 'Invoice not found.' }, 404);
     const isSeller = inv.seller_email === user.email || admin;
     const isBuyer = inv.buyer_email === user.email;
@@ -75,10 +76,11 @@ export default async function handler(req) {
     if (action === 'send' || action === 'mark_sent') {
       if (!INVOICE_OPEN.includes(inv.status)) return json({ error: inv.status === 'paid' ? 'This invoice is already paid.' : 'This sale was cancelled.' }, 409);
       if (!linesOf(inv).length) return json({ error: 'This invoice has no items.' }, 409);
-      for (const l of linesOf(inv)) {
-        const lot = await db.Item.get(l.item_id);
-        if (lot?.fee_status === 'failed') return json({ error: `Hold this invoice: the buyer’s card was declined for the service fee on “${l.title}”. We’ll email you when it’s paid.` }, 409);
-      }
+      // An item whose fee was declined comes off; the paid ones go ahead (server/fees.js adds it back once paid)
+      const paid = [];
+      for (const l of linesOf(inv)) if ((await db.Item.get(l.item_id))?.fee_status !== 'failed') paid.push(l);
+      if (!paid.length) return json({ error: 'The buyer’s card was declined for the service fee on this invoice. We’ll email you when it’s paid.' }, 409);
+      if (paid.length < linesOf(inv).length) inv = await db.Invoice.update(inv.id, invoiceTotals({ ...inv, items: paid }));
       const details = await freezeDetails(base44, inv);
       const sentAt = inv.sent_at || now;
       const due = new Date(new Date(sentAt).getTime() + (Number(inv.due_days) || 0) * 86400000).toISOString();

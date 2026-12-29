@@ -8,6 +8,7 @@ import activatePrisometer from './fns/activatePrisometer.js';
 import checkPrisometerConvergence from './fns/checkPrisometerConvergence.js';
 import { createClientFromRequest } from './shim.js';
 import { expireFees } from './fees.js';
+import { expireOffers } from './offers.js';
 import { applyCollectiveHudsonSetup } from './setup/collectiveHudson.js';
 
 const EVERY_MS = 60000;
@@ -46,8 +47,10 @@ export async function runTimers(db, { force = false, setups = !force, every = EV
   const c = await (await checkPrisometerConvergence(serviceRequest(db))).json();
   // Declined fees past their 48 hours: the sale is cancelled and the lot goes back to the seller
   const feesCancelled = await expireFees(createClientFromRequest(serviceRequest(db)));
+  // Offers under the reserve the seller hasn't answered in 48 hours end
+  const offersEnded = await expireOffers(createClientFromRequest(serviceRequest(db)));
   const alerts = await firePriceAlerts(db, s).catch((e) => { console.error('price alerts', e); return 0; });
   const reminders = await previewReminders(db, s).catch((e) => { console.error('reminders', e); return 0; });
   const summaries = await dailySummaries(db, s).catch((e) => { console.error('daily summary', e); return 0; });
-  return { opened, activate: a, converge: c, feesCancelled, alerts, reminders, summaries };
+  return { opened, activate: a, converge: c, feesCancelled, offersEnded, alerts, reminders, summaries };
 }

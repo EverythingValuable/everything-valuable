@@ -140,7 +140,7 @@ export async function dailySummaries(db, s, now = Date.now()) {
 
       const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
       const lines = [];
-      if (offers.length) lines.push(`${n(offers.length, 'offer under your reserve is', 'offers under your reserve are')} waiting for your decision.`);
+      if (offers.length) lines.push(`${n(offers.length, 'offer under your reserve is', 'offers under your reserve are')} waiting for your decision. An offer ends if you don't answer within 48 hours.`);
       if (waiting) lines.push(`${n(waiting, 'buyer question is', 'buyer questions are')} waiting for a reply.`);
       if (reported.length) lines.push(`${n(reported.length, 'buyer says they have', 'buyers say they have')} paid an invoice. Mark it paid once the money arrives.`);
       if (sold.length) lines.push(`${n(sold.length, 'item', 'items')} sold in the last day: ${sold.slice(0, 5).map((i) => `"${i.title}" for ${money(i.sold_price)}`).join(', ')}${sold.length > 5 ? ', and more' : ''}.`);

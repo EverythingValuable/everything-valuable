@@ -1,8 +1,7 @@
 // Ported from base44/functions/activatePrisometer/entry.ts — keep the two in step
 import { createClientFromRequest } from '../shim.js';
 import { hourMs } from '../../src/lib/timing.js';
-import { chargeBuyerFee } from '../fees.js';
-import { addSaleToInvoice } from '../invoices.js';
+import { settleSale } from '../fees.js';
 
 
 function evEmail({ preheader = '', title, subtitle = '', bodyHtml }) {
@@ -114,8 +113,7 @@ export default async function handler(req) {
         });
 
         if (item.highest_bidder_email && item.seller_email) {
-          await addSaleToInvoice(base44, item, { price: highestBid, buyer: item.highest_bidder_email, how: 'bid' });
-          await chargeBuyerFee(base44, item, { price: highestBid, buyer: item.highest_bidder_email, how: 'preview_bid' });
+          await settleSale(base44, item, { price: highestBid, buyer: item.highest_bidder_email, invoiceHow: 'bid', feeHow: 'preview_bid' });
         }
 
         // The buyer's "you won" email comes from chargeBuyerFee (server/fees.js), with the fee details

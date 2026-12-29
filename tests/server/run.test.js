@@ -299,14 +299,15 @@ test('full flow', async () => {
   expect(mail.some((e) => e.to === 'buyer@x.com' && /update your card/.test(e.subject))).toBe(true);
   expect(mail.some((e) => e.to === 'info@collectivehudson.com' && /card declined/.test(e.subject))).toBe(true);
   const invOf = async (id) => (await s.all('Invoice')).find((i) => (i.item_ids || []).includes(id) && i.status !== 'cancelled');
-  const vaseInv = await invOf(vaseId);
-  expect(vaseInv.items.length).toBe(2); expect(vaseInv.item_ids).toContain(lampId); // two wins from one seller: one invoice
-  r = await call('ch', 'POST', 'functions/invoiceAction', { action: 'send', invoiceId: vaseInv.id }); expect(r.status).toBe(409);
+  expect(await invOf(vaseId)).toBeUndefined(); // the item waits off the invoice
+  r = await call('ch', 'POST', 'functions/invoiceAction', { action: 'create', itemId: vaseId }); expect(r.status).toBe(409);
   r = await call('anon', 'GET', 'entities/Item/' + vaseId); expect(r.data.fee_status).toBeUndefined();
   setCardCharger(async () => ({ ok: true, id: 'ch_test' }));
   r = await call('buyer', 'POST', 'functions/retryMyFees', {}); expect(r.data.paid).toBe(1);
   vase = await s.get('Item', vaseId); expect(vase.fee_status).toBe('charged');
   expect((await s.filter('FeeCharge', { item_id: vaseId }))[0].status).toBe('charged');
+  const vaseInv = await invOf(vaseId);
+  expect(vaseInv.items.length).toBe(2); expect(vaseInv.item_ids).toContain(lampId); // paid in time: it joins the unsent invoice
   expect((await s.all('EmailLog')).some((e) => e.to === 'info@collectivehudson.com' && /Fee paid/.test(e.subject))).toBe(true);
   // the seller adds shipping and tax; prices and the credit stay locked; totals are worked out on the server
   r = await call('ch', 'PATCH', 'entities/Invoice/' + vaseInv.id, { items: [] }); expect(r.status).toBe(409);
@@ -348,7 +349,7 @@ test('full flow', async () => {
   const bowl = await s.get('Item', bowlId);
   expect(bowl.status).toBe('unsold'); expect(bowl.sold_to_email).toBeNull(); expect(bowl.sale_cancelled_reason).toBe('buyer_fee_unpaid');
   expect((await s.get('FeeCharge', bowlFee.id)).status).toBe('void');
-  expect((await s.all('Invoice')).find((i) => (i.item_ids || []).includes(bowlId)).status).toBe('cancelled');
+  expect((await s.all('Invoice')).some((i) => (i.item_ids || []).includes(bowlId))).toBe(false); // never invoiced
   expect((await s.all('EmailLog')).some((e) => e.to === 'info@collectivehudson.com' && /Sale cancelled/.test(e.subject))).toBe(true);
   r = await call('ch', 'POST', 'functions/publishItems', { ids: [bowlId] });
   expect(r.data.published.length).toBe(1);

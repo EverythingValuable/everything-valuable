@@ -248,7 +248,7 @@ export default function ProductDetailContent({ itemId }) {
   const outcome = item.status === "sold" && item.sold_price
       ? { kind: "sold", price: item.sold_price, via: item.sold_via, mine: !!user && item.sold_to_email === user.email }
       : item.status === "pending_review" && item.pending_offer_amount
-        ? { kind: "offer", price: item.pending_offer_amount, mine: !!user && item.pending_offer_email === user.email }
+        ? { kind: "offer", price: item.pending_offer_amount, mine: !!user && item.pending_offer_email === user.email, dueBy: item.pending_offer_due_by }
         : null;
   const sellerName = sellerProfile?.display_name || item.seller_name;
   const iconBtn = "flex-1 inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white text-sm font-medium text-neutral-800 hover:border-neutral-400 transition-colors";

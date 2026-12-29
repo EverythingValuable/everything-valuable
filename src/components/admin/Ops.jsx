@@ -44,8 +44,8 @@ export function useFlags() {
     const invoiced = new Set(invoices.filter((x) => x.status !== "draft" && x.status !== "cancelled").flatMap((x) => (x.items || []).map((l) => l.item_id)));
     for (const i of items.filter((x) => x.status === "sold" && !invoiced.has(x.id) && now - t(x.sold_at || x.updated_date) > 3 * 24 * H))
       add("medium", "Not invoiced", `Sold ${ago(i.sold_at || i.updated_date)}, no invoice sent: ${i.title}`, `${money(i.sold_price, false)} · ${i.seller_email}`, `/item/${i.id}`, i.seller_email, i.sold_at);
-    for (const i of items.filter((x) => x.status === "pending_review" && now - t(x.updated_date) > 48 * H))
-      add("medium", "Offer waiting", `Offer on "${i.title}" waiting on the seller for over two days`, `${money(i.pending_offer_amount, false)} · ${i.seller_email}`, `/item/${i.id}`, i.seller_email, i.updated_date);
+    for (const i of items.filter((x) => x.status === "pending_review" && x.pending_offer_due_by && now - t(x.pending_offer_due_by) > 15 * 60000))
+      add("medium", "Offer waiting", `Offer on "${i.title}" is past its 48 hours and hasn't ended`, `${money(i.pending_offer_amount, false)} · ${i.seller_email}`, `/item/${i.id}`, i.seller_email, i.updated_date);
     for (const i of items.filter((x) => (x.status === "first_bids" && x.first_bids_end && now - t(x.first_bids_end) > 15 * 60000) || (x.status === "buy_now" && x.phase_2_end && now - t(x.phase_2_end) > 15 * 60000)))
       add("medium", "Stuck item", `"${i.title}" is past its end time but still live`, "The sale clock moves it on at the next site visit. If this stays, tell your developer.", `/item/${i.id}`, i.seller_email, i.first_bids_end || i.phase_2_end);
     const retracts = {};
@@ -98,7 +98,7 @@ export function RiskFlags() {
         filter={filter} onFilter={setFilter}
         right={<label className="inline-flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={showTest} onChange={(e) => setShowTest(e.target.checked)} /> Include test accounts</label>} />
       <FlagList flags={rows} />
-      <p className="text-xs text-muted-foreground">Flags appear by themselves when a card is declined, an invoice is a week overdue, a sold item goes three days without an invoice, an offer waits on a seller for two days, a dispute is open, and so on. They clear when the cause is fixed.</p>
+      <p className="text-xs text-muted-foreground">Flags appear by themselves when a card is declined, an invoice is a week overdue, a sold item goes three days without an invoice, an offer outlives its 48 hours, a dispute is open, and so on. They clear when the cause is fixed.</p>
     </div>
   );
 }

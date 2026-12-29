@@ -64,6 +64,11 @@ export default async function handler(req) {
       return json({ error: `The opening bid is $${opening.toLocaleString('en-US')}.` }, 400);
     }
 
+    // During Make It Mine a bid of the asking price is Make It Mine: same 2-minute hold, same confirmation
+    if (item.status === 'buy_now' && amount === (item.prisometer_start_price || item.current_price)) {
+      return json({ error: `$${amount.toLocaleString('en-US')} is the asking price. Use Make It Mine to buy the item at that price.`, useMakeItMine: true }, 409);
+    }
+
     // Seller's increment tiers, same rule the bid form already shows
     const [seller] = await base44.asServiceRole.entities.SellerProfile.filter({ user_email: item.seller_email });
     const tiers = seller?.bid_increment_tiers || [];

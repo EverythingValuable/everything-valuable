@@ -38,11 +38,12 @@ export default function Today() {
 
   const held = items.filter(feeHeld);
   const cancelled = items.filter(saleCancelled);
+  const nextOffer = offers.map((i) => i.pending_offer_due_by).filter(Boolean).sort()[0];
   const needs = [];
-  if (held.length) needs.push({ key: "held", urgent: true, title: `${plural(held.length, "buyer")}’s card was declined for the fee`, sub: `${held[0].title}: they have until ${dueLabel(held[0].fee_due_by)}. Hold your invoice.`, to: "/seller/results#sold", action: "See sale" });
+  if (held.length) needs.push({ key: "held", urgent: true, title: `${plural(held.length, "buyer")}’s card was declined for the fee`, sub: `${held[0].title}: they have until ${dueLabel(held[0].fee_due_by)}. It stays off your invoices until the fee is paid.`, to: "/seller/results#sold", action: "See sale" });
   if (cancelled.length) needs.push({ key: "cancelled", urgent: true, title: `${plural(cancelled.length, "sale")} cancelled: the buyer didn’t pay the fee`, sub: `${cancelled[0].title} is back with you, ready to relist`, to: "/seller/results#unsold", action: "Relist" });
   if (reported.length) needs.push({ key: "paid", urgent: true, title: `${plural(reported.length, "buyer")} say they paid`, sub: `${reported[0].bill_to?.name || reported[0].buyer_email}, invoice ${reported[0].number}. Check your account, then confirm.`, to: `/seller/invoice/${reported[0].id}`, action: "Confirm" });
-  if (offers.length) needs.push({ key: "offers", urgent: true, title: `${plural(offers.length, "offer")} came in under your reserve`, sub: "Accept or decline. Nothing sells under your reserve without you.", to: "/seller/results", action: "Review offers", primary: true });
+  if (offers.length) needs.push({ key: "offers", urgent: true, title: `${plural(offers.length, "offer")} came in under your reserve`, sub: nextOffer ? `Answer by ${dueLabel(nextOffer)}, or the offer ends. Nothing sells under your reserve without you.` : "Accept or decline. Nothing sells under your reserve without you.", to: "/seller/results", action: "Review offers", primary: true });
   if (threads.length) needs.push({ key: "msgs", urgent: true, title: `${plural(threads.length, "buyer")} asked a question`, sub: threads.slice(0, 2).map((t) => titleOf(t.item_id) || "General question").join(" · "), to: "/seller/messages", action: "Reply" });
   if (mispriced.length) needs.push({ key: "prices", urgent: true, title: `${plural(mispriced.length, "item")} ${mispriced.length === 1 ? "has" : "have"} prices out of order`, sub: priceProblem(mispriced[0]), to: "/seller/inventory?attention=1", action: "Fix prices" });
   if (almost.length) needs.push({ key: "drafts", title: `${plural(almost.length, "draft")} ${almost.length === 1 ? "is" : "are"} almost ready`, sub: "Each is missing a photo or a price", to: "/seller/inventory?status=draft", action: "Finish" });

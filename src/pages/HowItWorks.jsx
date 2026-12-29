@@ -26,7 +26,7 @@ const ENDINGS = [
   ["A preview bid wins", "The high bid is at or above the PRI$OMETER price when the 1stBid$ Preview ends."],
   ["Someone uses Make It Mine", "During Make It Mine or the PRI$OMETER, at the price shown when they confirm."],
   ["The price meets the high bid", "At or above the seller's reserve, the item sells to the high bidder."],
-  ["The seller decides", "If the high bid is under the reserve when the PRI$OMETER stops, it goes to the seller as an offer to accept or decline."],
+  ["The seller decides", "If the high bid is under the reserve when the PRI$OMETER stops, it goes to the seller as an offer. They have 48 hours to accept. If they decline or don't answer, the item doesn't sell and nobody is charged."],
   ["No sale", "If nobody has bid by the time the PRI$OMETER stops, the item doesn't sell."],
 ];
 

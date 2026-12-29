@@ -6,14 +6,15 @@
 //   - the seller accepts an offer that came in under the reserve
 // Buyers agreed to this when they saved a card and placed the bid. Each lot is charged once.
 //
-// If the card fails, the buyer has 48 hours to fix it. The seller is told (email and portal) and
-// holds their invoice. Paid in time: the seller is told to send it. Not paid: the sale is cancelled
-// and the lot goes back to the seller as unsold.
+// If the card fails, the buyer has 48 hours to fix it. The seller is told (email and portal), and the
+// item stays off the seller's invoice; anything else that buyer won goes ahead. Paid in time: the item joins
+// the buyer's unsent invoice, or starts a new one. Not paid: the sale is cancelled and the item goes back
+// to the seller as unsold.
 //
 // Until Stripe is connected, chargeCard() reports "pending" and fees are recorded as
 // awaiting card processing. Connecting Stripe means filling in chargeCard(); nothing else changes.
 
-import { removeSaleFromInvoices } from './invoices.js';
+import { addSaleToInvoice, removeSaleFromInvoices } from './invoices.js';
 import { hourMs } from '../src/lib/timing.js';
 import { isTestEmail, pretendCharge, settingsVia, testInbox } from './testMode.js';
 
@@ -43,7 +44,15 @@ async function chargeFor(base44, buyer, amount, description) {
   return chargeCard(buyer, amount, description);
 }
 
-export async function chargeBuyerFee(base44, item, { price, buyer, how }) {
+// A finished sale: charge the buyer's fee, then put the item on the seller's invoice.
+// If the card is declined the item waits, and retryFees() below adds it once the fee is paid.
+export async function settleSale(base44, item, { price, buyer, buyerName = '', invoiceHow, feeHow }) {
+  const fee = await chargeBuyerFee(base44, item, { price, buyer, buyerName, how: feeHow });
+  if (fee?.status !== 'failed') await addSaleToInvoice(base44, item, { price, buyer, buyerName, how: invoiceHow });
+  return fee;
+}
+
+export async function chargeBuyerFee(base44, item, { price, buyer, buyerName = '', how }) {
   if (!buyer || !(price > 0)) return null;
   const existing = await base44.asServiceRole.entities.FeeCharge.filter({ item_id: item.id });
   const live = existing.find((f) => f.status !== 'void');
@@ -53,7 +62,7 @@ export async function chargeBuyerFee(base44, item, { price, buyer, how }) {
   const failed = !card.ok && !card.pending;
   const dueBy = failed ? Date.now() + FEE_WINDOW_MS * hourMs(item) / 3600000 : null;
   const record = await base44.asServiceRole.entities.FeeCharge.create({
-    item_id: item.id, item_title: item.title, buyer_email: buyer, seller_email: item.seller_email,
+    item_id: item.id, item_title: item.title, buyer_email: buyer, buyer_name: buyerName, seller_email: item.seller_email,
     sale_price: price, amount: fee, credit_to_buyer: credit, how,
     status: card.ok ? 'charged' : failed ? 'failed' : 'awaiting_card_processing',
     charge_id: card.id || null, error: card.error || null,
@@ -70,7 +79,7 @@ export async function chargeBuyerFee(base44, item, { price, buyer, how }) {
       + `If the fee isn't paid by then, the sale is cancelled and the item goes back to the seller.`);
     await send(base44, item.seller_email, `Buyer's card declined: "${item.title}"`,
       `"${item.title}" sold for ${money(price)}, but the buyer's card was declined for the service fee. They have until ${when(dueBy)} to update it.\n\n`
-      + `Hold your invoice for now. We'll email you when the fee is paid, or if the sale is cancelled and the item comes back to you.`);
+      + `This item stays off your invoice until then. Anything else this buyer won from you goes ahead as usual. We'll email you when the fee is paid, or if the sale is cancelled and the item comes back to you.`);
     return record;
   }
   // The one "you won" email, whichever way the lot sold
@@ -104,10 +113,13 @@ export async function retryFees(base44, buyerEmail) {
     if (!card.ok) { out.still_failing++; await base44.asServiceRole.entities.FeeCharge.update(f.id, { error: card.error || 'Declined' }); continue; }
     await base44.asServiceRole.entities.FeeCharge.update(f.id, { status: 'charged', charge_id: card.id || null, error: null, paid_at: new Date().toISOString() });
     await base44.asServiceRole.entities.Item.update(f.item_id, { fee_status: 'charged', fee_due_by: null });
+    const item = await base44.asServiceRole.entities.Item.get(f.item_id);
+    const inv = item?.status === 'sold' && item.sold_to_email === buyerEmail
+      ? await addSaleToInvoice(base44, item, { price: f.sale_price, buyer: buyerEmail, buyerName: f.buyer_name || '', how: item.sold_via || f.how }) : null;
     await send(base44, buyerEmail, `Thanks, your fee for "${f.item_title}" is paid`,
       `Your service fee of ${money(f.amount)} went through. The seller will send their invoice for ${money(f.sale_price - f.credit_to_buyer)}.`);
     await send(base44, f.seller_email, `Fee paid: send your invoice for "${f.item_title}"`,
-      `The buyer's service fee for "${f.item_title}" went through. You can send your invoice now from Results in your seller workspace: ${SITE}/seller/results`);
+      `The buyer's service fee for "${f.item_title}" went through, so the item is on ${inv ? `invoice ${inv.number}` : 'your invoice'} to that buyer. Send it when you're ready: ${SITE}/seller/${inv ? `invoice/${inv.id}` : 'results'}`);
     out.paid++;
   }
   return out;

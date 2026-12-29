@@ -166,6 +166,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
       setBidSuccess(true);
     },
     onError: (err) => {
+      if (err.data?.useMakeItMine) { setBidAmount(""); handleOpenConfirm(); return; }
       if (err.data?.needsTerms) { setAskTermsAgain(true); setAgreeBid(false); }
       toast({ title: "Bid not placed", description: err.message, variant: "destructive" });
     },
@@ -188,6 +189,13 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
     } catch (err) {
       toast({ title: "Make It Mine unavailable", description: err.message, variant: "destructive" });
     }
+  };
+
+  // During Make It Mine, a bid of the asking price is Make It Mine: same 2-minute hold, same confirmation
+  const isAskingBid = (amount) => item.status === "buy_now" && Number(amount) === (item.prisometer_start_price || item.current_price);
+  const pickBid = (amount) => {
+    if (isAskingBid(amount)) { setBidAmount(""); handleOpenConfirm(); return; }
+    setBidAmount(String(amount));
   };
 
   const handleCancel = async () => {
@@ -442,13 +450,14 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
                 return (
                   <button
                     key={option}
-                    onClick={() => setBidAmount(option.toString())}
+                    onClick={() => pickBid(option)}
                     className={`flex flex-col items-center justify-center border rounded-xl py-3 px-2 transition-colors text-center
                       ${bidAmount === option.toString()
                         ? "border-neutral-900 bg-neutral-900 text-white"
                         : "border-neutral-200 bg-white text-neutral-900 hover:border-neutral-400"}`}
                   >
                     <span className="font-semibold text-sm">${option.toLocaleString("en-US")}</span>
+                    {isAskingBid(option) && <span className="mt-0.5 text-[11px] text-neutral-500">Make It Mine</span>}
                   </button>
                 );
               })}
@@ -458,7 +467,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
             {dropdownOptions.length > 0 && (
               <Select
                 value={dropdownOptions.includes(parseInt(bidAmount)) ? bidAmount : ""}
-                onValueChange={(val) => setBidAmount(val)}
+                onValueChange={pickBid}
               >
                 <SelectTrigger className="w-full h-11">
                   <SelectValue placeholder="Or select a higher bid amount" />
@@ -466,7 +475,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
                 <SelectContent className="max-h-64">
                   {dropdownOptions.map((option) => (
                     <SelectItem key={option} value={option.toString()}>
-                      ${option.toLocaleString("en-US")}
+                      ${option.toLocaleString("en-US")}{isAskingBid(option) ? " · Make It Mine" : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -536,7 +545,7 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
             <p className="text-sm text-muted-foreground">
               {confirmResult === "above"
                 ? `Purchase price: $${(lockedPrice || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}`
-                : "The seller will review your offer and respond shortly."}
+                : "The seller has 48 hours to accept or decline. If they don't answer, the offer ends."}
             </p>
           </div>
           <div className="bg-card/50 border border-border rounded-lg p-4 text-sm space-y-2 text-left">
@@ -550,8 +559,9 @@ export default function BidSection({ item, onMakeItMine, onCancel }) {
                 </>
               ) : (
                 <>
-                  <li>Your offer is below the reserve — the seller will decide.</li>
-                  <li>Check My Account &gt; Purchases for updates.</li>
+                  <li>Your offer is below the reserve, so the seller decides.</li>
+                  <li>Nothing is charged unless they accept.</li>
+                  <li>Follow it in My Account &gt; My bids.</li>
                 </>
               )}
             </ul>
