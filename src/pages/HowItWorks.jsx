@@ -8,7 +8,7 @@ const STAGES = [
   {
     n: "1",
     name: "1stBid$ Preview",
-    body: "The item opens with a starting bid and the seller's PRI$OMETER price on show. Bid any amount. A high bid at or above the PRI$OMETER price when the preview ends wins.",
+    body: "The item opens with a starting bid and the seller's PRI$OMETER price on show. Bid any amount. A high bid at or above the PRI$OMETER price when the preview ends wins. If a bid like that comes in during the last 10 minutes, the preview runs 10 minutes longer.",
   },
   {
     n: "2",

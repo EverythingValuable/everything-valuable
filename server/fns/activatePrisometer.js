@@ -82,14 +82,18 @@ export default async function handler(req) {
       if (prisometerStart > 0 && highestBid >= prisometerStart) {
         // Check for a qualifying bid placed within the anti-snipe window
         const bids = (await base44.asServiceRole.entities.Bid.filter({ item_id: item.id })).filter((b) => b.status !== 'retracted');
+        // Measured from the preview's own end time, not from when the clock got here
+        const windowMs = antiSnipeWindowMin * 60000;
+        const endMs = new Date(item.first_bids_end).getTime();
         const recentQualifying = bids.some(b => {
           const created = b.created_date ? new Date(b.created_date).getTime() : 0;
-          return b.amount >= prisometerStart && (now - created) < antiSnipeWindowMin * 60000;
+          return b.amount >= prisometerStart && created > endMs - windowMs;
         });
 
         if (recentQualifying) {
           // Extend Phase 1 so competing buyers can counter
-          const newEnd = new Date(now + antiSnipeWindowMin * 60000).toISOString();
+          // If the clock ran so late that this time has already gone, count from now instead
+          const newEnd = new Date(endMs + windowMs > now ? endMs + windowMs : now + windowMs).toISOString();
           await base44.asServiceRole.entities.Item.update(item.id, { first_bids_end: newEnd });
           extended++;
           continue;

@@ -161,8 +161,13 @@ async function runSteps({ db, env, handle, adminCookie }) {
   await step('Item A: buyer 2 bids $400 (the PRI$OMETER price) during the preview', async () => {
     ok(await bid('buyer2', ids.A, 400), 'Bid');
   });
+  await step('Item A: that late bid keeps the preview open 10 minutes longer', async () => {
+    const end = past();
+    const a = await advance(ids.A, { first_bids_end: end });
+    expect(a.status === 'first_bids' && new Date(a.first_bids_end) - new Date(end) === 10 * 60000, `Item A is ${a.status}, ends ${a.first_bids_end}`);
+  });
   await step('Item A: the preview ends and buyer 2 wins (won email, fee charged)', async () => {
-    const a = await advance(ids.A, { first_bids_end: past(), anti_snipe_window_minutes: 1e-9 });
+    const a = await advance(ids.A, { first_bids_end: new Date().toISOString(), anti_snipe_window_minutes: 1e-9 });
     expect(a.status === 'sold' && a.sold_to_email === addr('buyer2'), `Item A is ${a.status}`);
     const [fee] = await s.filter('FeeCharge', { item_id: ids.A });
     expect(fee?.status === 'charged', `Fee is ${fee?.status}`);
